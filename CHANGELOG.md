@@ -1,5 +1,9 @@
 # Change log
 
+## 0.3.8 - 2026-12-11
+
+- Restore the controller-ready state when the machining preflight confirms readiness, keeping manual controls available after a successfully completed operation.
+
 ## 0.3.7 - 2026-12-11
 
 - Prevent overlapping Wegstr disconnections from crashing the application and restore manual controls after reconnecting when the controller confirms it is ready.

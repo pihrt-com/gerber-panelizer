@@ -33,8 +33,20 @@ internal static class Program
                 vm.ConnectCommand.Execute(null);
                 await WaitFor(() => vm.IsConnected && vm.IsMachineReady);
                 if (!vm.CanUseManualControls || !vm.CanJog) throw new Exception("Manual controls disabled after reconnect");
+                typeof(WegstrMachineViewModel).GetProperty(nameof(vm.IsMachineReady))!.SetValue(vm, false);
+                if (vm.CanUseManualControls) throw new Exception("Manual controls enabled before ready confirmation");
+                var preflight = typeof(WegstrMachineViewModel).GetMethod("VerifyProbeReleasedBeforeRunAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                await (Task)preflight.Invoke(vm, [CancellationToken.None])!;
+                if (!vm.IsMachineReady || !vm.CanUseManualControls || !vm.CanJog) throw new Exception("Ready preflight did not restore manual controls");
+                typeof(WegstrMachineViewModel).GetProperty(nameof(vm.IsMachineReady))!.SetValue(vm, false);
+                var compiled = new WegstrCompiledProgram("test", [new WegstrCompiledBlock(0, [WegstrPacketCodec.SpindleOffPacket()], 3)], 3, 1, 0);
+                var program = new WegstrPreparedProgram("test.txt", compiled, "");
+                var run = typeof(WegstrMachineViewModel).GetMethod("RunAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                await (Task)run.Invoke(vm, [program, CancellationToken.None])!;
+                if (vm.IsRunning || vm.Progress != 100 || !vm.IsMachineReady || !vm.CanUseManualControls || !vm.CanJog)
+                    throw new Exception("Manual controls disabled after successful operation");
                 await vm.DisposeAsync();
-                Console.WriteLine("Simulator reconnect and concurrent disconnect passed.");
+                Console.WriteLine("Simulator reconnect, concurrent disconnect, preflight and completed operation passed.");
                 result = 0;
             }
             catch (Exception exception) { Console.Error.WriteLine(exception); }

@@ -815,6 +815,7 @@ public sealed class WegstrMachineViewModel : ObservableObject, IAsyncDisposable
         if (response.Status == WegstrMachineStatus.Probe) throw new WegstrProbeStillActiveException(L("WegstrErrorDisconnectProbe"));
         if (response.Status != WegstrMachineStatus.Ready) throw new WegstrSafetyException(L("WegstrErrorUnexpectedControllerResponse", (byte)response.Status));
         SetProbeDisconnectRequired(false);
+        IsMachineReady = true;
     }
 
     private static void LogCompensationPacketComparison(WegstrCompiledProgram source, WegstrCompiledProgram compensated)
