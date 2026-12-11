@@ -1,5 +1,10 @@
 # Change log
 
+## 0.3.7 - 2026-12-11
+
+- Prevent overlapping Wegstr disconnections from crashing the application and restore manual controls after reconnecting when the controller confirms it is ready.
+- Correct the region parser test to check all final polygon vertices in their source order.
+
 ## 0.3.6 - 2026-11-11
 
 - Convert filled `G36`/`G37` copper regions into Wegstr isolation geometry, so panels using region-based SMT copper can be prepared directly in the Wegstr tab.

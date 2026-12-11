@@ -108,7 +108,8 @@ public sealed class ParserAndPanelizationTests
         var region = Assert.Single(document.Operations, operation => operation.Type == GerberOperationType.Region);
         Assert.Equal(4, region.RegionPoints!.Count);
         Assert.Equal(new PcbPoint(0, 0), region.RegionPoints[0]);
-        Assert.Equal(new PcbPoint(1, .5), region.RegionPoints[^1]);
+        Assert.Equal(new PcbPoint(1, .5), region.RegionPoints[2]);
+        Assert.Equal(new PcbPoint(0, .5), region.RegionPoints[^1]);
         Assert.DoesNotContain(document.Operations, operation => operation.Type == GerberOperationType.Draw);
     }
 

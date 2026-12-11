@@ -74,7 +74,7 @@ public sealed class WegstrMachineViewModel : ObservableObject, IAsyncDisposable
         RefreshPortsCommand = new(_ => RefreshPorts(), _ => !IsRunning && !IsManualMoving && !isConnecting);
         PrepareCommand = new(_ => Prepare(), _ => !IsRunning && !IsManualMoving);
         ConnectCommand = new(_ => Connect(), _ => !IsConnected && !IsRunning && !IsManualMoving && !isConnecting && (UseSimulator || !string.IsNullOrWhiteSpace(SelectedPort)));
-        DisconnectCommand = new(_ => Disconnect(), _ => IsConnected && !IsRunning && !IsManualMoving);
+        DisconnectCommand = new(_ => Disconnect(), _ => IsConnected && !IsRunning && !IsManualMoving && !isConnecting && !isStopping);
         // Surface probing is optional. Each run performs its own controller preflight
         // and will still refuse an unsafe controller state before toolpath packets run.
         StartCommand = new(_ => StartOrResume(), _ => IsConnected && !IsManualMoving && SelectedProgram is not null && (!IsRunning || IsPaused));
@@ -310,6 +310,7 @@ public sealed class WegstrMachineViewModel : ObservableObject, IAsyncDisposable
             if (probe.Status is not (WegstrMachineStatus.Ready or WegstrMachineStatus.SpindleOverload or WegstrMachineStatus.MachineReleased)) throw new InvalidOperationException(L("WegstrErrorUnexpectedControllerResponse", (byte)probe.Status));
             IsConnected = true;
             IsMachineReady = probe.Status == WegstrMachineStatus.Ready;
+            if (IsMachineReady) SetProbeDisconnectRequired(false);
             IsSpindleOn = false;
             Status = probe.Status switch
             {
@@ -336,16 +337,32 @@ public sealed class WegstrMachineViewModel : ObservableObject, IAsyncDisposable
 
     private async void Disconnect()
     {
-        if (link is not null)
-        {
-            try { if (link.IsOpen) await link.ExchangeAsync(WegstrPacketCodec.SpindleOffPacket(), false, CancellationToken.None); } catch { }
-            await link.DisposeAsync();
-        }
+        if (isConnecting || isStopping || IsRunning || IsManualMoving) return;
+        isConnecting = true;
+        RefreshCommands();
+        OnPropertyChanged(nameof(ConnectionModeEnabled));
+        var oldLink = link;
         link = null;
         IsConnected = false;
         IsMachineReady = false;
-        IsSpindleOn = false;
-        Status = L("WegstrStatusDisconnected");
+        try
+        {
+            if (oldLink is not null)
+            {
+                try { if (oldLink.IsOpen) await oldLink.ExchangeAsync(WegstrPacketCodec.SpindleOffPacket(), false, CancellationToken.None); }
+                catch (Exception exception) { AppLog.Warning("Wegstr spindle-off during disconnect failed.", exception); }
+                await oldLink.DisposeAsync();
+            }
+            Status = L("WegstrStatusDisconnected");
+        }
+        catch (Exception exception) { AppLog.Error("Wegstr disconnect failed.", exception); Status = L("WegstrStatusConnectionFailed", exception.Message); }
+        finally
+        {
+            IsSpindleOn = false;
+            isConnecting = false;
+            OnPropertyChanged(nameof(ConnectionModeEnabled));
+            RefreshCommands();
+        }
     }
 
     private void DismissSafetyNotice()

@@ -13,7 +13,7 @@ public sealed class LocalizationService : INotifyPropertyChanged
         "Zone de travail par défaut",
     };
     private ResourceDictionary strings = new();
-    private readonly ResourceDictionary fallbackStrings = new() { Source = new Uri("/Resources/Strings.en.xaml", UriKind.Relative) };
+    private readonly ResourceDictionary fallbackStrings = new() { Source = new Uri("/GerberPanelizer.App;component/Resources/Strings.en.xaml", UriKind.Relative) };
     public static LocalizationService Instance { get; } = new();
     public string Language { get; private set; } = "cs";
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -30,7 +30,7 @@ public sealed class LocalizationService : INotifyPropertyChanged
             "en" => "en",
             _ => "cs",
         };
-        strings = new ResourceDictionary { Source = new Uri($"/Resources/Strings.{Language}.xaml", UriKind.Relative) };
+        strings = new ResourceDictionary { Source = new Uri($"/GerberPanelizer.App;component/Resources/Strings.{Language}.xaml", UriKind.Relative) };
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("Item[]"));
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Language)));
     }
