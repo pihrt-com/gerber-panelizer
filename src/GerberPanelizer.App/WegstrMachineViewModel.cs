@@ -575,7 +575,7 @@ public sealed class WegstrMachineViewModel : ObservableObject, IAsyncDisposable
         if (!UseSimulator)
         {
             var answer = MessageBox.Show(owner,
-                L("WegstrConfirmStart", SelectedProgram.DisplayName, link.Name, SelectedProgram.PacketCount, SelectedProgram.EstimatedDuration),
+                L("WegstrConfirmStart", SelectedProgram.DisplayName, link.Name, SelectedProgram.PacketCount, SelectedProgram.EstimatedDuration, GetToolLabel(SelectedProgram.Compiled.Blocks[0])),
                 L("WegstrConfirmStartTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
             if (answer != MessageBoxResult.Yes) return;
         }
@@ -611,12 +611,13 @@ public sealed class WegstrMachineViewModel : ObservableObject, IAsyncDisposable
             for (var blockIndex = 0; blockIndex < compiled.Blocks.Count; blockIndex++)
             {
                 var block = compiled.Blocks[blockIndex];
-                CurrentTool = block.ToolNumber == 0 ? L("WegstrCurrentTool") : $"T{block.ToolNumber}";
+                CurrentTool = GetToolLabel(block);
                 if (blockIndex > 0)
                 {
                     IsPaused = true;
                     resumeSignal = NewSignal();
-                    Status = L("WegstrStatusToolChange", block.ToolNumber);
+                    Status = L("WegstrStatusToolChange", CurrentTool);
+                    MessageBox.Show(owner, L("WegstrToolChangePrompt", CurrentTool), L("WegstrToolChangeTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
                     await resumeSignal.Task.WaitAsync(cancellationToken);
                     if (runStopRequested) throw new OperationCanceledException();
                     IsPaused = false;
@@ -672,6 +673,12 @@ public sealed class WegstrMachineViewModel : ObservableObject, IAsyncDisposable
             runCancellation?.Dispose();
             runCancellation = null;
         }
+    }
+
+    private static string GetToolLabel(WegstrCompiledBlock block)
+    {
+        if (block.ToolNumber == 0) return "-";
+        return string.IsNullOrWhiteSpace(block.ToolDescription) ? $"T{block.ToolNumber}" : $"T{block.ToolNumber} — {block.ToolDescription}";
     }
 
     private async Task JogAsync(WegstrAxis axis, int direction)

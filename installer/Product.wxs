@@ -1,6 +1,6 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
   <Package Name="Gerber Panelizer" Manufacturer="Martin Pihrt" Version="$(var.AppVersion)" UpgradeCode="{AC167EAF-2293-4B67-9B3F-36B9B3C05AA7}" Scope="perMachine" Codepage="65001">
-    <MajorUpgrade AllowSameVersionUpgrades="yes" Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer version of Gerber Panelizer is already installed." />
+    <MajorUpgrade AllowSameVersionUpgrades="yes" Schedule="afterInstallExecute" DowngradeErrorMessage="A newer version of Gerber Panelizer is already installed." />
     <MediaTemplate EmbedCab="yes" />
     <Property Id="CREATE_DESKTOP_SHORTCUT" Value="1" />
     <Property Id="CREATE_START_MENU_SHORTCUT" Value="1" />
@@ -14,9 +14,7 @@
           <Component Id="ApplicationComponent" Guid="{CF116DCA-8383-4128-84CF-10E4E1B3896F}" Bitness="always64">
             <File Id="GerberPanelizerAppExe" Source="$(var.PublishDirectory)\GerberPanelizer.App.exe" KeyPath="yes" />
             <RegistryValue Root="HKLM" Key="Software\Martin Pihrt\Gerber Panelizer" Name="Installed" Type="integer" Value="1" KeyPath="no" />
-            <RemoveFile Id="RemoveExistingDesktopShortcut" Directory="DesktopFolder" Name="Gerber Panelizer.lnk" On="install" />
             <RemoveFile Id="RemoveLegacyDesktopShortcut" Directory="DesktopFolder" Name="GerberPanelizer.lnk" On="install" />
-            <RemoveFile Id="RemoveExistingStartMenuShortcut" Directory="ApplicationProgramsFolder" Name="Gerber Panelizer.lnk" On="install" />
             <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
           </Component>
           <Component Id="StartMenuShortcutComponent" Guid="{A5A4607D-5F0B-49B3-91E3-1AF42B8BF6DC}" Bitness="always64" Condition="CREATE_START_MENU_SHORTCUT">

@@ -272,7 +272,7 @@
                         <TextBlock DockPanel.Dock="Left" Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[Layers]}" FontWeight="SemiBold" Foreground="#244542" VerticalAlignment="Center" Margin="0,0,16,0" />
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WorkArea]}" Foreground="#486764" FontSize="11" VerticalAlignment="Center" Margin="0,0,7,0" />
-                            <ComboBox Width="245" ItemsSource="{Binding WorkAreaPresets}" SelectedItem="{Binding SelectedWorkAreaPreset, Mode=TwoWay}" DisplayMemberPath="DisplayName" />
+                            <ComboBox Width="245" ItemsSource="{Binding WorkAreaPresets}" SelectedItem="{Binding SelectedWorkAreaPreset, Mode=TwoWay}" DisplayMemberPath="DisplayName" IsEnabled="{Binding CanModifyPanel}" />
                         </StackPanel>
                         <ItemsControl ItemsSource="{Binding Layers}">
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>

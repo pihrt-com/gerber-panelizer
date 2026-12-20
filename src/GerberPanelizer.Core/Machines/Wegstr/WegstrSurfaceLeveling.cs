@@ -193,7 +193,7 @@ public sealed class WegstrSurfaceLeveler
                     ? WegstrPacketCodec.EncodeManual(transformed)
                     : WegstrPacketCodec.EncodeProgram(transformed));
             }
-            transformedBlocks.Add(new WegstrCompiledBlock(block.ToolNumber, packets, block.MotionSamples));
+            transformedBlocks.Add(new WegstrCompiledBlock(block.ToolNumber, packets, block.MotionSamples, block.ToolDescription));
         }
 
         var samples = transformedBlocks.Sum(block => block.MotionSamples);

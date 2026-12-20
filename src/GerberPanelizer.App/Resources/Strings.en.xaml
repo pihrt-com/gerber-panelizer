@@ -89,6 +89,7 @@
     <sys:String x:Key="BoardCopyName" xmlns:sys="clr-namespace:System;assembly=mscorlib">{0} (copy)</sys:String>
     <sys:String x:Key="StatusBoardCloned" xmlns:sys="clr-namespace:System;assembly=mscorlib">Duplicated board {0}.</sys:String>
     <sys:String x:Key="StatusBoardMoved" xmlns:sys="clr-namespace:System;assembly=mscorlib">Moved board {0}.</sys:String>
+    <sys:String x:Key="StatusBoardsMoved" xmlns:sys="clr-namespace:System;assembly=mscorlib">Moved {0} boards.</sys:String>
     <sys:String x:Key="StatusManufacturingSide" xmlns:sys="clr-namespace:System;assembly=mscorlib">Production side: {0}. Boards are staged for manual placement or automatic panelization.</sys:String>
     <sys:String x:Key="StatusSelectBoard" xmlns:sys="clr-namespace:System;assembly=mscorlib">Select at least one imported board for panelization.</sys:String>
     <sys:String x:Key="StatusPanelized" xmlns:sys="clr-namespace:System;assembly=mscorlib">Panelized {0} board(s) on {1}.</sys:String>
@@ -106,7 +107,7 @@
     <sys:String x:Key="SideBoth" xmlns:sys="clr-namespace:System;assembly=mscorlib">both</sys:String>
     <sys:String x:Key="BoardDetail" xmlns:sys="clr-namespace:System;assembly=mscorlib">{0:0.##} × {1:0.##} mm · {2} files</sys:String>
     <sys:String x:Key="BoardDetailNoOutline" xmlns:sys="clr-namespace:System;assembly=mscorlib">{0} files · no measurable outline</sys:String>
-    <sys:String x:Key="ZoomHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Mouse wheel: zoom · middle button or Space + drag: pan · Home: fit all</sys:String>
+    <sys:String x:Key="ZoomHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Left-drag empty space: select boards · drag a selected board: move group · mouse wheel: zoom · middle button or Space + drag: pan · Home: fit all</sys:String>
     <sys:String x:Key="PrintPreview" xmlns:sys="clr-namespace:System;assembly=mscorlib">Print preview</sys:String>
     <sys:String x:Key="PanelPrintPreview" xmlns:sys="clr-namespace:System;assembly=mscorlib">Panel print preview</sys:String>
     <sys:String x:Key="PrintPreviewDescription" xmlns:sys="clr-namespace:System;assembly=mscorlib">{0:0.##} × {1:0.##} mm · {2} board(s)</sys:String>
@@ -244,9 +245,11 @@
     <sys:String x:Key="WegstrErrorSerialPortNotConnected" xmlns:sys="clr-namespace:System;assembly=mscorlib">The Wegstr serial port is not connected.</sys:String>
     <sys:String x:Key="WegstrErrorPacketAlreadyPending" xmlns:sys="clr-namespace:System;assembly=mscorlib">The previous Wegstr packet is still awaiting a controller response.</sys:String>
     <sys:String x:Key="WegstrStatusResuming" xmlns:sys="clr-namespace:System;assembly=mscorlib">Resuming after the acknowledged packet.</sys:String>
-    <sys:String x:Key="WegstrConfirmStart" xmlns:sys="clr-namespace:System;assembly=mscorlib">Start '{0}' on {1}?&#10;&#10;Packets: {2:N0}&#10;Estimated motion time: {3}&#10;&#10;Verify the work origin, tool, clamping, safe Z and spindle clearance.</sys:String>
+    <sys:String x:Key="WegstrConfirmStart" xmlns:sys="clr-namespace:System;assembly=mscorlib">Start '{0}' on {1}?&#10;&#10;Packets: {2:N0}&#10;Estimated motion time: {3}&#10;First tool: {4}&#10;&#10;Verify the work origin, tool, clamping, safe Z and spindle clearance.</sys:String>
     <sys:String x:Key="WegstrConfirmStartTitle" xmlns:sys="clr-namespace:System;assembly=mscorlib">Start Wegstr job</sys:String>
-    <sys:String x:Key="WegstrStatusToolChange" xmlns:sys="clr-namespace:System;assembly=mscorlib">Tool change required: install T{0}, then press Continue.</sys:String>
+    <sys:String x:Key="WegstrToolChangeTitle" xmlns:sys="clr-namespace:System;assembly=mscorlib">Wegstr is waiting for a tool change</sys:String>
+    <sys:String x:Key="WegstrToolChangePrompt" xmlns:sys="clr-namespace:System;assembly=mscorlib">The machine is stopped and waiting for a tool change.&#10;&#10;Install {0}. After changing the tool, close this message and press Start / Continue again.&#10;&#10;STOP remains available to end the job.</sys:String>
+    <sys:String x:Key="WegstrStatusToolChange" xmlns:sys="clr-namespace:System;assembly=mscorlib">The machine is waiting for a tool change: install {0}, then press Start / Continue.</sys:String>
     <sys:String x:Key="WegstrStatusPaused" xmlns:sys="clr-namespace:System;assembly=mscorlib">Paused after an acknowledged packet. Press Continue or Stop.</sys:String>
     <sys:String x:Key="WegstrStatusRunning" xmlns:sys="clr-namespace:System;assembly=mscorlib">Running {0}: packet {1:N0} of {2:N0}.</sys:String>
     <sys:String x:Key="WegstrStatusCompleted" xmlns:sys="clr-namespace:System;assembly=mscorlib">{0} completed. Spindle-off packet sent.</sys:String>

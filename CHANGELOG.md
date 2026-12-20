@@ -1,5 +1,13 @@
 # Change log
 
+## 0.3.9 - 2026-12-20
+
+- Add rectangle multi-selection, visible selection highlighting, and group dragging for panel placements while preserving board spacing.
+- Show a localized modal tool-change notice during direct Wegstr drilling, including the requested tool number and description, and wait for Start / Continue before resuming.
+- Accept both decimal commas and decimal points in every decimal Settings field and in editable direct-control coordinates.
+- Invalidate prepared Wegstr operations after panel changes and prevent panel-changing commands while machining or manual motion is active.
+- Preserve the managed Desktop and Start-menu shortcuts across MSI upgrades so Windows can retain the Desktop icon position.
+
 ## 0.3.8 - 2026-12-11
 
 - Restore the controller-ready state when the machining preflight confirms readiness, keeping manual controls available after a successfully completed operation.

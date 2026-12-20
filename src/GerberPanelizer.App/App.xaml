@@ -4,6 +4,7 @@
              xmlns:local="clr-namespace:GerberPanelizer.App"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
+        <local:FlexibleDoubleConverter x:Key="FlexibleDoubleConverter" />
         <Color x:Key="AccentColor">#0B766E</Color>
         <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
         <SolidColorBrush x:Key="CanvasBrush" Color="#F1F5F4" />

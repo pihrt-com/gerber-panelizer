@@ -68,7 +68,7 @@
     <sys:String x:Key="SideTop" xmlns:sys="clr-namespace:System;assembly=mscorlib">oben</sys:String>
     <sys:String x:Key="SideBottom" xmlns:sys="clr-namespace:System;assembly=mscorlib">unten</sys:String>
     <sys:String x:Key="SideBoth" xmlns:sys="clr-namespace:System;assembly=mscorlib">beide</sys:String>
-    <sys:String x:Key="ZoomHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Mausrad: Zoom · mittlere Taste oder Leertaste + Ziehen: Verschieben · Pos1: alles anzeigen</sys:String>
+    <sys:String x:Key="ZoomHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Leere Fläche mit links ziehen: Platinen wählen · gewählte Platine ziehen: Gruppe verschieben · Mausrad: Zoom · mittlere Taste oder Leertaste + Ziehen: Ansicht verschieben · Pos1: alles anzeigen</sys:String>
     <sys:String x:Key="PrintPreview" xmlns:sys="clr-namespace:System;assembly=mscorlib">Druckvorschau</sys:String>
     <sys:String x:Key="PanelPrintPreview" xmlns:sys="clr-namespace:System;assembly=mscorlib">Panel-Druckvorschau</sys:String>
     <sys:String x:Key="FitToPage" xmlns:sys="clr-namespace:System;assembly=mscorlib">An Seite anpassen</sys:String>
@@ -228,6 +228,7 @@
     <sys:String x:Key="BoardCopyName" xmlns:sys="clr-namespace:System;assembly=mscorlib">{0} (Kopie)</sys:String>
     <sys:String x:Key="StatusBoardCloned" xmlns:sys="clr-namespace:System;assembly=mscorlib">Platine {0} dupliziert.</sys:String>
     <sys:String x:Key="StatusBoardMoved" xmlns:sys="clr-namespace:System;assembly=mscorlib">Platine {0} verschoben.</sys:String>
+    <sys:String x:Key="StatusBoardsMoved" xmlns:sys="clr-namespace:System;assembly=mscorlib">{0} Platinen verschoben.</sys:String>
     <sys:String x:Key="StatusManufacturingSide" xmlns:sys="clr-namespace:System;assembly=mscorlib">Fertigungsseite: {0}. Platinen sind für manuelle Platzierung oder automatische Panelisierung abgelegt.</sys:String>
     <sys:String x:Key="StatusSelectBoard" xmlns:sys="clr-namespace:System;assembly=mscorlib">Wählen Sie mindestens eine importierte Platine für die Panelisierung.</sys:String>
     <sys:String x:Key="StatusPanelized" xmlns:sys="clr-namespace:System;assembly=mscorlib">{0} Platine(n) auf {1} panelisiert.</sys:String>
@@ -265,9 +266,11 @@
     <sys:String x:Key="WegstrStatusConnectionFailed" xmlns:sys="clr-namespace:System;assembly=mscorlib">Verbindung fehlgeschlagen: {0}</sys:String>
     <sys:String x:Key="WegstrStatusDisconnected" xmlns:sys="clr-namespace:System;assembly=mscorlib">Getrennt. Vor dem Schließen des Anschlusses wurde Spindel aus angefordert.</sys:String>
     <sys:String x:Key="WegstrStatusResuming" xmlns:sys="clr-namespace:System;assembly=mscorlib">Fortsetzung nach dem bestätigten Paket.</sys:String>
-    <sys:String x:Key="WegstrConfirmStart" xmlns:sys="clr-namespace:System;assembly=mscorlib">„{0}“ auf {1} starten?&#10;&#10;Pakete: {2:N0}&#10;Geschätzte Bewegungszeit: {3}&#10;&#10;Werkstücknullpunkt, Werkzeug, Spannung, sicheres Z und Spindelfreiraum prüfen.</sys:String>
+    <sys:String x:Key="WegstrConfirmStart" xmlns:sys="clr-namespace:System;assembly=mscorlib">„{0}“ auf {1} starten?&#10;&#10;Pakete: {2:N0}&#10;Geschätzte Bewegungszeit: {3}&#10;Erstes Werkzeug: {4}&#10;&#10;Werkstücknullpunkt, Werkzeug, Spannung, sicheres Z und Spindelfreiraum prüfen.</sys:String>
     <sys:String x:Key="WegstrConfirmStartTitle" xmlns:sys="clr-namespace:System;assembly=mscorlib">Wegstr-Auftrag starten</sys:String>
-    <sys:String x:Key="WegstrStatusToolChange" xmlns:sys="clr-namespace:System;assembly=mscorlib">Werkzeugwechsel erforderlich: T{0} einsetzen und Fortsetzen drücken.</sys:String>
+    <sys:String x:Key="WegstrToolChangeTitle" xmlns:sys="clr-namespace:System;assembly=mscorlib">Wegstr wartet auf Werkzeugwechsel</sys:String>
+    <sys:String x:Key="WegstrToolChangePrompt" xmlns:sys="clr-namespace:System;assembly=mscorlib">Die Maschine ist angehalten und wartet auf einen Werkzeugwechsel.&#10;&#10;Setzen Sie {0} ein. Schließen Sie danach diese Meldung und drücken Sie erneut Start / Fortsetzen.&#10;&#10;STOP bleibt zum Beenden des Auftrags verfügbar.</sys:String>
+    <sys:String x:Key="WegstrStatusToolChange" xmlns:sys="clr-namespace:System;assembly=mscorlib">Die Maschine wartet auf einen Werkzeugwechsel: {0} einsetzen und Start / Fortsetzen drücken.</sys:String>
     <sys:String x:Key="WegstrStatusPaused" xmlns:sys="clr-namespace:System;assembly=mscorlib">Nach einem bestätigten Paket pausiert. Fortsetzen oder STOP drücken.</sys:String>
     <sys:String x:Key="WegstrStatusRunning" xmlns:sys="clr-namespace:System;assembly=mscorlib">{0} läuft: Paket {1:N0} von {2:N0}.</sys:String>
     <sys:String x:Key="WegstrStatusCompleted" xmlns:sys="clr-namespace:System;assembly=mscorlib">{0} abgeschlossen. Paket zum Ausschalten der Spindel gesendet.</sys:String>

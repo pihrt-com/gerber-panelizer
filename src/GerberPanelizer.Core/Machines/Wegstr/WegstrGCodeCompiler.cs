@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace GerberPanelizer.Core.Machines.Wegstr;
 
-public sealed record WegstrCompiledBlock(int ToolNumber, IReadOnlyList<byte[]> Packets, int MotionSamples);
+public sealed record WegstrCompiledBlock(int ToolNumber, IReadOnlyList<byte[]> Packets, int MotionSamples, string? ToolDescription = null);
 
 public sealed record WegstrCompiledProgram(
     string Name,
@@ -36,7 +36,7 @@ public sealed class WegstrGCodeCompiler
         state.Complete();
 
         var blocks = state.Blocks.Where(block => block.Packets.Count > 0)
-            .Select(block => new WegstrCompiledBlock(block.ToolNumber, block.Packets, block.MotionSamples)).ToList();
+            .Select(block => new WegstrCompiledBlock(block.ToolNumber, block.Packets, block.MotionSamples, block.ToolDescription)).ToList();
         if (blocks.Count == 0) throw new InvalidOperationException("The G-code did not produce any Wegstr motion packets.");
         var samples = blocks.Sum(block => block.MotionSamples);
         var packets = blocks.Sum(block => block.Packets.Count);
@@ -45,8 +45,13 @@ public sealed class WegstrGCodeCompiler
 
     private static void CompileLine(string sourceLine, CompilerState state)
     {
+        var comments = CommentPattern.Matches(sourceLine).Select(match => match.Value[1..^1].Trim()).Where(comment => comment.Length > 0).ToList();
         var line = CommentPattern.Replace(sourceLine, string.Empty).Replace(" ", string.Empty, StringComparison.Ordinal).Trim().ToUpperInvariant();
-        if (line.Length == 0 || line == "%") return;
+        if (line.Length == 0 || line == "%")
+        {
+            if (comments.Count > 0) state.SetCurrentToolDescription(comments[0]);
+            return;
+        }
         var tokens = TokenPattern.Matches(line).Select(match => new Token(match.Groups[1].Value[0], double.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture))).ToList();
         if (tokens.Count == 0) return;
 
@@ -138,6 +143,11 @@ public sealed class WegstrGCodeCompiler
             else if (Current.ToolNumber != toolNumber) Blocks.Add(new MutableBlock(toolNumber));
         }
 
+        public void SetCurrentToolDescription(string description)
+        {
+            if (Current.ToolNumber != 0 && string.IsNullOrWhiteSpace(Current.ToolDescription)) Current.ToolDescription = description;
+        }
+
         public void MoveTo(double xMillimetres, double yMillimetres, double zMillimetres, bool rapid)
         {
             var targetX = (int)Math.Round(xMillimetres * stepsPerMillimetreX);
@@ -212,6 +222,7 @@ public sealed class WegstrGCodeCompiler
     private sealed class MutableBlock(int toolNumber)
     {
         public int ToolNumber { get; set; } = toolNumber;
+        public string? ToolDescription { get; set; }
         public List<byte[]> Packets { get; } = [];
         public int MotionSamples { get; set; }
     }

@@ -207,6 +207,21 @@ public sealed class ParserAndPanelizationTests
     }
 
     [Fact]
+    public void PanelSelection_UsesIntersectionAndClampsAGroupWithoutChangingSpacing()
+    {
+        var first = new BoardPlacement(CreateBoard("first", new PcbBounds(0, 0, 10, 10)), new PcbPoint(10, 20));
+        var second = new BoardPlacement(CreateBoard("second", new PcbBounds(0, 0, 20, 10)), new PcbPoint(70, 30));
+
+        Assert.True(PanelSelection.Intersects(first.Bounds, new PcbBounds(15, 25, 16, 26)));
+        Assert.False(PanelSelection.Intersects(second.Bounds, new PcbBounds(15, 25, 16, 26)));
+
+        var delta = PanelSelection.ClampGroupDelta([first, second], new PcbPoint(-50, 100), new PcbSize(100, 60));
+
+        Assert.Equal(new PcbPoint(-10, 20), delta);
+        Assert.Equal(60, second.Bounds.MinX - first.Bounds.MinX, 6);
+    }
+
+    [Fact]
     public void PanelExport_RetainsApertureMacroWithoutEmittingItsBodyAsCommands()
     {
         const string gerber = "%MOMM*%\n%FSLAX34Y34*%\n%AMOC8*\n5,1,8,0,0,1.0X$1,22.5*%\n%ADD10OC8,0.100*%\nD10*\nX0Y0D03*\nM02*";

@@ -118,15 +118,15 @@
                                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="10" /><ColumnDefinition /><ColumnDefinition Width="10" /><ColumnDefinition /></Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
                                     <TextBlock Text="X (mm)" Foreground="#486764" />
-                                    <DockPanel Margin="0,4,0,0"><Button DockPanel.Dock="Right" Command="{Binding ZeroAxisCommand}" CommandParameter="X" Content="0" Width="30" Padding="0" Margin="5,0,0,0" /><TextBox Text="{Binding PositionXMillimetres, StringFormat=F3, UpdateSourceTrigger=LostFocus}" IsEnabled="{Binding CoordinatesEditable}" /></DockPanel>
+                                    <DockPanel Margin="0,4,0,0"><Button DockPanel.Dock="Right" Command="{Binding ZeroAxisCommand}" CommandParameter="X" Content="0" Width="30" Padding="0" Margin="5,0,0,0" /><TextBox Text="{Binding PositionXMillimetres, Converter={StaticResource FlexibleDoubleConverter}, ConverterParameter=F3, UpdateSourceTrigger=LostFocus}" IsEnabled="{Binding CoordinatesEditable}" /></DockPanel>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
                                     <TextBlock Text="Y (mm)" Foreground="#486764" />
-                                    <DockPanel Margin="0,4,0,0"><Button DockPanel.Dock="Right" Command="{Binding ZeroAxisCommand}" CommandParameter="Y" Content="0" Width="30" Padding="0" Margin="5,0,0,0" /><TextBox Text="{Binding PositionYMillimetres, StringFormat=F3, UpdateSourceTrigger=LostFocus}" IsEnabled="{Binding CoordinatesEditable}" /></DockPanel>
+                                    <DockPanel Margin="0,4,0,0"><Button DockPanel.Dock="Right" Command="{Binding ZeroAxisCommand}" CommandParameter="Y" Content="0" Width="30" Padding="0" Margin="5,0,0,0" /><TextBox Text="{Binding PositionYMillimetres, Converter={StaticResource FlexibleDoubleConverter}, ConverterParameter=F3, UpdateSourceTrigger=LostFocus}" IsEnabled="{Binding CoordinatesEditable}" /></DockPanel>
                                 </StackPanel>
                                 <StackPanel Grid.Column="4">
                                     <TextBlock Text="Z (mm)" Foreground="#486764" />
-                                    <DockPanel Margin="0,4,0,0"><Button DockPanel.Dock="Right" Command="{Binding ZeroAxisCommand}" CommandParameter="Z" Content="0" Width="30" Padding="0" Margin="5,0,0,0" /><TextBox Text="{Binding PositionZMillimetres, StringFormat=F3, UpdateSourceTrigger=LostFocus}" IsEnabled="{Binding CoordinatesEditable}" /></DockPanel>
+                                    <DockPanel Margin="0,4,0,0"><Button DockPanel.Dock="Right" Command="{Binding ZeroAxisCommand}" CommandParameter="Z" Content="0" Width="30" Padding="0" Margin="5,0,0,0" /><TextBox Text="{Binding PositionZMillimetres, Converter={StaticResource FlexibleDoubleConverter}, ConverterParameter=F3, UpdateSourceTrigger=LostFocus}" IsEnabled="{Binding CoordinatesEditable}" /></DockPanel>
                                 </StackPanel>
                             </Grid>
 

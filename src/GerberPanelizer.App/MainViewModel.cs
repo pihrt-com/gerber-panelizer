@@ -57,22 +57,22 @@ public sealed class MainViewModel : ObservableObject
         Layers = new([new("Drill", "LayerDrill", settings.DrillColor), new("Top", "LayerTop", settings.TopLayerColor), new("Bottom", "LayerBottom", settings.BottomLayerColor), new("Outline", "LayerOutline", settings.OutlineColor), new("Silkscreen", "LayerSilkscreen", settings.SilkscreenColor)]);
         WorkAreaPresets = [];
         ReloadWorkAreaPresets();
-        ImportCommand = new(_ => ImportFiles());
-        NewProjectCommand = new(_ => NewProject());
+        ImportCommand = new(_ => ImportFiles(), _ => CanModifyPanel);
+        NewProjectCommand = new(_ => NewProject(), _ => CanModifyPanel);
         SaveProjectCommand = new(_ => SaveProject());
-        LoadProjectCommand = new(_ => LoadProject());
-        DeleteBoardCommand = new(board => DeleteBoard(board as ImportedBoardItemViewModel ?? SelectedBoard), _ => SelectedBoard is not null);
-        CloneBoardCommand = new(board => CloneBoard(board as ImportedBoardItemViewModel ?? SelectedBoard), _ => SelectedBoard is not null);
-        DeletePlacementCommand = new(DeletePlacement);
-        MovePlacementCommand = new(MovePlacement);
+        LoadProjectCommand = new(_ => LoadProject(), _ => CanModifyPanel);
+        DeleteBoardCommand = new(board => DeleteBoard(board as ImportedBoardItemViewModel ?? SelectedBoard), _ => SelectedBoard is not null && CanModifyPanel);
+        CloneBoardCommand = new(board => CloneBoard(board as ImportedBoardItemViewModel ?? SelectedBoard), _ => SelectedBoard is not null && CanModifyPanel);
+        DeletePlacementCommand = new(DeletePlacement, _ => CanModifyPanel);
+        MovePlacementCommand = new(MovePlacement, _ => CanModifyPanel);
         ToggleStatusLogCommand = new(_ => IsStatusLogExpanded = !IsStatusLogExpanded);
-        SelectSideCommand = new(side => SelectSide(side as string));
-        PanelizeCommand = new(_ => Panelize(), _ => Boards.Any(board => board.IsIncluded));
+        SelectSideCommand = new(side => SelectSide(side as string), _ => CanModifyPanel);
+        PanelizeCommand = new(_ => Panelize(), _ => Boards.Any(board => board.IsIncluded) && CanModifyPanel);
         ExportCommand = new(_ => Export(), _ => panelization is { Placements.Count: > 0 });
         ExportWegstrCommand = new(_ => ExportWegstr(), _ => panelization is { Placements.Count: > 0 });
         ExportTrackMakerCommand = new(_ => ExportTrackMaker(), _ => panelization is { Placements.Count: > 0 });
         PrintCommand = new(_ => Print());
-        OpenSettingsCommand = new(_ => OpenSettings());
+        OpenSettingsCommand = new(_ => OpenSettings(), _ => CanModifyPanel);
         CheckForUpdatesCommand = new(_ => CheckForUpdates(showCurrentResult: true), _ => !IsCheckingForUpdates);
         WegstrMachine = new WegstrMachineViewModel(owner, PrepareWegstrPrograms, () => new WegstrDirectSettings(settings.WegstrCalibrationX, settings.WegstrCalibrationY, settings.WegstrCalibrationZ, settings.WegstrSpeedPercent, settings.WegstrSafeZMm, settings.WegstrAutoLevelRasterMm, settings.WegstrAutoLevelSafeZMm, settings.WegstrAutoLevelZBacklashSteps), () => settings.WegstrSafetyNoticeAcknowledged, AcknowledgeWegstrSafetyNotice);
         WegstrMachine.PropertyChanged += OnWegstrMachinePropertyChanged;
@@ -142,6 +142,7 @@ public sealed class MainViewModel : ObservableObject
     public string MachinePositionCaption => L("WegstrMachinePosition", MachinePositionXMillimetres, MachinePositionYMillimetres);
     public string MachinePositionColor => settings.WegstrMachinePositionColor;
     public Visibility MachinePositionVisibility => WegstrMachine.IsRunning ? Visibility.Visible : Visibility.Collapsed;
+    public bool CanModifyPanel => !WegstrMachine.IsRunning && !WegstrMachine.IsManualMoving;
     public string ManufacturingSide
     {
         get => manufacturingSide;
@@ -199,6 +200,11 @@ public sealed class MainViewModel : ObservableObject
                 machinePositionTimer.Stop();
             }
             OnPropertyChanged(nameof(MachinePositionVisibility));
+        }
+        if (eventArgs.PropertyName is nameof(WegstrMachineViewModel.IsRunning) or nameof(WegstrMachineViewModel.IsManualMoving))
+        {
+            OnPropertyChanged(nameof(CanModifyPanel));
+            RefreshPanelMutationCommands();
         }
     }
 
@@ -400,21 +406,44 @@ public sealed class MainViewModel : ObservableObject
         SelectedBoard = Boards.Last(); StageBoards([clone], preserveExisting: true); AddStatus(StatusSeverity.Success, L("StatusBoardCloned", board.Name));
     }
 
-    private void DeletePlacement(object? parameter) { if (parameter is BoardPlacement placement) DeletePlacementForBoard(placement.Board); }
+    private void DeletePlacement(object? parameter)
+    {
+        if (parameter is BoardPlacement placement)
+        {
+            DeletePlacementForBoard(placement.Board);
+            return;
+        }
+        if (parameter is not PlacementSelectionRequest selection || panelization is null) return;
+        var boardIds = selection.Placements.Select(item => item.Board.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var remaining = panelization.Placements.Where(item => !boardIds.Contains(item.Board.Id)).ToList();
+        if (remaining.Count == panelization.Placements.Count) return;
+        panelization = new(remaining, panelization.UnplacedBoards, GetUsedBounds(remaining));
+        WegstrMachine.ClearPreparedOperations();
+        RebuildPlacementPreviews(); OnPropertyChanged(nameof(RenderPlacements)); RefreshExportCommands();
+    }
     private void DeletePlacementForBoard(ImportedBoard board)
     {
         if (panelization is null) return;
         var remaining = panelization.Placements.Where(placement => !string.Equals(placement.Board.Id, board.Id, StringComparison.OrdinalIgnoreCase)).ToList();
         if (remaining.Count == panelization.Placements.Count) return;
-        panelization = new(remaining, panelization.UnplacedBoards, GetUsedBounds(remaining)); RebuildPlacementPreviews(); OnPropertyChanged(nameof(RenderPlacements)); RefreshExportCommands();
+        panelization = new(remaining, panelization.UnplacedBoards, GetUsedBounds(remaining)); WegstrMachine.ClearPreparedOperations(); RebuildPlacementPreviews(); OnPropertyChanged(nameof(RenderPlacements)); RefreshExportCommands();
     }
     private void MovePlacement(object? request)
     {
-        if (request is not PlacementMoveRequest move || panelization is null) return;
-        var original = move.Placement;
-        var offset = move.RequestedOffset;
-        var placements = panelization.Placements.Select(placement => string.Equals(placement.Board.Id, original.Board.Id, StringComparison.OrdinalIgnoreCase) ? placement with { Offset = offset } : placement).ToList();
-        panelization = new(placements, panelization.UnplacedBoards, GetUsedBounds(placements)); RebuildPlacementPreviews(); OnPropertyChanged(nameof(RenderPlacements)); AddStatus(StatusSeverity.Information, L("StatusBoardMoved", original.Board.DisplayName));
+        if (panelization is null) return;
+        var moves = request switch
+        {
+            PlacementMoveRequest move => new[] { move },
+            PlacementBatchMoveRequest batch => batch.Moves,
+            _ => [],
+        };
+        if (moves.Count == 0) return;
+        var offsets = moves.ToDictionary(move => move.Placement.Board.Id, move => move.RequestedOffset, StringComparer.OrdinalIgnoreCase);
+        var placements = panelization.Placements.Select(placement => offsets.TryGetValue(placement.Board.Id, out var offset) ? placement with { Offset = offset } : placement).ToList();
+        panelization = new(placements, panelization.UnplacedBoards, GetUsedBounds(placements));
+        WegstrMachine.ClearPreparedOperations();
+        RebuildPlacementPreviews(); OnPropertyChanged(nameof(RenderPlacements));
+        AddStatus(StatusSeverity.Information, moves.Count == 1 ? L("StatusBoardMoved", moves[0].Placement.Board.DisplayName) : L("StatusBoardsMoved", moves.Count));
     }
 
     private void SelectSide(string? side)
@@ -465,6 +494,7 @@ public sealed class MainViewModel : ObservableObject
         var staged = stagingLayout.Arrange(filtered, panelSize, settings.BoardSpacingMm, GetCurrentMirrorMode(), firstColumnX);
         var placements = existing.Concat(staged.Placements).ToList();
         panelization = new(placements, [], GetUsedBounds(placements));
+        WegstrMachine.ClearPreparedOperations();
         RebuildPlacementPreviews();
         OnPropertyChanged(nameof(RenderPlacements));
         RefreshExportCommands();
@@ -778,6 +808,12 @@ public sealed class MainViewModel : ObservableObject
     private void ClearPanelization() { panelization = null; PlacementPreviews.Clear(); MachinePositionHistory.Clear(); previewWorkspaceWidthMm = settings.WorkAreaWidthMm; previewWorkspaceHeightMm = settings.WorkAreaHeightMm; OnPropertyChanged(nameof(PreviewWorkspaceWidthMm)); OnPropertyChanged(nameof(PreviewWorkspaceHeightMm)); OnPropertyChanged(nameof(BoardPreviewVisibility)); OnPropertyChanged(nameof(EmptyPreviewVisibility)); OnPropertyChanged(nameof(RenderPlacements)); RefreshExportCommands(); }
     private void RefreshExportCommands() { ExportCommand.RaiseCanExecuteChanged(); ExportWegstrCommand.RaiseCanExecuteChanged(); ExportTrackMakerCommand.RaiseCanExecuteChanged(); }
     private void RefreshBoardCommands() { PanelizeCommand.RaiseCanExecuteChanged(); DeleteBoardCommand.RaiseCanExecuteChanged(); CloneBoardCommand.RaiseCanExecuteChanged(); }
+    private void RefreshPanelMutationCommands()
+    {
+        ImportCommand.RaiseCanExecuteChanged(); NewProjectCommand.RaiseCanExecuteChanged(); LoadProjectCommand.RaiseCanExecuteChanged();
+        DeleteBoardCommand.RaiseCanExecuteChanged(); CloneBoardCommand.RaiseCanExecuteChanged(); DeletePlacementCommand.RaiseCanExecuteChanged(); MovePlacementCommand.RaiseCanExecuteChanged();
+        SelectSideCommand.RaiseCanExecuteChanged(); PanelizeCommand.RaiseCanExecuteChanged(); OpenSettingsCommand.RaiseCanExecuteChanged();
+    }
     private static PcbBounds GetUsedBounds(IEnumerable<BoardPlacement> placements) => placements.Aggregate(PcbBounds.Empty, (bounds, placement) => bounds.Include(placement.Bounds));
     private sealed record GitHubReleaseAsset(string Name, string DownloadUrl);
 }

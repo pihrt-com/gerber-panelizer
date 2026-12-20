@@ -68,7 +68,7 @@
     <sys:String x:Key="SideTop" xmlns:sys="clr-namespace:System;assembly=mscorlib">dessus</sys:String>
     <sys:String x:Key="SideBottom" xmlns:sys="clr-namespace:System;assembly=mscorlib">dessous</sys:String>
     <sys:String x:Key="SideBoth" xmlns:sys="clr-namespace:System;assembly=mscorlib">les deux</sys:String>
-    <sys:String x:Key="ZoomHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Molette : zoom · bouton central ou Espace + glisser : déplacer · Accueil : tout afficher</sys:String>
+    <sys:String x:Key="ZoomHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Glisser à gauche dans le vide : sélectionner les cartes · glisser une carte sélectionnée : déplacer le groupe · molette : zoom · bouton central ou Espace + glisser : déplacer la vue · Accueil : tout afficher</sys:String>
     <sys:String x:Key="PrintPreview" xmlns:sys="clr-namespace:System;assembly=mscorlib">Aperçu avant impression</sys:String>
     <sys:String x:Key="PanelPrintPreview" xmlns:sys="clr-namespace:System;assembly=mscorlib">Aperçu du panneau</sys:String>
     <sys:String x:Key="FitToPage" xmlns:sys="clr-namespace:System;assembly=mscorlib">Ajuster à la page</sys:String>
@@ -228,6 +228,7 @@
     <sys:String x:Key="BoardCopyName" xmlns:sys="clr-namespace:System;assembly=mscorlib">{0} (copie)</sys:String>
     <sys:String x:Key="StatusBoardCloned" xmlns:sys="clr-namespace:System;assembly=mscorlib">Carte {0} dupliquée.</sys:String>
     <sys:String x:Key="StatusBoardMoved" xmlns:sys="clr-namespace:System;assembly=mscorlib">Carte {0} déplacée.</sys:String>
+    <sys:String x:Key="StatusBoardsMoved" xmlns:sys="clr-namespace:System;assembly=mscorlib">{0} cartes déplacées.</sys:String>
     <sys:String x:Key="StatusManufacturingSide" xmlns:sys="clr-namespace:System;assembly=mscorlib">Face de fabrication : {0}. Les cartes sont placées en attente pour le positionnement manuel ou la panélisation automatique.</sys:String>
     <sys:String x:Key="StatusSelectBoard" xmlns:sys="clr-namespace:System;assembly=mscorlib">Sélectionnez au moins une carte importée pour la panélisation.</sys:String>
     <sys:String x:Key="StatusPanelized" xmlns:sys="clr-namespace:System;assembly=mscorlib">{0} carte(s) panélisée(s) sur {1}.</sys:String>
@@ -265,9 +266,11 @@
     <sys:String x:Key="WegstrStatusConnectionFailed" xmlns:sys="clr-namespace:System;assembly=mscorlib">Échec de la connexion : {0}</sys:String>
     <sys:String x:Key="WegstrStatusDisconnected" xmlns:sys="clr-namespace:System;assembly=mscorlib">Déconnecté. L’arrêt de la broche a été demandé avant la fermeture du port.</sys:String>
     <sys:String x:Key="WegstrStatusResuming" xmlns:sys="clr-namespace:System;assembly=mscorlib">Reprise après le paquet confirmé.</sys:String>
-    <sys:String x:Key="WegstrConfirmStart" xmlns:sys="clr-namespace:System;assembly=mscorlib">Démarrer « {0} » sur {1} ?&#10;&#10;Paquets : {2:N0}&#10;Durée de mouvement estimée : {3}&#10;&#10;Vérifiez l’origine de travail, l’outil, le bridage, le Z sûr et le dégagement de la broche.</sys:String>
+    <sys:String x:Key="WegstrConfirmStart" xmlns:sys="clr-namespace:System;assembly=mscorlib">Démarrer « {0} » sur {1} ?&#10;&#10;Paquets : {2:N0}&#10;Durée de mouvement estimée : {3}&#10;Premier outil : {4}&#10;&#10;Vérifiez l’origine de travail, l’outil, le bridage, le Z sûr et le dégagement de la broche.</sys:String>
     <sys:String x:Key="WegstrConfirmStartTitle" xmlns:sys="clr-namespace:System;assembly=mscorlib">Démarrer la tâche Wegstr</sys:String>
-    <sys:String x:Key="WegstrStatusToolChange" xmlns:sys="clr-namespace:System;assembly=mscorlib">Changement d’outil requis : installez T{0}, puis appuyez sur Continuer.</sys:String>
+    <sys:String x:Key="WegstrToolChangeTitle" xmlns:sys="clr-namespace:System;assembly=mscorlib">Wegstr attend un changement d’outil</sys:String>
+    <sys:String x:Key="WegstrToolChangePrompt" xmlns:sys="clr-namespace:System;assembly=mscorlib">La machine est arrêtée et attend un changement d’outil.&#10;&#10;Installez {0}. Après le changement, fermez ce message et appuyez de nouveau sur Démarrer / Continuer.&#10;&#10;STOP reste disponible pour terminer la tâche.</sys:String>
+    <sys:String x:Key="WegstrStatusToolChange" xmlns:sys="clr-namespace:System;assembly=mscorlib">La machine attend un changement d’outil : installez {0}, puis appuyez sur Démarrer / Continuer.</sys:String>
     <sys:String x:Key="WegstrStatusPaused" xmlns:sys="clr-namespace:System;assembly=mscorlib">Pause après un paquet confirmé. Appuyez sur Continuer ou STOP.</sys:String>
     <sys:String x:Key="WegstrStatusRunning" xmlns:sys="clr-namespace:System;assembly=mscorlib">Exécution de {0} : paquet {1:N0} sur {2:N0}.</sys:String>
     <sys:String x:Key="WegstrStatusCompleted" xmlns:sys="clr-namespace:System;assembly=mscorlib">{0} terminé. Paquet d’arrêt de broche envoyé.</sys:String>

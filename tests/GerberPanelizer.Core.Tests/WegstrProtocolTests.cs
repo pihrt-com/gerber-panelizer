@@ -104,8 +104,10 @@ public sealed class WegstrProtocolTests
         const string gCode = """
             G21G90
             T1M06
+            (drill 1.0 mm)
             G00X1
             T2M06
+            (drill 1.5 mm)
             G00X2
             M30
             """;
@@ -113,6 +115,7 @@ public sealed class WegstrProtocolTests
         var result = new WegstrGCodeCompiler().Compile("drill", gCode);
 
         Assert.Equal([1, 2], result.Blocks.Select(block => block.ToolNumber));
+        Assert.Equal(["drill 1.0 mm", "drill 1.5 mm"], result.Blocks.Select(block => block.ToolDescription));
         Assert.All(result.Blocks, block => Assert.NotEmpty(block.Packets));
     }
 

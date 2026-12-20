@@ -89,6 +89,7 @@
     <sys:String x:Key="BoardCopyName" xmlns:sys="clr-namespace:System;assembly=mscorlib">{0} (kopie)</sys:String>
     <sys:String x:Key="StatusBoardCloned" xmlns:sys="clr-namespace:System;assembly=mscorlib">Deska {0} byla duplikována.</sys:String>
     <sys:String x:Key="StatusBoardMoved" xmlns:sys="clr-namespace:System;assembly=mscorlib">Deska {0} byla přesunuta.</sys:String>
+    <sys:String x:Key="StatusBoardsMoved" xmlns:sys="clr-namespace:System;assembly=mscorlib">Bylo přesunuto desek: {0}.</sys:String>
     <sys:String x:Key="StatusManufacturingSide" xmlns:sys="clr-namespace:System;assembly=mscorlib">Strana výroby: {0}. Desky jsou připravené na odkládací ploše pro ruční nebo automatické umístění.</sys:String>
     <sys:String x:Key="StatusSelectBoard" xmlns:sys="clr-namespace:System;assembly=mscorlib">Pro panelizaci vyberte alespoň jednu načtenou desku.</sys:String>
     <sys:String x:Key="StatusPanelized" xmlns:sys="clr-namespace:System;assembly=mscorlib">Panelizováno desek: {0}, na ploše {1}.</sys:String>
@@ -106,7 +107,7 @@
     <sys:String x:Key="SideBoth" xmlns:sys="clr-namespace:System;assembly=mscorlib">obě</sys:String>
     <sys:String x:Key="BoardDetail" xmlns:sys="clr-namespace:System;assembly=mscorlib">{0:0.##} × {1:0.##} mm · {2} souborů</sys:String>
     <sys:String x:Key="BoardDetailNoOutline" xmlns:sys="clr-namespace:System;assembly=mscorlib">{0} souborů · bez měřitelného obrysu</sys:String>
-    <sys:String x:Key="ZoomHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Kolečko: přiblížení · prostřední tlačítko nebo mezerník + tažení: posun · Home: celé zobrazení</sys:String>
+    <sys:String x:Key="ZoomHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Levé tažení na prázdné ploše: výběr desek · tažení vybrané desky: přesun skupiny · kolečko: přiblížení · prostřední tlačítko nebo mezerník + tažení: posun · Home: celé zobrazení</sys:String>
     <sys:String x:Key="PrintPreview" xmlns:sys="clr-namespace:System;assembly=mscorlib">Náhled tisku</sys:String>
     <sys:String x:Key="PanelPrintPreview" xmlns:sys="clr-namespace:System;assembly=mscorlib">Náhled tisku panelu</sys:String>
     <sys:String x:Key="PrintPreviewDescription" xmlns:sys="clr-namespace:System;assembly=mscorlib">{0:0.##} × {1:0.##} mm · {2} desek</sys:String>
@@ -244,9 +245,11 @@
     <sys:String x:Key="WegstrErrorSerialPortNotConnected" xmlns:sys="clr-namespace:System;assembly=mscorlib">Sériový port Wegstr není připojen.</sys:String>
     <sys:String x:Key="WegstrErrorPacketAlreadyPending" xmlns:sys="clr-namespace:System;assembly=mscorlib">Předchozí paket Wegstr ještě čeká na odpověď řadiče.</sys:String>
     <sys:String x:Key="WegstrStatusResuming" xmlns:sys="clr-namespace:System;assembly=mscorlib">Pokračuji po potvrzeném paketu.</sys:String>
-    <sys:String x:Key="WegstrConfirmStart" xmlns:sys="clr-namespace:System;assembly=mscorlib">Spustit „{0}“ na {1}?&#10;&#10;Paketů: {2:N0}&#10;Odhadovaný čas pohybu: {3}&#10;&#10;Ověřte pracovní počátek, nástroj, upnutí, bezpečné Z a volný prostor vřetena.</sys:String>
+    <sys:String x:Key="WegstrConfirmStart" xmlns:sys="clr-namespace:System;assembly=mscorlib">Spustit „{0}“ na {1}?&#10;&#10;Paketů: {2:N0}&#10;Odhadovaný čas pohybu: {3}&#10;První nástroj: {4}&#10;&#10;Ověřte pracovní počátek, nástroj, upnutí, bezpečné Z a volný prostor vřetena.</sys:String>
     <sys:String x:Key="WegstrConfirmStartTitle" xmlns:sys="clr-namespace:System;assembly=mscorlib">Spustit úlohu Wegstr</sys:String>
-    <sys:String x:Key="WegstrStatusToolChange" xmlns:sys="clr-namespace:System;assembly=mscorlib">Je nutná výměna nástroje: vložte T{0} a stiskněte Pokračovat.</sys:String>
+    <sys:String x:Key="WegstrToolChangeTitle" xmlns:sys="clr-namespace:System;assembly=mscorlib">Wegstr čeká na výměnu nástroje</sys:String>
+    <sys:String x:Key="WegstrToolChangePrompt" xmlns:sys="clr-namespace:System;assembly=mscorlib">Stroj je zastaven a čeká na výměnu nástroje.&#10;&#10;Vložte {0}. Po výměně zavřete toto okno a stiskněte znovu Start / Pokračovat.&#10;&#10;STOP zůstává k dispozici pro ukončení úlohy.</sys:String>
+    <sys:String x:Key="WegstrStatusToolChange" xmlns:sys="clr-namespace:System;assembly=mscorlib">Stroj čeká na výměnu nástroje: vložte {0} a stiskněte Start / Pokračovat.</sys:String>
     <sys:String x:Key="WegstrStatusPaused" xmlns:sys="clr-namespace:System;assembly=mscorlib">Pozastaveno po potvrzeném paketu. Stiskněte Pokračovat nebo STOP.</sys:String>
     <sys:String x:Key="WegstrStatusRunning" xmlns:sys="clr-namespace:System;assembly=mscorlib">Probíhá {0}: paket {1:N0} z {2:N0}.</sys:String>
     <sys:String x:Key="WegstrStatusCompleted" xmlns:sys="clr-namespace:System;assembly=mscorlib">Operace {0} dokončena. Byl odeslán paket pro vypnutí vřetena.</sys:String>

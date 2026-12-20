@@ -35,7 +35,7 @@ After import, every enabled board is visible on the grey staging area to the rig
 
 Automatic panelization starts from the safe area and places boards with their complete outline, drills, and selected layers. When automatic rotation is enabled, a board can be rotated by 90 degrees to fit. Boards that do not fit remain visible in the staging area. The same rotation is applied to preview, Gerber, Excellon, saved projects, and Wegstr output.
 
-The mouse wheel zooms at the pointer; use the middle button or Space + drag to pan, and Home to fit the work and staging areas. Select a board in the imported-board list and use Duplicate or Delete, or press Delete. Re-run Panelize whenever automatic placement should replace manual positions.
+Left-drag from empty space to draw a selection rectangle. Intersecting boards receive a visible highlight; dragging any selected board moves the complete group without changing the spacing between boards, and Ctrl adds or removes individual boards. The mouse wheel zooms at the pointer; use the middle button or Space + drag to pan, and Home to fit the work and staging areas. Select a board in the imported-board list and use Duplicate or Delete, or press Delete. Re-run Panelize whenever automatic placement should replace manual positions.
 
 ## Application updates
 
@@ -55,7 +55,7 @@ The preview is a planning aid. The manufacturing machine remains the final autho
 
 ## Settings and portability
 
-Settings include the work area, safety margins, spacing, automatic rotation, layer colors, language, Bottom mirror policy, and the Wegstr machine profile. The Wegstr profile contains safe Z, material thickness, isolation, drilling, and outline depths, isolation offset, outline-cutter diameter, feeds, spindle speed, tool number, inclusion choices, probing raster, probing safe Z, and Z backlash compensation. The application stores these values for the current Windows user.
+Settings include the work area, safety margins, spacing, automatic rotation, layer colors, language, Bottom mirror policy, and the Wegstr machine profile. The Wegstr profile contains safe Z, material thickness, isolation, drilling, and outline depths, isolation offset, outline-cutter diameter, feeds, spindle speed, tool number, inclusion choices, probing raster, probing safe Z, and Z backlash compensation. Every decimal field accepts either a comma or a point, for example `1,3` and `1.3`. The application stores these values for the current Windows user.
 
 Use **Export settings** to save a portable configuration file and **Import settings** to restore it on another computer. Treat imported settings as machine profiles: verify dimensions and the mirror policy before first use.
 
@@ -71,7 +71,7 @@ See [Wegstr G-code](WEGSTR_GCODE.md) for the exact generated command subset, sam
 
 ## Direct Wegstr control
 
-The separate **Direct Wegstr control** tab uses the current panel and Wegstr profile without writing an intermediate file. Keep the simulator selected while preparing and checking operations. Manual X/Y/Z controls support mouse-button or keyboard press-and-hold movement at 2–100%, one packet per press at 1%, and a dedicated 100% rapid for positioning above the board; use Left/Right for X, Up/Down for Y, and `+`/`-` for Z. This manual control does not change cutting or drilling feeds. The tab also provides editable work coordinates, axis and combined zeroing, spindle control, safe-Z return to zero, start, pause/continue, STOP, tool-change pauses, packet progress with elapsed time, automatic surface measurement, and switchable level compensation. If preparation finds risky or unsupported geometry, review the displayed warnings and explicitly choose whether to prepare the available operations or cancel.
+The separate **Direct Wegstr control** tab uses the current panel and Wegstr profile without writing an intermediate file. Keep the simulator selected while preparing and checking operations. Manual X/Y/Z controls support mouse-button or keyboard press-and-hold movement at 2–100%, one packet per press at 1%, and a dedicated 100% rapid for positioning above the board; use Left/Right for X, Up/Down for Y, and `+`/`-` for Z. This manual control does not change cutting or drilling feeds. The tab also provides editable work coordinates, axis and combined zeroing, spindle control, safe-Z return to zero, start, pause/continue, STOP, tool-change pauses, packet progress with elapsed time, automatic surface measurement, and switchable level compensation. At a tool change, a modal message identifies the requested tool; change it, close the message, and press Start / Continue again. If preparation finds risky or unsupported geometry, review the displayed warnings and explicitly choose whether to prepare the available operations or cancel.
 
 Prepare the panel, connect the simulator, and select **Measure surface**. Only raster cells crossed by prepared toolpaths are measured; after completion, review the point count and correction range before running a compensated program. Preparing again or changing the work coordinates clears the measurement. See [Direct Wegstr control](WEGSTR_DIRECT_CONTROL.md) for the full workflow, protocol evidence, original-application parity table, and physical acceptance checklist.
 

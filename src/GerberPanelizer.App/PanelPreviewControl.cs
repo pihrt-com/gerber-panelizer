@@ -34,6 +34,9 @@ public sealed class PanelPreviewControl : FrameworkElement
     public static readonly DependencyProperty BoardContextLayersLabelProperty = DependencyProperty.Register(nameof(BoardContextLayersLabel), typeof(string), typeof(PanelPreviewControl), new PropertyMetadata("Layers"));
 
     private readonly Dictionary<BoardPlacement, PcbPoint> transientOffsets = new();
+    private readonly Dictionary<BoardPlacement, PcbPoint> dragOriginOffsets = new();
+    private readonly HashSet<string> selectedPlacementIds = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> selectionBaseIds = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<ManufacturingFile, Drawing> fileDrawings = new(ReferenceEqualityComparer.Instance);
     private INotifyCollectionChanged? observableLayers;
     private INotifyCollectionChanged? observableMachinePath;
@@ -45,8 +48,10 @@ public sealed class PanelPreviewControl : FrameworkElement
     private Vector pan;
     private bool isPanning;
     private bool isDraggingPlacement;
+    private bool isSelectingPlacements;
     private Point pointerOrigin;
-    private PcbPoint dragOriginOffset;
+    private PcbPoint selectionOrigin;
+    private PcbPoint selectionCurrent;
     private BoardPlacement? draggedPlacement;
 
     public PanelPreviewControl()
@@ -87,14 +92,27 @@ public sealed class PanelPreviewControl : FrameworkElement
     /// <summary>Deletes the selected placement through <see cref="DeletePlacementCommand"/>.</summary>
     public void RequestDeleteSelection()
     {
-        if (SelectedPlacement is { } placement && DeletePlacementCommand?.CanExecute(placement) == true) DeletePlacementCommand.Execute(placement);
+        var placements = GetSelectedPlacements();
+        if (placements.Count == 0 && SelectedPlacement is { } placement) placements = [placement];
+        if (placements.Count == 0) return;
+        var request = new PlacementSelectionRequest(placements);
+        if (DeletePlacementCommand?.CanExecute(request) == true) DeletePlacementCommand.Execute(request);
     }
 
     private static void OnPlacementsChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs eventArgs)
     {
         var control = (PanelPreviewControl)dependencyObject;
         control.transientOffsets.Clear();
-        if (control.SelectedPlacement is { } selected && !(eventArgs.NewValue as IEnumerable<BoardPlacement> ?? Enumerable.Empty<BoardPlacement>()).Contains(selected)) control.SelectedPlacement = null;
+        var placements = (eventArgs.NewValue as IEnumerable<BoardPlacement> ?? Enumerable.Empty<BoardPlacement>()).ToList();
+        control.selectedPlacementIds.IntersectWith(placements.Select(placement => placement.Board.Id));
+        if (control.SelectedPlacement is { } selected)
+        {
+            control.SelectedPlacement = placements.FirstOrDefault(placement => string.Equals(placement.Board.Id, selected.Board.Id, StringComparison.OrdinalIgnoreCase));
+        }
+        if (control.SelectedPlacement is null && control.selectedPlacementIds.Count > 0)
+        {
+            control.SelectedPlacement = placements.LastOrDefault(placement => control.selectedPlacementIds.Contains(placement.Board.Id));
+        }
         control.staticDrawingDirty = true;
         control.InvalidateVisual();
     }
@@ -175,6 +193,7 @@ public sealed class PanelPreviewControl : FrameworkElement
         drawingContext.PushClip(new RectangleGeometry(new Rect(RenderSize)));
         if (staticDrawingDirty || staticDrawing is null) RebuildStaticDrawing();
         drawingContext.DrawDrawing(staticDrawing);
+        if (isSelectingPlacements) DrawSelectionRectangle(drawingContext);
         DrawMachinePath(drawingContext);
         if (ShowMachinePosition) DrawMachinePosition(drawingContext);
         drawingContext.Pop();
@@ -215,21 +234,50 @@ public sealed class PanelPreviewControl : FrameworkElement
         if (eventArgs.ChangedButton == MouseButton.Right)
         {
             var contextPlacement = HitTestPlacement(ScreenToPanel(pointer));
-            SelectedPlacement = contextPlacement;
+            SetSelection(contextPlacement is null ? [] : [contextPlacement], contextPlacement);
             if (contextPlacement is not null) OpenBoardContextMenu(contextPlacement);
             eventArgs.Handled = contextPlacement is not null;
             return;
         }
 
         if (eventArgs.ChangedButton != MouseButton.Left) return;
-        var hit = HitTestPlacement(ScreenToPanel(pointer));
-        SelectedPlacement = hit;
+        var panelPointer = ScreenToPanel(pointer);
+        var hit = HitTestPlacement(panelPointer);
         if (hit is { } placement)
         {
+            var additive = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
+            if (additive)
+            {
+                if (selectedPlacementIds.Contains(placement.Board.Id)) selectedPlacementIds.Remove(placement.Board.Id); else selectedPlacementIds.Add(placement.Board.Id);
+                SelectedPlacement = selectedPlacementIds.Contains(placement.Board.Id) ? placement : GetSelectedPlacements().LastOrDefault();
+                staticDrawingDirty = true;
+            }
+            else if (!selectedPlacementIds.Contains(placement.Board.Id))
+            {
+                SetSelection([placement], placement);
+            }
+            if (!selectedPlacementIds.Contains(placement.Board.Id))
+            {
+                InvalidateVisual();
+                eventArgs.Handled = true;
+                return;
+            }
             draggedPlacement = placement;
-            dragOriginOffset = GetEffectivePlacement(placement).Offset;
+            dragOriginOffsets.Clear();
+            foreach (var selected in GetSelectedPlacements()) dragOriginOffsets[selected] = GetEffectivePlacement(selected).Offset;
             isDraggingPlacement = true;
             Cursor = Cursors.SizeAll;
+            CaptureMouse();
+        }
+        else
+        {
+            selectionOrigin = panelPointer;
+            selectionCurrent = panelPointer;
+            selectionBaseIds.Clear();
+            if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) selectionBaseIds.UnionWith(selectedPlacementIds);
+            else SetSelection([], null);
+            isSelectingPlacements = true;
+            Cursor = Cursors.Cross;
             CaptureMouse();
         }
         InvalidateVisual();
@@ -251,11 +299,22 @@ public sealed class PanelPreviewControl : FrameworkElement
             return;
         }
 
-        if (!isDraggingPlacement || draggedPlacement is not { } placement) return;
+        if (isSelectingPlacements)
+        {
+            selectionCurrent = ScreenToPanel(pointer);
+            UpdateRectangleSelection();
+            InvalidateVisual();
+            eventArgs.Handled = true;
+            return;
+        }
+
+        if (!isDraggingPlacement || draggedPlacement is null) return;
         var from = ScreenToPanel(pointerOrigin);
         var to = ScreenToPanel(pointer);
-        var requested = new PcbPoint(dragOriginOffset.X + to.X - from.X, dragOriginOffset.Y + to.Y - from.Y);
-        transientOffsets[placement] = ClampOffsetToWorkspace(placement, requested);
+        var requestedDelta = new PcbPoint(to.X - from.X, to.Y - from.Y);
+        var originPlacements = dragOriginOffsets.Select(pair => pair.Key with { Offset = pair.Value }).ToList();
+        var delta = PanelSelection.ClampGroupDelta(originPlacements, requestedDelta, new PcbSize(WorkspaceWidthMm, WorkspaceHeightMm));
+        foreach (var pair in dragOriginOffsets) transientOffsets[pair.Key] = pair.Value.Translate(delta.X, delta.Y);
         staticDrawingDirty = true;
         InvalidateVisual();
         eventArgs.Handled = true;
@@ -271,14 +330,24 @@ public sealed class PanelPreviewControl : FrameworkElement
             return;
         }
 
+        if (isSelectingPlacements && eventArgs.ChangedButton == MouseButton.Left)
+        {
+            selectionCurrent = ScreenToPanel(eventArgs.GetPosition(this));
+            UpdateRectangleSelection();
+            EndPointerOperation();
+            InvalidateVisual();
+            eventArgs.Handled = true;
+            return;
+        }
+
         if (isDraggingPlacement && eventArgs.ChangedButton == MouseButton.Left)
         {
-            var placement = draggedPlacement;
-            var finalOffset = placement is not null && transientOffsets.TryGetValue(placement, out var offset) ? offset : dragOriginOffset;
+            var moves = dragOriginOffsets.Select(pair => new PlacementMoveRequest(pair.Key, transientOffsets.TryGetValue(pair.Key, out var offset) ? offset : pair.Value))
+                .Where(move => !move.RequestedOffset.Equals(move.Placement.Offset)).ToList();
             EndPointerOperation();
-            if (placement is not null && !finalOffset.Equals(placement.Offset))
+            if (moves.Count > 0)
             {
-                var request = new PlacementMoveRequest(placement, finalOffset);
+                var request = new PlacementBatchMoveRequest(moves);
                 if (MovePlacementCommand?.CanExecute(request) == true) MovePlacementCommand.Execute(request);
             }
             InvalidateVisual();
@@ -289,9 +358,14 @@ public sealed class PanelPreviewControl : FrameworkElement
     protected override void OnLostMouseCapture(MouseEventArgs eventArgs)
     {
         base.OnLostMouseCapture(eventArgs);
+        foreach (var placement in dragOriginOffsets.Keys) transientOffsets.Remove(placement);
         isPanning = false;
         isDraggingPlacement = false;
+        isSelectingPlacements = false;
         draggedPlacement = null;
+        dragOriginOffsets.Clear();
+        staticDrawingDirty = true;
+        InvalidateVisual();
         Cursor = zoom > 1.001 ? Cursors.SizeAll : Cursors.Arrow;
     }
 
@@ -319,7 +393,9 @@ public sealed class PanelPreviewControl : FrameworkElement
     {
         isPanning = false;
         isDraggingPlacement = false;
+        isSelectingPlacements = false;
         draggedPlacement = null;
+        dragOriginOffsets.Clear();
         if (IsMouseCaptured) ReleaseMouseCapture();
         Cursor = zoom > 1.001 ? Cursors.SizeAll : Cursors.Arrow;
     }
@@ -336,6 +412,36 @@ public sealed class PanelPreviewControl : FrameworkElement
 
     private BoardPlacement GetEffectivePlacement(BoardPlacement placement) => transientOffsets.TryGetValue(placement, out var offset) ? placement with { Offset = offset } : placement;
 
+    private IReadOnlyList<BoardPlacement> GetSelectedPlacements() => (Placements ?? Enumerable.Empty<BoardPlacement>()).Where(placement => selectedPlacementIds.Contains(placement.Board.Id)).ToList();
+
+    private void SetSelection(IEnumerable<BoardPlacement> placements, BoardPlacement? primary)
+    {
+        selectedPlacementIds.Clear();
+        selectedPlacementIds.UnionWith(placements.Select(placement => placement.Board.Id));
+        SelectedPlacement = primary;
+        staticDrawingDirty = true;
+        InvalidateVisual();
+    }
+
+    private void UpdateRectangleSelection()
+    {
+        var bounds = GetSelectionBounds();
+        selectedPlacementIds.Clear();
+        selectedPlacementIds.UnionWith(selectionBaseIds);
+        foreach (var placement in Placements ?? Enumerable.Empty<BoardPlacement>())
+        {
+            if (PanelSelection.Intersects(GetEffectivePlacement(placement).Bounds, bounds)) selectedPlacementIds.Add(placement.Board.Id);
+        }
+        SelectedPlacement = GetSelectedPlacements().LastOrDefault();
+        staticDrawingDirty = true;
+    }
+
+    private PcbBounds GetSelectionBounds() => new(
+        Math.Min(selectionOrigin.X, selectionCurrent.X),
+        Math.Min(selectionOrigin.Y, selectionCurrent.Y),
+        Math.Max(selectionOrigin.X, selectionCurrent.X),
+        Math.Max(selectionOrigin.Y, selectionCurrent.Y));
+
     private void RebuildStaticDrawing()
     {
         var group = new DrawingGroup();
@@ -344,7 +450,7 @@ public sealed class PanelPreviewControl : FrameworkElement
             DrawStagingArea(context);
             DrawPanelSubstrate(context);
             foreach (var placement in Placements ?? Enumerable.Empty<BoardPlacement>()) DrawBoard(context, GetEffectivePlacement(placement));
-            if (SelectedPlacement is { } selected) DrawSelection(context, GetEffectivePlacement(selected).Bounds);
+            foreach (var selected in GetSelectedPlacements()) DrawSelection(context, GetEffectivePlacement(selected).Bounds);
         }
         if (group.CanFreeze) group.Freeze();
         staticDrawing = group;
@@ -379,24 +485,19 @@ public sealed class PanelPreviewControl : FrameworkElement
         return Layers?.FirstOrDefault(layer => layer.Identifier == identifier)?.Name ?? kind.ToString();
     }
 
-    private PcbPoint ClampOffsetToWorkspace(BoardPlacement placement, PcbPoint requested)
-    {
-        var bounds = (placement with { Offset = new PcbPoint(0, 0) }).Bounds;
-        if (bounds.IsEmpty) return requested;
-        var minimumX = -bounds.MinX;
-        var maximumX = WorkspaceWidthMm - bounds.MaxX;
-        var minimumY = -bounds.MinY;
-        var maximumY = WorkspaceHeightMm - bounds.MaxY;
-        return new PcbPoint(Clamp(requested.X, minimumX, maximumX), Clamp(requested.Y, minimumY, maximumY));
-    }
-
-    private static double Clamp(double value, double minimum, double maximum) => minimum > maximum ? minimum : Math.Clamp(value, minimum, maximum);
-
     private void DrawSelection(DrawingContext context, PcbBounds bounds)
     {
         var topLeft = ToScreen(new PcbPoint(bounds.MinX, bounds.MaxY));
         var bottomRight = ToScreen(new PcbPoint(bounds.MaxX, bounds.MinY));
-        context.DrawRectangle(null, new Pen(new SolidColorBrush(Color.FromRgb(11, 118, 110)), 2) { DashStyle = DashStyles.Dash }, new Rect(topLeft, bottomRight));
+        context.DrawRectangle(new SolidColorBrush(Color.FromArgb(52, 16, 185, 172)), new Pen(new SolidColorBrush(Color.FromRgb(0, 94, 86)), 3), new Rect(topLeft, bottomRight));
+    }
+
+    private void DrawSelectionRectangle(DrawingContext context)
+    {
+        var bounds = GetSelectionBounds();
+        var topLeft = ToScreen(new PcbPoint(bounds.MinX, bounds.MaxY));
+        var bottomRight = ToScreen(new PcbPoint(bounds.MaxX, bounds.MinY));
+        context.DrawRectangle(new SolidColorBrush(Color.FromArgb(42, 37, 99, 235)), new Pen(new SolidColorBrush(Color.FromRgb(37, 99, 235)), 1.5) { DashStyle = DashStyles.Dash }, new Rect(topLeft, bottomRight));
     }
 
     private void DrawBoard(DrawingContext context, BoardPlacement placement)
@@ -645,3 +746,5 @@ public sealed class PanelPreviewControl : FrameworkElement
 
 /// <summary>Sent when a board is released after a manual drag.</summary>
 public sealed record PlacementMoveRequest(BoardPlacement Placement, PcbPoint RequestedOffset);
+public sealed record PlacementBatchMoveRequest(IReadOnlyList<PlacementMoveRequest> Moves);
+public sealed record PlacementSelectionRequest(IReadOnlyList<BoardPlacement> Placements);
