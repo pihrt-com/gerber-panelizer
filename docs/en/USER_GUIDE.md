@@ -55,7 +55,7 @@ The preview is a planning aid. The manufacturing machine remains the final autho
 
 ## Settings and portability
 
-Settings include the work area, safety margins, spacing, automatic rotation, layer colors, language, Bottom mirror policy, and the Wegstr machine profile. The Wegstr profile contains safe Z, material thickness, isolation, drilling, and outline depths, isolation offset, outline-cutter diameter, feeds, spindle speed, tool number, inclusion choices, probing raster, probing safe Z, and Z backlash compensation. Every decimal field accepts either a comma or a point, for example `1,3` and `1.3`. The application stores these values for the current Windows user.
+Settings include the work area, safety margins, spacing, automatic rotation, layer colors, language, Bottom mirror policy, and the Wegstr machine profile. The Wegstr profile contains safe Z, material thickness, isolation, drilling, and outline depths, isolation offset, outline-cutter diameter, feeds, spindle speed, tool number, inclusion choices, probing raster, probing safe Z, and Z backlash compensation. Every decimal field accepts either a comma or a point, for example `1,3` and `1.3`; a typed value is applied after leaving the field or pressing Enter. The `−` and `+` buttons to the right of every numeric field change the value by a step suited to that setting and respect its permitted range. The application stores these values for the current Windows user.
 
 Use **Export settings** to save a portable configuration file and **Import settings** to restore it on another computer. Treat imported settings as machine profiles: verify dimensions and the mirror policy before first use.
 

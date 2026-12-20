@@ -1,5 +1,10 @@
 # Change log
 
+## 0.3.10 - 2026-12-20
+
+- Replace immediate per-character numeric conversion in Settings with controls that accept a complete decimal-comma or decimal-point value before applying it.
+- Add dedicated minus and plus buttons to every numeric Settings field, with value-specific steps and permitted ranges.
+
 ## 0.3.9 - 2026-12-20
 
 - Add rectangle multi-selection, visible selection highlighting, and group dragging for panel placements while preserving board spacing.
