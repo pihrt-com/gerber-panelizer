@@ -291,4 +291,6 @@
     <sys:String x:Key="WegstrStatusPauseRequested" xmlns:sys="clr-namespace:System;assembly=mscorlib">Pause demandée ; attente de la confirmation du paquet actuel.</sys:String>
     <sys:String x:Key="WegstrStatusStoppingJob" xmlns:sys="clr-namespace:System;assembly=mscorlib">Arrêt après l’opération série actuelle…</sys:String>
     <sys:String x:Key="WegstrStatusStoppingManual" xmlns:sys="clr-namespace:System;assembly=mscorlib">Arrêt du mouvement manuel après le paquet confirmé actuel…</sys:String>
+    <sys:String x:Key="UndoPanelMove" xmlns:sys="clr-namespace:System;assembly=mscorlib">Annuler le déplacement des cartes (Ctrl+Z)</sys:String>
+    <sys:String x:Key="RedoPanelMove" xmlns:sys="clr-namespace:System;assembly=mscorlib">Rétablir le déplacement des cartes (Ctrl+Y)</sys:String>
 </ResourceDictionary>

@@ -291,4 +291,6 @@
     <sys:String x:Key="WegstrErrorDisconnectProbe" xmlns:sys="clr-namespace:System;assembly=mscorlib">Odpojte sondu od nástroje nebo desky; řadič stále hlásí kontakt sondy.</sys:String>
     <sys:String x:Key="WegstrStatusSurfaceStopped" xmlns:sys="clr-namespace:System;assembly=mscorlib">Měření povrchu bylo zastaveno.</sys:String>
     <sys:String x:Key="WegstrStatusSurfaceFailed" xmlns:sys="clr-namespace:System;assembly=mscorlib">Měření povrchu bylo bezpečně ukončeno: {0}</sys:String>
+    <sys:String x:Key="UndoPanelMove" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zpět – přesun desek (Ctrl+Z)</sys:String>
+    <sys:String x:Key="RedoPanelMove" xmlns:sys="clr-namespace:System;assembly=mscorlib">Dopředu – přesun desek (Ctrl+Y)</sys:String>
 </ResourceDictionary>

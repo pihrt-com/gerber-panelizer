@@ -291,4 +291,6 @@
     <sys:String x:Key="WegstrErrorDisconnectProbe" xmlns:sys="clr-namespace:System;assembly=mscorlib">Disconnect the probe from the tool or board; the controller still reports probe contact.</sys:String>
     <sys:String x:Key="WegstrStatusSurfaceStopped" xmlns:sys="clr-namespace:System;assembly=mscorlib">Surface probing was stopped.</sys:String>
     <sys:String x:Key="WegstrStatusSurfaceFailed" xmlns:sys="clr-namespace:System;assembly=mscorlib">Surface probing stopped safely: {0}</sys:String>
+    <sys:String x:Key="UndoPanelMove" xmlns:sys="clr-namespace:System;assembly=mscorlib">Undo board move (Ctrl+Z)</sys:String>
+    <sys:String x:Key="RedoPanelMove" xmlns:sys="clr-namespace:System;assembly=mscorlib">Redo board move (Ctrl+Y)</sys:String>
 </ResourceDictionary>

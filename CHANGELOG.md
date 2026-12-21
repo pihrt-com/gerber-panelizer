@@ -1,5 +1,12 @@
 # Change log
 
+## 0.3.11 - 2026-12-20
+
+- Make the Settings window resizable and widen the work-area width and height editors so their values remain usable beside the minus and plus buttons.
+- Prevent a board drag from starting while Wegstr machining or manual movement is active, and cancel any in-progress drag if machine movement begins.
+- Add a bounded 100-step board-move history with visible Undo and Redo controls plus Ctrl+Z and Ctrl+Y shortcuts.
+- Clear move history when the panel structure changes and invalidate prepared Wegstr operations when Undo or Redo changes board positions.
+
 ## 0.3.10 - 2026-12-20
 
 - Replace immediate per-character numeric conversion in Settings with controls that accept a complete decimal-comma or decimal-point value before applying it.

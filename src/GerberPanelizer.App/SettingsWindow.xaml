@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:GerberPanelizer.App"
         Title="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[Settings]}"
-        Width="680" Height="760" WindowStartupLocation="CenterOwner" ResizeMode="CanMinimize" Background="#F6F9F8" FontFamily="Segoe UI">
+        Width="800" Height="700" MinWidth="720" MinHeight="520" WindowStartupLocation="CenterOwner" ResizeMode="CanResize" Background="#F6F9F8" FontFamily="Segoe UI">
     <Border Padding="24">
         <Grid>
             <Grid.RowDefinitions>
@@ -44,7 +44,7 @@
                             <DataTemplate>
                                 <Border Padding="10" Margin="0,0,0,8" Background="#F3F7F6" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6">
                                     <Grid>
-                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="86" /><ColumnDefinition Width="86" /><ColumnDefinition Width="38" /></Grid.ColumnDefinitions>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="180" /><ColumnDefinition Width="150" /><ColumnDefinition Width="150" /><ColumnDefinition Width="38" /></Grid.ColumnDefinitions>
                                         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                                         <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WorkAreaPresetName]}" Foreground="{StaticResource MutedTextBrush}" FontSize="11" />
                                         <TextBlock Grid.Column="1" Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WorkAreaWidthShort]}" Foreground="{StaticResource MutedTextBrush}" FontSize="11" />

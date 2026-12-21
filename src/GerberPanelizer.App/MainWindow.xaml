@@ -161,6 +161,8 @@
     </Window.Resources>
     <Window.InputBindings>
         <KeyBinding Key="Delete" Command="{Binding DeleteBoardCommand}" />
+        <KeyBinding Key="Z" Modifiers="Control" Command="{Binding UndoPanelMoveCommand}" />
+        <KeyBinding Key="Y" Modifiers="Control" Command="{Binding RedoPanelMoveCommand}" />
     </Window.InputBindings>
     <Grid>
         <Grid.RowDefinitions>
@@ -271,6 +273,8 @@
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Left" Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[Layers]}" FontWeight="SemiBold" Foreground="#244542" VerticalAlignment="Center" Margin="0,0,16,0" />
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Command="{Binding UndoPanelMoveCommand}" Style="{StaticResource SmallActionButton}" ToolTip="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[UndoPanelMove]}"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE7A7;" /></Button>
+                            <Button Command="{Binding RedoPanelMoveCommand}" Style="{StaticResource SmallActionButton}" Margin="4,0,12,0" ToolTip="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[RedoPanelMove]}"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE7A6;" /></Button>
                             <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WorkArea]}" Foreground="#486764" FontSize="11" VerticalAlignment="Center" Margin="0,0,7,0" />
                             <ComboBox Width="245" ItemsSource="{Binding WorkAreaPresets}" SelectedItem="{Binding SelectedWorkAreaPreset, Mode=TwoWay}" DisplayMemberPath="DisplayName" IsEnabled="{Binding CanModifyPanel}" />
                         </StackPanel>
@@ -296,7 +300,7 @@
                         </StackPanel>
                         <Border Grid.Row="1" Background="White" BorderBrush="#0B766E" BorderThickness="2" Margin="0,14,0,0" ClipToBounds="True" AllowDrop="True" DragOver="WorkspaceDragOver" Drop="WorkspaceDrop">
                             <Grid>
-                                <local:PanelPreviewControl Placements="{Binding RenderPlacements}" Layers="{Binding Layers}" PanelWidthMm="{Binding WorkAreaWidthMm}" PanelHeightMm="{Binding WorkAreaHeightMm}" WorkspaceWidthMm="{Binding PreviewWorkspaceWidthMm}" WorkspaceHeightMm="{Binding PreviewWorkspaceHeightMm}" StagingAreaLabel="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[StagingArea]}" BoardContextNameLabel="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[BoardContextName]}" BoardContextLayersLabel="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[BoardContextLayers]}" MachinePositionXMillimetres="{Binding MachinePositionXMillimetres}" MachinePositionYMillimetres="{Binding MachinePositionYMillimetres}" MachinePath="{Binding MachinePositionHistory}" ShowMachinePosition="{Binding WegstrMachine.IsRunning}" MachinePositionLabel="{Binding MachinePositionCaption}" MachinePositionColor="{Binding MachinePositionColor}" MovePlacementCommand="{Binding MovePlacementCommand}" DeletePlacementCommand="{Binding DeletePlacementCommand}" />
+                                <local:PanelPreviewControl Placements="{Binding RenderPlacements}" Layers="{Binding Layers}" PanelWidthMm="{Binding WorkAreaWidthMm}" PanelHeightMm="{Binding WorkAreaHeightMm}" WorkspaceWidthMm="{Binding PreviewWorkspaceWidthMm}" WorkspaceHeightMm="{Binding PreviewWorkspaceHeightMm}" StagingAreaLabel="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[StagingArea]}" BoardContextNameLabel="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[BoardContextName]}" BoardContextLayersLabel="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[BoardContextLayers]}" MachinePositionXMillimetres="{Binding MachinePositionXMillimetres}" MachinePositionYMillimetres="{Binding MachinePositionYMillimetres}" MachinePath="{Binding MachinePositionHistory}" ShowMachinePosition="{Binding WegstrMachine.IsRunning}" MachinePositionLabel="{Binding MachinePositionCaption}" MachinePositionColor="{Binding MachinePositionColor}" CanModifyPlacements="{Binding CanModifyPanel}" MovePlacementCommand="{Binding MovePlacementCommand}" DeletePlacementCommand="{Binding DeletePlacementCommand}" />
                                 <StackPanel Visibility="{Binding EmptyPreviewVisibility}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
                                     <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[CanvasEmptyTitle]}" FontSize="18" FontWeight="SemiBold" Foreground="#42615E" HorizontalAlignment="Center" />
                                     <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[CanvasEmptyHint]}" Margin="0,6,0,0" Foreground="#71908D" HorizontalAlignment="Center" />

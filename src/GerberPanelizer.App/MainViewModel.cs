@@ -11,6 +11,7 @@ using System.Windows.Threading;
 using GerberPanelizer.Build;
 using GerberPanelizer.Core.Exporting;
 using GerberPanelizer.Core.Geometry;
+using GerberPanelizer.Core.History;
 using GerberPanelizer.Core.Importing;
 using GerberPanelizer.Core.IO;
 using GerberPanelizer.Core.Models;
@@ -31,6 +32,7 @@ public sealed class MainViewModel : ObservableObject
     private readonly BoardStagingLayout stagingLayout = new();
     private readonly PanelExportService exporter = new();
     private readonly WegstrGCodeExportService wegstrExporter = new();
+    private readonly UndoRedoHistory<PanelMoveHistoryEntry> panelMoveHistory = new(100);
     private static readonly HttpClient UpdateClient = new() { Timeout = TimeSpan.FromSeconds(10) };
     private AppSettings settings;
     private PanelizationResult? panelization;
@@ -65,6 +67,8 @@ public sealed class MainViewModel : ObservableObject
         CloneBoardCommand = new(board => CloneBoard(board as ImportedBoardItemViewModel ?? SelectedBoard), _ => SelectedBoard is not null && CanModifyPanel);
         DeletePlacementCommand = new(DeletePlacement, _ => CanModifyPanel);
         MovePlacementCommand = new(MovePlacement, _ => CanModifyPanel);
+        UndoPanelMoveCommand = new(_ => UndoPanelMove(), _ => CanModifyPanel && panelMoveHistory.CanUndo);
+        RedoPanelMoveCommand = new(_ => RedoPanelMove(), _ => CanModifyPanel && panelMoveHistory.CanRedo);
         ToggleStatusLogCommand = new(_ => IsStatusLogExpanded = !IsStatusLogExpanded);
         SelectSideCommand = new(side => SelectSide(side as string), _ => CanModifyPanel);
         PanelizeCommand = new(_ => Panelize(), _ => Boards.Any(board => board.IsIncluded) && CanModifyPanel);
@@ -100,6 +104,8 @@ public sealed class MainViewModel : ObservableObject
     public RelayCommand CloneBoardCommand { get; }
     public RelayCommand DeletePlacementCommand { get; }
     public RelayCommand MovePlacementCommand { get; }
+    public RelayCommand UndoPanelMoveCommand { get; }
+    public RelayCommand RedoPanelMoveCommand { get; }
     public RelayCommand ToggleStatusLogCommand { get; }
     public RelayCommand SelectSideCommand { get; }
     public RelayCommand PanelizeCommand { get; }
@@ -408,6 +414,7 @@ public sealed class MainViewModel : ObservableObject
 
     private void DeletePlacement(object? parameter)
     {
+        ClearPanelMoveHistory();
         if (parameter is BoardPlacement placement)
         {
             DeletePlacementForBoard(placement.Board);
@@ -423,6 +430,7 @@ public sealed class MainViewModel : ObservableObject
     }
     private void DeletePlacementForBoard(ImportedBoard board)
     {
+        ClearPanelMoveHistory();
         if (panelization is null) return;
         var remaining = panelization.Placements.Where(placement => !string.Equals(placement.Board.Id, board.Id, StringComparison.OrdinalIgnoreCase)).ToList();
         if (remaining.Count == panelization.Placements.Count) return;
@@ -438,12 +446,42 @@ public sealed class MainViewModel : ObservableObject
             _ => [],
         };
         if (moves.Count == 0) return;
+        var before = panelization.Placements.ToDictionary(placement => placement.Board.Id, placement => placement.Offset, StringComparer.OrdinalIgnoreCase);
         var offsets = moves.ToDictionary(move => move.Placement.Board.Id, move => move.RequestedOffset, StringComparer.OrdinalIgnoreCase);
         var placements = panelization.Placements.Select(placement => offsets.TryGetValue(placement.Board.Id, out var offset) ? placement with { Offset = offset } : placement).ToList();
+        var after = placements.ToDictionary(placement => placement.Board.Id, placement => placement.Offset, StringComparer.OrdinalIgnoreCase);
+        if (before.All(pair => after.TryGetValue(pair.Key, out var offset) && offset.Equals(pair.Value))) return;
+        panelMoveHistory.Record(new PanelMoveHistoryEntry(before, after));
         panelization = new(placements, panelization.UnplacedBoards, GetUsedBounds(placements));
         WegstrMachine.ClearPreparedOperations();
         RebuildPlacementPreviews(); OnPropertyChanged(nameof(RenderPlacements));
+        RefreshPanelHistoryCommands();
         AddStatus(StatusSeverity.Information, moves.Count == 1 ? L("StatusBoardMoved", moves[0].Placement.Board.DisplayName) : L("StatusBoardsMoved", moves.Count));
+    }
+
+    private void UndoPanelMove()
+    {
+        if (!CanModifyPanel || !panelMoveHistory.TryUndo(out var entry) || entry is null) return;
+        ApplyPanelMoveSnapshot(entry.Before);
+    }
+
+    private void RedoPanelMove()
+    {
+        if (!CanModifyPanel || !panelMoveHistory.TryRedo(out var entry) || entry is null) return;
+        ApplyPanelMoveSnapshot(entry.After);
+    }
+
+    private void ApplyPanelMoveSnapshot(IReadOnlyDictionary<string, PcbPoint> offsets)
+    {
+        if (panelization is null || panelization.Placements.Count != offsets.Count || panelization.Placements.Any(placement => !offsets.ContainsKey(placement.Board.Id)))
+        {
+            ClearPanelMoveHistory();
+            return;
+        }
+        var placements = panelization.Placements.Select(placement => placement with { Offset = offsets[placement.Board.Id] }).ToList();
+        panelization = new(placements, panelization.UnplacedBoards, GetUsedBounds(placements));
+        WegstrMachine.ClearPreparedOperations();
+        RebuildPlacementPreviews(); OnPropertyChanged(nameof(RenderPlacements)); RefreshExportCommands(); RefreshPanelHistoryCommands();
     }
 
     private void SelectSide(string? side)
@@ -462,6 +500,7 @@ public sealed class MainViewModel : ObservableObject
     }
     private void Panelize()
     {
+        ClearPanelMoveHistory();
         var selected = Boards.Where(board => board.IsIncluded).Select(board => FilterBoardForManufacturingSide(board.Board)).ToList();
         if (selected.Count == 0) { AddStatus(StatusSeverity.Warning, L("StatusSelectBoard")); return; }
         try
@@ -485,6 +524,7 @@ public sealed class MainViewModel : ObservableObject
 
     private void StageBoards(IEnumerable<ImportedBoard> boards, bool preserveExisting)
     {
+        ClearPanelMoveHistory();
         var existing = preserveExisting ? panelization?.Placements.ToList() ?? [] : [];
         var panelSize = new PcbSize(settings.WorkAreaWidthMm, settings.WorkAreaHeightMm);
         var gap = Math.Max(5, settings.BoardSpacingMm);
@@ -805,16 +845,19 @@ public sealed class MainViewModel : ObservableObject
         if (severity == StatusSeverity.Error) AppLog.Error(logMessage, exception);
         while (StatusEntries.Count > 100) StatusEntries.RemoveAt(StatusEntries.Count - 1);
     }
-    private void ClearPanelization() { panelization = null; PlacementPreviews.Clear(); MachinePositionHistory.Clear(); previewWorkspaceWidthMm = settings.WorkAreaWidthMm; previewWorkspaceHeightMm = settings.WorkAreaHeightMm; OnPropertyChanged(nameof(PreviewWorkspaceWidthMm)); OnPropertyChanged(nameof(PreviewWorkspaceHeightMm)); OnPropertyChanged(nameof(BoardPreviewVisibility)); OnPropertyChanged(nameof(EmptyPreviewVisibility)); OnPropertyChanged(nameof(RenderPlacements)); RefreshExportCommands(); }
+    private void ClearPanelization() { ClearPanelMoveHistory(); panelization = null; PlacementPreviews.Clear(); MachinePositionHistory.Clear(); previewWorkspaceWidthMm = settings.WorkAreaWidthMm; previewWorkspaceHeightMm = settings.WorkAreaHeightMm; OnPropertyChanged(nameof(PreviewWorkspaceWidthMm)); OnPropertyChanged(nameof(PreviewWorkspaceHeightMm)); OnPropertyChanged(nameof(BoardPreviewVisibility)); OnPropertyChanged(nameof(EmptyPreviewVisibility)); OnPropertyChanged(nameof(RenderPlacements)); RefreshExportCommands(); }
     private void RefreshExportCommands() { ExportCommand.RaiseCanExecuteChanged(); ExportWegstrCommand.RaiseCanExecuteChanged(); ExportTrackMakerCommand.RaiseCanExecuteChanged(); }
     private void RefreshBoardCommands() { PanelizeCommand.RaiseCanExecuteChanged(); DeleteBoardCommand.RaiseCanExecuteChanged(); CloneBoardCommand.RaiseCanExecuteChanged(); }
     private void RefreshPanelMutationCommands()
     {
         ImportCommand.RaiseCanExecuteChanged(); NewProjectCommand.RaiseCanExecuteChanged(); LoadProjectCommand.RaiseCanExecuteChanged();
-        DeleteBoardCommand.RaiseCanExecuteChanged(); CloneBoardCommand.RaiseCanExecuteChanged(); DeletePlacementCommand.RaiseCanExecuteChanged(); MovePlacementCommand.RaiseCanExecuteChanged();
+        DeleteBoardCommand.RaiseCanExecuteChanged(); CloneBoardCommand.RaiseCanExecuteChanged(); DeletePlacementCommand.RaiseCanExecuteChanged(); MovePlacementCommand.RaiseCanExecuteChanged(); RefreshPanelHistoryCommands();
         SelectSideCommand.RaiseCanExecuteChanged(); PanelizeCommand.RaiseCanExecuteChanged(); OpenSettingsCommand.RaiseCanExecuteChanged();
     }
+    private void ClearPanelMoveHistory() { panelMoveHistory.Clear(); RefreshPanelHistoryCommands(); }
+    private void RefreshPanelHistoryCommands() { UndoPanelMoveCommand.RaiseCanExecuteChanged(); RedoPanelMoveCommand.RaiseCanExecuteChanged(); }
     private static PcbBounds GetUsedBounds(IEnumerable<BoardPlacement> placements) => placements.Aggregate(PcbBounds.Empty, (bounds, placement) => bounds.Include(placement.Bounds));
+    private sealed record PanelMoveHistoryEntry(IReadOnlyDictionary<string, PcbPoint> Before, IReadOnlyDictionary<string, PcbPoint> After);
     private sealed record GitHubReleaseAsset(string Name, string DownloadUrl);
 }
 

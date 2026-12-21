@@ -29,6 +29,7 @@ public sealed class PanelPreviewControl : FrameworkElement
     public static readonly DependencyProperty MachinePathProperty = DependencyProperty.Register(nameof(MachinePath), typeof(IEnumerable<PcbPoint>), typeof(PanelPreviewControl), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, OnMachinePathChanged));
     public static readonly DependencyProperty MovePlacementCommandProperty = DependencyProperty.Register(nameof(MovePlacementCommand), typeof(ICommand), typeof(PanelPreviewControl));
     public static readonly DependencyProperty DeletePlacementCommandProperty = DependencyProperty.Register(nameof(DeletePlacementCommand), typeof(ICommand), typeof(PanelPreviewControl));
+    public static readonly DependencyProperty CanModifyPlacementsProperty = DependencyProperty.Register(nameof(CanModifyPlacements), typeof(bool), typeof(PanelPreviewControl), new PropertyMetadata(true, OnCanModifyPlacementsChanged));
     public static readonly DependencyProperty SelectedPlacementProperty = DependencyProperty.Register(nameof(SelectedPlacement), typeof(BoardPlacement), typeof(PanelPreviewControl), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, OnStaticVisualPropertyChanged));
     public static readonly DependencyProperty BoardContextNameLabelProperty = DependencyProperty.Register(nameof(BoardContextNameLabel), typeof(string), typeof(PanelPreviewControl), new PropertyMetadata("Board"));
     public static readonly DependencyProperty BoardContextLayersLabelProperty = DependencyProperty.Register(nameof(BoardContextLayersLabel), typeof(string), typeof(PanelPreviewControl), new PropertyMetadata("Layers"));
@@ -75,6 +76,7 @@ public sealed class PanelPreviewControl : FrameworkElement
     public IEnumerable<PcbPoint>? MachinePath { get => (IEnumerable<PcbPoint>?)GetValue(MachinePathProperty); set => SetValue(MachinePathProperty, value); }
     public ICommand? MovePlacementCommand { get => (ICommand?)GetValue(MovePlacementCommandProperty); set => SetValue(MovePlacementCommandProperty, value); }
     public ICommand? DeletePlacementCommand { get => (ICommand?)GetValue(DeletePlacementCommandProperty); set => SetValue(DeletePlacementCommandProperty, value); }
+    public bool CanModifyPlacements { get => (bool)GetValue(CanModifyPlacementsProperty); set => SetValue(CanModifyPlacementsProperty, value); }
     public BoardPlacement? SelectedPlacement { get => (BoardPlacement?)GetValue(SelectedPlacementProperty); set => SetValue(SelectedPlacementProperty, value); }
     public string BoardContextNameLabel { get => (string)GetValue(BoardContextNameLabelProperty); set => SetValue(BoardContextNameLabelProperty, value); }
     public string BoardContextLayersLabel { get => (string)GetValue(BoardContextLayersLabelProperty); set => SetValue(BoardContextLayersLabelProperty, value); }
@@ -135,6 +137,12 @@ public sealed class PanelPreviewControl : FrameworkElement
         if (control.observableMachinePath is not null) control.observableMachinePath.CollectionChanged += control.OnMachinePathChanged;
         control.machinePathDirty = true;
         control.InvalidateVisual();
+    }
+
+    private static void OnCanModifyPlacementsChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs eventArgs)
+    {
+        if (eventArgs.NewValue is true) return;
+        ((PanelPreviewControl)dependencyObject).CancelPlacementDrag();
     }
 
     private void OnMachinePathChanged(object? sender, NotifyCollectionChangedEventArgs eventArgs)
@@ -262,6 +270,12 @@ public sealed class PanelPreviewControl : FrameworkElement
                 eventArgs.Handled = true;
                 return;
             }
+            if (!CanModifyPlacements)
+            {
+                InvalidateVisual();
+                eventArgs.Handled = true;
+                return;
+            }
             draggedPlacement = placement;
             dragOriginOffsets.Clear();
             foreach (var selected in GetSelectedPlacements()) dragOriginOffsets[selected] = GetEffectivePlacement(selected).Offset;
@@ -309,6 +323,12 @@ public sealed class PanelPreviewControl : FrameworkElement
         }
 
         if (!isDraggingPlacement || draggedPlacement is null) return;
+        if (!CanModifyPlacements)
+        {
+            CancelPlacementDrag();
+            eventArgs.Handled = true;
+            return;
+        }
         var from = ScreenToPanel(pointerOrigin);
         var to = ScreenToPanel(pointer);
         var requestedDelta = new PcbPoint(to.X - from.X, to.Y - from.Y);
@@ -345,7 +365,7 @@ public sealed class PanelPreviewControl : FrameworkElement
             var moves = dragOriginOffsets.Select(pair => new PlacementMoveRequest(pair.Key, transientOffsets.TryGetValue(pair.Key, out var offset) ? offset : pair.Value))
                 .Where(move => !move.RequestedOffset.Equals(move.Placement.Offset)).ToList();
             EndPointerOperation();
-            if (moves.Count > 0)
+            if (CanModifyPlacements && moves.Count > 0)
             {
                 var request = new PlacementBatchMoveRequest(moves);
                 if (MovePlacementCommand?.CanExecute(request) == true) MovePlacementCommand.Execute(request);
@@ -391,6 +411,7 @@ public sealed class PanelPreviewControl : FrameworkElement
 
     private void EndPointerOperation()
     {
+        foreach (var placement in dragOriginOffsets.Keys) transientOffsets.Remove(placement);
         isPanning = false;
         isDraggingPlacement = false;
         isSelectingPlacements = false;
@@ -398,6 +419,14 @@ public sealed class PanelPreviewControl : FrameworkElement
         dragOriginOffsets.Clear();
         if (IsMouseCaptured) ReleaseMouseCapture();
         Cursor = zoom > 1.001 ? Cursors.SizeAll : Cursors.Arrow;
+    }
+
+    private void CancelPlacementDrag()
+    {
+        if (!isDraggingPlacement) return;
+        EndPointerOperation();
+        staticDrawingDirty = true;
+        InvalidateVisual();
     }
 
     private BoardPlacement? HitTestPlacement(PcbPoint point)
