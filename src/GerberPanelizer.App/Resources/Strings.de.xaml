@@ -293,4 +293,61 @@
     <sys:String x:Key="WegstrStatusStoppingManual" xmlns:sys="clr-namespace:System;assembly=mscorlib">Manuelle Bewegung wird nach dem aktuell bestätigten Paket gestoppt…</sys:String>
     <sys:String x:Key="UndoPanelMove" xmlns:sys="clr-namespace:System;assembly=mscorlib">Platinenverschiebung rückgängig (Ctrl+Z)</sys:String>
     <sys:String x:Key="RedoPanelMove" xmlns:sys="clr-namespace:System;assembly=mscorlib">Platinenverschiebung wiederholen (Ctrl+Y)</sys:String>
+    <sys:String x:Key="MipecDirectTab" xmlns:sys="clr-namespace:System;assembly=mscorlib">Direkte MIPEC-Steuerung</sys:String>
+    <sys:String x:Key="MipecDevelopmentMode" xmlns:sys="clr-namespace:System;assembly=mscorlib">Entwicklungsmodus - physische Steuerung ist deaktiviert</sys:String>
+    <sys:String x:Key="MipecDevelopmentModeHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Die Oberfläche ist für die weitere Entwicklung vorbereitet. Keine Schaltfläche auf dieser Seite öffnet einen seriellen Port oder sendet einen Maschinenbefehl.</sys:String>
+    <sys:String x:Key="MipecConnection" xmlns:sys="clr-namespace:System;assembly=mscorlib">MIPEC-Verbindung</sys:String>
+    <sys:String x:Key="MipecSimulator" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulator (geplant)</sys:String>
+    <sys:String x:Key="MipecSerialPort" xmlns:sys="clr-namespace:System;assembly=mscorlib">Serieller Port</sys:String>
+    <sys:String x:Key="MipecRefresh" xmlns:sys="clr-namespace:System;assembly=mscorlib">Aktualisieren</sys:String>
+    <sys:String x:Key="MipecConnect" xmlns:sys="clr-namespace:System;assembly=mscorlib">Verbinden</sys:String>
+    <sys:String x:Key="MipecDisconnect" xmlns:sys="clr-namespace:System;assembly=mscorlib">Trennen</sys:String>
+    <sys:String x:Key="MipecSerialDisabledHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Verbindungsparameter, Handshake und Controller-Antworten sind noch nicht bestätigt. Der serielle Transport ist deshalb nicht verfügbar.</sys:String>
+    <sys:String x:Key="MipecControllerState" xmlns:sys="clr-namespace:System;assembly=mscorlib">Maschinenstatus</sys:String>
+    <sys:String x:Key="MipecCommunication" xmlns:sys="clr-namespace:System;assembly=mscorlib">Kommunikation</sys:String>
+    <sys:String x:Key="MipecController" xmlns:sys="clr-namespace:System;assembly=mscorlib">Controller</sys:String>
+    <sys:String x:Key="MipecReferenced" xmlns:sys="clr-namespace:System;assembly=mscorlib">Referenziert</sys:String>
+    <sys:String x:Key="MipecCover" xmlns:sys="clr-namespace:System;assembly=mscorlib">Abdeckung</sys:String>
+    <sys:String x:Key="MipecCompressedAir" xmlns:sys="clr-namespace:System;assembly=mscorlib">Druckluft</sys:String>
+    <sys:String x:Key="MipecCurrentTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Werkzeug in der Spindel</sys:String>
+    <sys:String x:Key="MipecUnknown" xmlns:sys="clr-namespace:System;assembly=mscorlib">Unbekannt</sys:String>
+    <sys:String x:Key="MipecReferenceAll" xmlns:sys="clr-namespace:System;assembly=mscorlib">Alle Achsen referenzieren</sys:String>
+    <sys:String x:Key="MipecManualControl" xmlns:sys="clr-namespace:System;assembly=mscorlib">Manuelle Achssteuerung</sys:String>
+    <sys:String x:Key="MipecControlsLocked" xmlns:sys="clr-namespace:System;assembly=mscorlib">STEUERUNG GESPERRT</sys:String>
+    <sys:String x:Key="MipecGoToZero" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zum Arbeitsnullpunkt</sys:String>
+    <sys:String x:Key="MipecReferenceAxis" xmlns:sys="clr-namespace:System;assembly=mscorlib">Gewählte Achse referenzieren</sys:String>
+    <sys:String x:Key="MipecMachineCoordinates" xmlns:sys="clr-namespace:System;assembly=mscorlib">Maschinenkoordinaten</sys:String>
+    <sys:String x:Key="MipecStep" xmlns:sys="clr-namespace:System;assembly=mscorlib">Schritt</sys:String>
+    <sys:String x:Key="MipecRapid" xmlns:sys="clr-namespace:System;assembly=mscorlib">Eilgang</sys:String>
+    <sys:String x:Key="MipecSpindle" xmlns:sys="clr-namespace:System;assembly=mscorlib">Spindel</sys:String>
+    <sys:String x:Key="MipecSpindleSpeed" xmlns:sys="clr-namespace:System;assembly=mscorlib">Drehzahl (U/min)</sys:String>
+    <sys:String x:Key="MipecSpindleOn" xmlns:sys="clr-namespace:System;assembly=mscorlib">Start</sys:String>
+    <sys:String x:Key="MipecSpindleOff" xmlns:sys="clr-namespace:System;assembly=mscorlib">Stopp</sys:String>
+    <sys:String x:Key="MipecWarmUp" xmlns:sys="clr-namespace:System;assembly=mscorlib">Spindel aufwärmen</sys:String>
+    <sys:String x:Key="MipecCollet" xmlns:sys="clr-namespace:System;assembly=mscorlib">Spannzange und Werkzeug</sys:String>
+    <sys:String x:Key="MipecColletUnknown" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zustand der Spannzange und Werkzeuganwesenheit sind unbekannt.</sys:String>
+    <sys:String x:Key="MipecOpen" xmlns:sys="clr-namespace:System;assembly=mscorlib">Öffnen</sys:String>
+    <sys:String x:Key="MipecClose" xmlns:sys="clr-namespace:System;assembly=mscorlib">Schließen</sys:String>
+    <sys:String x:Key="MipecReleaseTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Werkzeug freigeben</sys:String>
+    <sys:String x:Key="MipecJobControl" xmlns:sys="clr-namespace:System;assembly=mscorlib">Auftragssteuerung</sys:String>
+    <sys:String x:Key="MipecPrepareJob" xmlns:sys="clr-namespace:System;assembly=mscorlib">Auftrag vorbereiten</sys:String>
+    <sys:String x:Key="MipecStartContinue" xmlns:sys="clr-namespace:System;assembly=mscorlib">Start / Fortsetzen</sys:String>
+    <sys:String x:Key="MipecPause" xmlns:sys="clr-namespace:System;assembly=mscorlib">Pause</sys:String>
+    <sys:String x:Key="MipecStop" xmlns:sys="clr-namespace:System;assembly=mscorlib">STOPP</sys:String>
+    <sys:String x:Key="MipecRecover" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vorgang wiederherstellen</sys:String>
+    <sys:String x:Key="MipecHardwareEmergencyHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Eine Schaltfläche in der Anwendung ersetzt nicht den Hardware-Not-Aus der Maschine.</sys:String>
+    <sys:String x:Key="MipecSafetyInterlocks" xmlns:sys="clr-namespace:System;assembly=mscorlib">Sicherheitsbedingungen</sys:String>
+    <sys:String x:Key="MipecInterlocksUnknown" xmlns:sys="clr-namespace:System;assembly=mscorlib">Alle Eingänge sind unbekannt; Bewegungs- und Technologiebefehle bleiben gesperrt.</sys:String>
+    <sys:String x:Key="MipecToolChanger" xmlns:sys="clr-namespace:System;assembly=mscorlib">Automatischer Werkzeugwechsler</sys:String>
+    <sys:String x:Key="MipecTwelvePositions" xmlns:sys="clr-namespace:System;assembly=mscorlib">12 Magazinpositionen</sys:String>
+    <sys:String x:Key="MipecTakeTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Werkzeug aufnehmen</sys:String>
+    <sys:String x:Key="MipecReturnTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Werkzeug zurückgeben</sys:String>
+    <sys:String x:Key="MipecChangeTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Werkzeug wechseln</sys:String>
+    <sys:String x:Key="MipecToolDatabase" xmlns:sys="clr-namespace:System;assembly=mscorlib">Werkzeugdatenbank</sys:String>
+    <sys:String x:Key="MipecAddTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Hinzufügen</sys:String>
+    <sys:String x:Key="MipecEditTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Bearbeiten</sys:String>
+    <sys:String x:Key="MipecDeleteTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Löschen</sys:String>
+    <sys:String x:Key="MipecImportExport" xmlns:sys="clr-namespace:System;assembly=mscorlib">Import / Export</sys:String>
+    <sys:String x:Key="MipecToolFieldsHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Name, Typ, Durchmesser, Länge, Korrektur, Notiz und Magazinposition.</sys:String>
+    <sys:String x:Key="MipecStatusReadyVisualOnly" xmlns:sys="clr-namespace:System;assembly=mscorlib">Die MIPEC-Oberfläche ist für die nächste Implementierungsphase vorbereitet. Physische Maschinensteuerung und alle Technologieaktionen sind deaktiviert.</sys:String>
 </ResourceDictionary>

@@ -1,5 +1,9 @@
 # Change log
 
+## Unreleased
+
+- Add the localized **Direct MIPEC control** tab with the complete visual layout for connection, machine state, manual XYZ control, referencing, spindle, collet, safety interlocks, job control, twelve tool-magazine positions, and the tool database; every MIPEC action remains explicitly disabled and command-free until the protocol is verified.
+
 ## 0.3.11 - 2026-12-20
 
 - Make the Settings window resizable and widen the work-area width and height editors so their values remain usable beside the minus and plus buttons.

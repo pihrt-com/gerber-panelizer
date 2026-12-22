@@ -46,6 +46,22 @@ public sealed class UiAuthoringTests
         Assert.Contains(document.Descendants(), element => element.Name.LocalName == "Button" && element.Attribute("Command")?.Value == "{Binding RedoPanelMoveCommand}");
     }
 
+    [Fact]
+    public void MipecInterfaceIsCompleteButCannotSendMachineActions()
+    {
+        var root = FindRepositoryRoot();
+        var mainWindow = XDocument.Load(Path.Combine(root, "src", "GerberPanelizer.App", "MainWindow.xaml"));
+        var mipecView = XDocument.Load(Path.Combine(root, "src", "GerberPanelizer.App", "MipecMachineView.xaml"));
+        var buttons = mipecView.Descendants().Where(element => element.Name.LocalName == "Button").ToList();
+
+        Assert.Contains(mainWindow.Descendants(), element => element.Name.LocalName == "MipecMachineView");
+        Assert.True(buttons.Count >= 35);
+        Assert.All(buttons, button => Assert.Equal("False", button.Attribute("IsEnabled")?.Value));
+        Assert.DoesNotContain(buttons, button => button.Attribute("Command") is not null);
+        Assert.Equal(12, buttons.Count(button => button.Attribute("Style")?.Value == "{StaticResource MipecToolSlot}"));
+        Assert.Contains(mipecView.Descendants(), element => element.Attribute("Text")?.Value == "{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecDevelopmentMode]}");
+    }
+
     private static string FindRepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

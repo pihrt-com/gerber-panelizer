@@ -326,6 +326,9 @@
           <TabItem Header="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrDirectTab]}">
             <local:WegstrMachineView DataContext="{Binding WegstrMachine}" />
           </TabItem>
+          <TabItem Header="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecDirectTab]}">
+            <local:MipecMachineView />
+          </TabItem>
         </TabControl>
 
         <Expander Grid.Row="2" IsExpanded="{Binding IsStatusLogExpanded, Mode=TwoWay}" Background="#F8FBFA" BorderBrush="#D4E1DF" BorderThickness="1,1,0,0">

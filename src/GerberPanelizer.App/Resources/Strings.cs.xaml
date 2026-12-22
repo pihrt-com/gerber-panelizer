@@ -293,4 +293,61 @@
     <sys:String x:Key="WegstrStatusSurfaceFailed" xmlns:sys="clr-namespace:System;assembly=mscorlib">Měření povrchu bylo bezpečně ukončeno: {0}</sys:String>
     <sys:String x:Key="UndoPanelMove" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zpět – přesun desek (Ctrl+Z)</sys:String>
     <sys:String x:Key="RedoPanelMove" xmlns:sys="clr-namespace:System;assembly=mscorlib">Dopředu – přesun desek (Ctrl+Y)</sys:String>
+    <sys:String x:Key="MipecDirectTab" xmlns:sys="clr-namespace:System;assembly=mscorlib">Přímé řízení MIPEC</sys:String>
+    <sys:String x:Key="MipecDevelopmentMode" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vývojový režim - fyzické řízení je vypnuto</sys:String>
+    <sys:String x:Key="MipecDevelopmentModeHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Rozhraní je připravené pro další vývoj. Žádné tlačítko této karty neotevře sériový port ani neodešle povel stroji.</sys:String>
+    <sys:String x:Key="MipecConnection" xmlns:sys="clr-namespace:System;assembly=mscorlib">Připojení MIPEC</sys:String>
+    <sys:String x:Key="MipecSimulator" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulátor (připravuje se)</sys:String>
+    <sys:String x:Key="MipecSerialPort" xmlns:sys="clr-namespace:System;assembly=mscorlib">Sériový port</sys:String>
+    <sys:String x:Key="MipecRefresh" xmlns:sys="clr-namespace:System;assembly=mscorlib">Obnovit</sys:String>
+    <sys:String x:Key="MipecConnect" xmlns:sys="clr-namespace:System;assembly=mscorlib">Připojit</sys:String>
+    <sys:String x:Key="MipecDisconnect" xmlns:sys="clr-namespace:System;assembly=mscorlib">Odpojit</sys:String>
+    <sys:String x:Key="MipecSerialDisabledHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Parametry linky, handshake a odpovědi řadiče ještě nejsou potvrzené. Sériový transport proto není dostupný.</sys:String>
+    <sys:String x:Key="MipecControllerState" xmlns:sys="clr-namespace:System;assembly=mscorlib">Stav stroje</sys:String>
+    <sys:String x:Key="MipecCommunication" xmlns:sys="clr-namespace:System;assembly=mscorlib">Komunikace</sys:String>
+    <sys:String x:Key="MipecController" xmlns:sys="clr-namespace:System;assembly=mscorlib">Řadič</sys:String>
+    <sys:String x:Key="MipecReferenced" xmlns:sys="clr-namespace:System;assembly=mscorlib">Referováno</sys:String>
+    <sys:String x:Key="MipecCover" xmlns:sys="clr-namespace:System;assembly=mscorlib">Kryt</sys:String>
+    <sys:String x:Key="MipecCompressedAir" xmlns:sys="clr-namespace:System;assembly=mscorlib">Tlakový vzduch</sys:String>
+    <sys:String x:Key="MipecCurrentTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Nástroj ve vřetenu</sys:String>
+    <sys:String x:Key="MipecUnknown" xmlns:sys="clr-namespace:System;assembly=mscorlib">Neznámý</sys:String>
+    <sys:String x:Key="MipecReferenceAll" xmlns:sys="clr-namespace:System;assembly=mscorlib">Referovat všechny osy</sys:String>
+    <sys:String x:Key="MipecManualControl" xmlns:sys="clr-namespace:System;assembly=mscorlib">Ruční ovládání os</sys:String>
+    <sys:String x:Key="MipecControlsLocked" xmlns:sys="clr-namespace:System;assembly=mscorlib">OVLÁDÁNÍ UZAMČENO</sys:String>
+    <sys:String x:Key="MipecGoToZero" xmlns:sys="clr-namespace:System;assembly=mscorlib">Přejít na pracovní nulu</sys:String>
+    <sys:String x:Key="MipecReferenceAxis" xmlns:sys="clr-namespace:System;assembly=mscorlib">Referovat vybranou osu</sys:String>
+    <sys:String x:Key="MipecMachineCoordinates" xmlns:sys="clr-namespace:System;assembly=mscorlib">Strojní souřadnice</sys:String>
+    <sys:String x:Key="MipecStep" xmlns:sys="clr-namespace:System;assembly=mscorlib">Krok</sys:String>
+    <sys:String x:Key="MipecRapid" xmlns:sys="clr-namespace:System;assembly=mscorlib">Rychloposuv</sys:String>
+    <sys:String x:Key="MipecSpindle" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vřeteno</sys:String>
+    <sys:String x:Key="MipecSpindleSpeed" xmlns:sys="clr-namespace:System;assembly=mscorlib">Otáčky (ot/min)</sys:String>
+    <sys:String x:Key="MipecSpindleOn" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zapnout</sys:String>
+    <sys:String x:Key="MipecSpindleOff" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vypnout</sys:String>
+    <sys:String x:Key="MipecWarmUp" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zahřát vřeteno</sys:String>
+    <sys:String x:Key="MipecCollet" xmlns:sys="clr-namespace:System;assembly=mscorlib">Kleština a nástroj</sys:String>
+    <sys:String x:Key="MipecColletUnknown" xmlns:sys="clr-namespace:System;assembly=mscorlib">Stav kleštiny a přítomnost nástroje nejsou známé.</sys:String>
+    <sys:String x:Key="MipecOpen" xmlns:sys="clr-namespace:System;assembly=mscorlib">Otevřít</sys:String>
+    <sys:String x:Key="MipecClose" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zavřít</sys:String>
+    <sys:String x:Key="MipecReleaseTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Uvolnit nástroj</sys:String>
+    <sys:String x:Key="MipecJobControl" xmlns:sys="clr-namespace:System;assembly=mscorlib">Řízení úlohy</sys:String>
+    <sys:String x:Key="MipecPrepareJob" xmlns:sys="clr-namespace:System;assembly=mscorlib">Připravit úlohu</sys:String>
+    <sys:String x:Key="MipecStartContinue" xmlns:sys="clr-namespace:System;assembly=mscorlib">Spustit / Pokračovat</sys:String>
+    <sys:String x:Key="MipecPause" xmlns:sys="clr-namespace:System;assembly=mscorlib">Pozastavit</sys:String>
+    <sys:String x:Key="MipecStop" xmlns:sys="clr-namespace:System;assembly=mscorlib">STOP</sys:String>
+    <sys:String x:Key="MipecRecover" xmlns:sys="clr-namespace:System;assembly=mscorlib">Obnovit operaci</sys:String>
+    <sys:String x:Key="MipecHardwareEmergencyHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Tlačítko v aplikaci nenahrazuje hardwarové nouzové zastavení stroje.</sys:String>
+    <sys:String x:Key="MipecSafetyInterlocks" xmlns:sys="clr-namespace:System;assembly=mscorlib">Bezpečnostní podmínky</sys:String>
+    <sys:String x:Key="MipecInterlocksUnknown" xmlns:sys="clr-namespace:System;assembly=mscorlib">Všechny vstupy jsou neznámé; pohybové a technologické povely zůstávají blokované.</sys:String>
+    <sys:String x:Key="MipecToolChanger" xmlns:sys="clr-namespace:System;assembly=mscorlib">Automatický měnič nástrojů</sys:String>
+    <sys:String x:Key="MipecTwelvePositions" xmlns:sys="clr-namespace:System;assembly=mscorlib">12 pozic zásobníku</sys:String>
+    <sys:String x:Key="MipecTakeTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Převzít nástroj</sys:String>
+    <sys:String x:Key="MipecReturnTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vrátit nástroj</sys:String>
+    <sys:String x:Key="MipecChangeTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vyměnit nástroj</sys:String>
+    <sys:String x:Key="MipecToolDatabase" xmlns:sys="clr-namespace:System;assembly=mscorlib">Databáze nástrojů</sys:String>
+    <sys:String x:Key="MipecAddTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Přidat</sys:String>
+    <sys:String x:Key="MipecEditTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Upravit</sys:String>
+    <sys:String x:Key="MipecDeleteTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Odstranit</sys:String>
+    <sys:String x:Key="MipecImportExport" xmlns:sys="clr-namespace:System;assembly=mscorlib">Import / Export</sys:String>
+    <sys:String x:Key="MipecToolFieldsHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Název, typ, průměr, délka, korekce, poznámka a pozice zásobníku.</sys:String>
+    <sys:String x:Key="MipecStatusReadyVisualOnly" xmlns:sys="clr-namespace:System;assembly=mscorlib">Rozhraní MIPEC je připravené pro další etapu implementace. Fyzické řízení stroje a všechny technologické akce jsou vypnuté.</sys:String>
 </ResourceDictionary>
