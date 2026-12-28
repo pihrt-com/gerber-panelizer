@@ -5,9 +5,13 @@ namespace GerberPanelizer.App;
 
 public sealed class AppSettings
 {
+    public const int DefaultWegstrSimulationIntervalMs = 59;
+
     public string Language { get; set; } = "cs";
+    public bool WegstrUseSimulator { get; set; }
+    public int WegstrSimulationIntervalMs { get; set; } = DefaultWegstrSimulationIntervalMs;
     public bool MipecUseSimulator { get; set; }
-    public int MipecSimulationTickMs { get; set; } = 100;
+    public int MipecSimulationTickMs { get; set; } = GerberPanelizer.Core.Machines.Mipec.MipecSimulator.DefaultSimulationIntervalMs;
     public int MipecStepIndex { get; set; } = 2;
     public double WorkAreaWidthMm { get; set; } = 200;
     public double WorkAreaHeightMm { get; set; } = 130;

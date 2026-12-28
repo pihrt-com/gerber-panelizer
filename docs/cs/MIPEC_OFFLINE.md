@@ -8,14 +8,14 @@ V kartě **Přímé řízení MIPEC** v části **Databáze nástrojů** zvolte 
 | --- | --- | --- |
 | Číslo nástroje | Jedinečné celé číslo od 1 do 999. Rozhraní ho zobrazuje s předponou `T`. Do pole pište pouze číslo. | `7` se zobrazí jako `T7` |
 | Název | Povinné označení, podle kterého nástroj poznáte v seznamu. Nejvýše 120 znaků. | `Vrták PCB 0,80 mm` |
-| Typ nástroje | Volný text, nejvýše 80 znaků. Použijte vlastní označení, například vrták, fréza nebo gravírovací hrot. | `Vrták` |
+| Typ nástroje | Vyberte **Vrták**, **Fréza**, **Gravírovací hrot** nebo **Jiný nástroj**. Vlastní označení do 80 znaků lze zadat přímo do pole. | `Vrták` |
 | Průměr | Kladný průměr řezné části. Podle této hodnoty se v náhledu hledá shoda s průměrem otvoru z Excellonu. | `0,80` mm |
 | Délka | Kladná délka nástroje. Při evidenci používejte stejný bod měření pro všechny nástroje. | `30,00` mm |
 | Délková korekce | Evidovaná korekce v milimetrech. Lze zadat nulu, kladnou i zápornou hodnotu. Pokud korekci zatím nemáte změřenou, ponechte výchozí nulu. | `0` mm |
 | Poznámka | Nepovinný text, nejvýše 1 000 znaků. Lze zapsat například materiál nebo označení nástroje od výrobce. | `Karbid, pro průchozí otvory` |
 | Pozice zásobníku | Číslo od 1 do 12. Pro nástroj bez přiřazení zvolte `—`. Jednu pozici lze přiřadit pouze jednomu nástroji. | `3` |
 
-U tohoto příkladu má nástroj číslo `T7` a přiřazenou pozici `3`. Pozici vyberete kliknutím na očíslované kolečko. Barva kolečka označuje obsazenost a údaj `T7` pod ním říká, který nástroj je k pozici přiřazený. Při přesunu do simulovaného vřetena se pozice zobrazí jako prázdná, ale přiřazení `T7` zůstane. Bez dat o obsazenosti používá aplikace stav **neznámá**.
+U tohoto příkladu má nástroj číslo `T7` a přiřazenou pozici `3`. Pozici vyberete kliknutím na očíslované kolečko. Výplň kolečka označuje obsazenost. Pod kolečkem je číslo přiřazeného nástroje a značka typu podle legendy. Modrá označuje vrták, fialová frézu, oranžová gravírovací hrot a šedá ostatní typy. Při přesunu do simulovaného vřetena se pozice zobrazí jako prázdná a přiřazení `T7` zůstane. Bez dat o obsazenosti používá aplikace stav **neznámá**.
 
 Tlačítko **Import nástrojů** otevře výběr souboru JSON s databází Gerber Panelizeru. Import nahradí celou databázi, proto si původní seznam v případě potřeby uložte přes **Exportovat nástroje**. Náhled ověřuje průměr a přiřazení pozice. Volný text v poli Typ sám neurčuje použití nástroje a uložená délka ani korekce se v aktuálním živém režimu neposílají stroji.
 
@@ -43,7 +43,7 @@ Ve sloupci **Číslo nástroje** vyberte nástroj pro každý řádek zvlášť.
 
 Přehled označuje chybějící, nepřiřazené nebo více možných nástrojů a přepočítá sled použitých nástrojů. Soubory s oblouky v Gerberu nebo drážkami v Excellonu vynechává a započítá upozornění. Krokové kódy MIPEC, kompenzované dráhy a skutečné parametry obrábění nejsou součástí tohoto výstupu.
 
-Až bude mít každý řádek vybraný nástroj s pozicí v zásobníku, stiskněte **Spustit simulaci výroby**. Aplikace se přepne na kartu **Panel** a zobrazí pohyb virtuálního nástroje po otvorech, izolačních drahách a obrysech. Ukazatel uvádí aktuální nástroj, operaci a souřadnice XYZ. Simulaci lze přímo v panelu pozastavit, obnovit nebo zastavit. Používá zjednodušené virtuální hloubky a rychlosti, takže její průběh slouží ke kontrole pořadí a pohybu v náhledu.
+Až bude mít každý řádek vybraný nástroj s pozicí v zásobníku, stiskněte **Spustit simulaci výroby**. Aplikace se přepne na kartu **Panel** a zobrazí pohyb virtuálního nástroje po otvorech, izolačních drahách a obrysech. Ukazatel uvádí aktuální nástroj, operaci, souřadnice XYZ, uběhnutý čas ve formátu `hh:mm:ss` a procenta průběhu. Čas zahrnuje pauzu stejně jako u Wegstr. Simulaci lze přímo v panelu pozastavit, obnovit nebo zastavit. Menší interval kroku simulace v **Nastavení → Stroj MIPEC** zrychlí další běh. Simulace používá virtuální hloubky a rychlosti pro kontrolu pořadí a pohybu v náhledu.
 
 ## Ruční pohyb v simulátoru
 

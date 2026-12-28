@@ -1,9 +1,22 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace GerberPanelizer.Core.Machines.Mipec;
 
+public enum MipecToolKind { Other, Drill, Mill, Engraver }
+
 public sealed record MipecTool(int Number, string Name, string Type, double Diameter, double Length,
-    double LengthOffset, string Note, int? Slot);
+    double LengthOffset, string Note, int? Slot)
+{
+    [JsonIgnore]
+    public MipecToolKind Kind => Type?.Trim().ToLowerInvariant() switch
+    {
+        "drill" or "vrták" or "vrtak" or "bohrer" or "foret" => MipecToolKind.Drill,
+        "mill" or "cutter" or "end mill" or "fréza" or "freza" or "fräser" or "fraeser" or "fraise" => MipecToolKind.Mill,
+        "engraver" or "engraving bit" or "gravírovací hrot" or "gravirovaci hrot" or "gravierstichel" or "pointe à graver" => MipecToolKind.Engraver,
+        _ => MipecToolKind.Other,
+    };
+}
 
 public sealed class MipecToolLibrary
 {

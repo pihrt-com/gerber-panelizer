@@ -61,7 +61,7 @@ V Nastavení lze zvolit jazyk, pojmenované předvolby pracovních ploch pro ví
 
 Podrobný postup zadávání nástrojů, výběr pozice zásobníku, diagnostika a náhled úlohy jsou popsány v [návodu k MIPEC](docs/cs/MIPEC_OFFLINE.md).
 
-Na kartě **Přímé řízení MIPEC** vyberte port COM řadiče a stiskněte **Připojit**. Připojení slouží ke čtení stavu řadiče a indexu vektorů. Zaškrtnutím **Simulátor** lze offline vyzkoušet referování os, výměnu nástroje a ukázkovou úlohu. Databáze se ukládá pro každého uživatele Windows a lze ji importovat nebo exportovat jako JSON. Karta MIPEC v Nastavení určuje interval simulace a výchozí krok posuvu.
+Na kartě **Přímé řízení MIPEC** vyberte port COM řadiče a stiskněte **Připojit**. Připojení slouží ke čtení stavu řadiče a indexu vektorů. Náhled výrobní úlohy spouští offline simulaci panelu a zobrazuje čas i procenta průběhu. Databáze se ukládá pro každého uživatele Windows a lze ji importovat nebo exportovat jako JSON. Karta **Stroj MIPEC** v Nastavení určuje interval simulace a výchozí krok posuvu.
 
 - [Uživatelská příručka](docs/cs/PRIRUCKA_UZIVATELE.md)
 - [G-code pro Wegstr: příkazy, příklady a omezení](docs/cs/WEGSTR_GCODE.md)

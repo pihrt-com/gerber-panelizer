@@ -1,5 +1,11 @@
 # Change log
 
+## 0.3.14 - 2026-12-28
+
+- Add persistent Wegstr simulator settings with simulation off by default and a configurable response interval, separate from the machine speed.
+- Show elapsed time and percentage for MIPEC panel simulations. Start production from the manufacturing preview, remove the demo job and simulator banner, and make the jog-step selector compact.
+- Offer standard tool types in the MIPEC tool editor and show separate color markers for tool type and magazine occupancy. Preserve existing custom types.
+
 ## 0.3.13 - 2026-12-28
 
 - Repeat simulated XYZ jog steps while a direction button is held. Animate return to work zero in three stages and use the shared USB connected label.

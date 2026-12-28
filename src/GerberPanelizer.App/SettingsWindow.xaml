@@ -92,6 +92,9 @@
                         <StackPanel Margin="12">
                             <TextBlock FontWeight="SemiBold" Foreground="#193E3A" Margin="0,20,0,4" Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrMachine]}" />
                             <TextBlock FontSize="12" Foreground="{StaticResource MutedTextBrush}" Margin="0,0,0,8" TextWrapping="Wrap" Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrMachineHint]}" />
+                            <CheckBox Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrSimulatorLabel]}" ToolTip="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[SimulatorStartupPreference]}" IsChecked="{Binding WegstrUseSimulator}" Margin="0,8,0,10" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrSimulationInterval]}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                            <local:NumericInput IntValue="{Binding WegstrSimulationIntervalMs}" ToolTip="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrSimulationIntervalHint]}" IsInteger="True" Minimum="20" Maximum="2000" Step="10" HorizontalAlignment="Left" Width="155" Margin="0,0,0,16" />
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="12" /><RowDefinition Height="Auto" /><RowDefinition Height="12" /><RowDefinition Height="Auto" /><RowDefinition Height="12" /><RowDefinition Height="Auto" /><RowDefinition Height="12" /><RowDefinition Height="Auto" /><RowDefinition Height="12" /><RowDefinition Height="Auto" /><RowDefinition Height="12" /><RowDefinition Height="Auto" /><RowDefinition Height="12" /><RowDefinition Height="Auto" /><RowDefinition Height="12" /><RowDefinition Height="Auto" /><RowDefinition Height="12" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
@@ -121,7 +124,7 @@
                 <TabItem Header="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecMachine]}">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="12">
-                            <CheckBox Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrSimulatorLabel]}" ToolTip="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecSimulatorPreference]}" IsChecked="{Binding MipecUseSimulator}" Margin="0,14,0,10" FontWeight="SemiBold" />
+                            <CheckBox Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrSimulatorLabel]}" ToolTip="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[SimulatorStartupPreference]}" IsChecked="{Binding MipecUseSimulator}" Margin="0,14,0,10" FontWeight="SemiBold" />
                             <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecTick]}" Margin="0,0,0,4" />
                             <local:NumericInput IntValue="{Binding MipecSimulationTickMs}" IsInteger="True" Minimum="20" Maximum="2000" Step="20" HorizontalAlignment="Left" Width="155" />
                             <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecStep]}" Margin="0,14,0,4" />

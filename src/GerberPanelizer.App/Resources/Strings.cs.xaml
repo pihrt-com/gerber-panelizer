@@ -129,7 +129,9 @@
     <sys:String x:Key="InvalidWegstrSettings" xmlns:sys="clr-namespace:System;assembly=mscorlib">Nastavení Wegstr není platné. Bezpečné Z a posuvy musí být kladné, hloubky záporné, otáčky 1-100000, nástroj 1-99, rastr měření 0,5-70 mm, bezpečné Z měření 0,1-40 mm a vůle Z 0-30 kroků.</sys:String>
     <sys:String x:Key="WegstrMachine" xmlns:sys="clr-namespace:System;assembly=mscorlib">Stroj Wegstr</sys:String>
     <sys:String x:Key="MipecMachine" xmlns:sys="clr-namespace:System;assembly=mscorlib">Stroj MIPEC</sys:String>
-    <sys:String x:Key="MipecSimulatorPreference" xmlns:sys="clr-namespace:System;assembly=mscorlib">Výchozí režim MIPEC po spuštění. Změna se použije po odpojení.</sys:String>
+    <sys:String x:Key="SimulatorStartupPreference" xmlns:sys="clr-namespace:System;assembly=mscorlib">Výchozí režim po spuštění. Změna se použije po odpojení.</sys:String>
+    <sys:String x:Key="WegstrSimulationInterval" xmlns:sys="clr-namespace:System;assembly=mscorlib">Rychlost simulace – interval odezvy (ms)</sys:String>
+    <sys:String x:Key="WegstrSimulationIntervalHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Menší interval zrychlí simulaci.</sys:String>
     <sys:String x:Key="MipecNoStatus" xmlns:sys="clr-namespace:System;assembly=mscorlib">Stav zatím není k dispozici. Připojte MIPEC nebo simulátor.</sys:String>
     <sys:String x:Key="WegstrMachineHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Metrický G-code podle vzorků Wegstr. Osa Y je záporná od levého horního počátku; izolace mědi, vrtání a obrys jsou oddělené TXT programy.</sys:String>
     <sys:String x:Key="WegstrSafeZ" xmlns:sys="clr-namespace:System;assembly=mscorlib">Bezpečné Z (mm)</sys:String>
@@ -170,7 +172,7 @@
     <sys:String x:Key="WegstrDirectSafetyText" xmlns:sys="clr-namespace:System;assembly=mscorlib">Ve výchozím stavu je aktivní simulátor. Před připojením stroje ověřte nulový bod, upnutí materiálu, nástroj, bezpečnou výšku Z a dostupnost nouzového zastavení.</sys:String>
     <sys:String x:Key="WegstrDirectSafetyDismissHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Kliknutím upozornění potvrďte a skryjte.</sys:String>
     <sys:String x:Key="WegstrConnection" xmlns:sys="clr-namespace:System;assembly=mscorlib">Připojení</sys:String>
-    <sys:String x:Key="WegstrSimulator" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulátor (bezpečný výchozí režim)</sys:String>
+    <sys:String x:Key="WegstrSimulator" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulace bez připojení ke stroji</sys:String>
     <sys:String x:Key="WegstrSimulatorLabel" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulátor</sys:String>
     <sys:String x:Key="WegstrSimulatorName" xmlns:sys="clr-namespace:System;assembly=mscorlib">simulátoru</sys:String>
     <sys:String x:Key="WegstrSerialPort" xmlns:sys="clr-namespace:System;assembly=mscorlib">Sériový port</sys:String>
@@ -354,7 +356,6 @@
     <sys:String x:Key="MipecToolFieldsHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Název, typ, průměr, délka, korekce, poznámka a pozice zásobníku.</sys:String>
     <sys:String x:Key="MipecStatusReadyVisualOnly" xmlns:sys="clr-namespace:System;assembly=mscorlib">Rozhraní MIPEC je připravené pro další etapu implementace. Fyzické řízení stroje a všechny technologické akce jsou vypnuté.</sys:String>
     <sys:String x:Key="MipecSimulationHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">MIPEC běží v offline simulátoru.</sys:String>
-    <sys:String x:Key="MipecLiveMode" xmlns:sys="clr-namespace:System;assembly=mscorlib">Živý stav řadiče</sys:String>
     <sys:String x:Key="MipecLiveHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Připojení ke stroji čte stav řadiče. Pohyb, referování, vřeteno a výměna nástroje jsou v tomto režimu vypnuté.</sys:String>
     <sys:String x:Key="MipecLiveVectorIndex" xmlns:sys="clr-namespace:System;assembly=mscorlib">Index vektorů: {0}</sys:String>
     <sys:String x:Key="MipecLiveConnecting" xmlns:sys="clr-namespace:System;assembly=mscorlib">Otevírám port a čekám na stav MIPEC…</sys:String>
@@ -365,7 +366,6 @@
     <sys:String x:Key="MipecLiveError" xmlns:sys="clr-namespace:System;assembly=mscorlib">Spojení s MIPEC se nezdařilo. Zkontrolujte port a podrobnosti v protokolu aplikace.</sys:String>
     <sys:String x:Key="MipecTick" xmlns:sys="clr-namespace:System;assembly=mscorlib">Interval kroku simulace (ms)</sys:String>
     <sys:String x:Key="MipecReferenceZ" xmlns:sys="clr-namespace:System;assembly=mscorlib">Referovat osu Z</sys:String>
-    <sys:String x:Key="MipecPrepareDemo" xmlns:sys="clr-namespace:System;assembly=mscorlib">Připravit ukázkovou úlohu</sys:String>
     <sys:String x:Key="MipecFaultControls" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zapnout nebo vypnout simulovanou poruchu</sys:String>
     <sys:String x:Key="MipecYes" xmlns:sys="clr-namespace:System;assembly=mscorlib">Ano</sys:String>
     <sys:String x:Key="MipecNo" xmlns:sys="clr-namespace:System;assembly=mscorlib">Ne</sys:String>
@@ -416,7 +416,11 @@
     <sys:String x:Key="MipecBlockedRange" xmlns:sys="clr-namespace:System;assembly=mscorlib">Cílová poloha je mimo rozsah simulátoru.</sys:String>
     <sys:String x:Key="MipecBlockedCollet" xmlns:sys="clr-namespace:System;assembly=mscorlib">Stav kleštiny akci nedovoluje.</sys:String>
     <sys:String x:Key="MipecBlockedSpindle" xmlns:sys="clr-namespace:System;assembly=mscorlib">Nejprve vypněte vřeteno.</sys:String>
-    <sys:String x:Key="MipecBlockedJob" xmlns:sys="clr-namespace:System;assembly=mscorlib">Nejprve připravte ukázkovou úlohu.</sys:String>
+    <sys:String x:Key="MipecBlockedJob" xmlns:sys="clr-namespace:System;assembly=mscorlib">Spusťte simulaci z náhledu výrobní úlohy.</sys:String>
+    <sys:String x:Key="MipecToolKindDrill" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vrták</sys:String>
+    <sys:String x:Key="MipecToolKindMill" xmlns:sys="clr-namespace:System;assembly=mscorlib">Fréza</sys:String>
+    <sys:String x:Key="MipecToolKindEngraver" xmlns:sys="clr-namespace:System;assembly=mscorlib">Gravírovací hrot</sys:String>
+    <sys:String x:Key="MipecToolKindOther" xmlns:sys="clr-namespace:System;assembly=mscorlib">Jiný nástroj</sys:String>
     <sys:String x:Key="MipecDiagnostics" xmlns:sys="clr-namespace:System;assembly=mscorlib">Diagnostika MIPEC</sys:String>
     <sys:String x:Key="MipecOpenCapture" xmlns:sys="clr-namespace:System;assembly=mscorlib">Otevřít záznam</sys:String>
     <sys:String x:Key="MipecCaptureHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Záznam JSON Lines se přehrává v původním časování. Výběrem řádku zobrazíte bajty. Export vynechá surová data a selektory.</sys:String>

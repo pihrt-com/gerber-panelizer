@@ -10,6 +10,8 @@ namespace GerberPanelizer.App;
 public sealed class SettingsViewModel : ObservableObject
 {
     private bool mipecUseSimulator;
+    private bool wegstrUseSimulator;
+    private int wegstrSimulationIntervalMs;
     private readonly Window window;
     private readonly bool wegstrSafetyNoticeAcknowledged;
     private string language;
@@ -74,6 +76,8 @@ public sealed class SettingsViewModel : ObservableObject
         wegstrCalibrationY = settings.WegstrCalibrationY;
         wegstrCalibrationZ = settings.WegstrCalibrationZ;
         wegstrSpeedPercent = settings.WegstrSpeedPercent;
+        WegstrUseSimulator = settings.WegstrUseSimulator;
+        WegstrSimulationIntervalMs = settings.WegstrSimulationIntervalMs;
         wegstrAutoLevelRasterMm = settings.WegstrAutoLevelRasterMm;
         wegstrAutoLevelSafeZMm = settings.WegstrAutoLevelSafeZMm;
         wegstrAutoLevelZBacklashSteps = settings.WegstrAutoLevelZBacklashSteps;
@@ -113,6 +117,8 @@ public sealed class SettingsViewModel : ObservableObject
     public int WegstrCalibrationY { get => wegstrCalibrationY; set => SetProperty(ref wegstrCalibrationY, value); }
     public int WegstrCalibrationZ { get => wegstrCalibrationZ; set => SetProperty(ref wegstrCalibrationZ, value); }
     public int WegstrSpeedPercent { get => wegstrSpeedPercent; set => SetProperty(ref wegstrSpeedPercent, value); }
+    public bool WegstrUseSimulator { get => wegstrUseSimulator; set => SetProperty(ref wegstrUseSimulator, value); }
+    public int WegstrSimulationIntervalMs { get => wegstrSimulationIntervalMs; set => SetProperty(ref wegstrSimulationIntervalMs, Math.Clamp(value, 20, 2000)); }
     public double WegstrAutoLevelRasterMm { get => wegstrAutoLevelRasterMm; set => SetProperty(ref wegstrAutoLevelRasterMm, value); }
     public double WegstrAutoLevelSafeZMm { get => wegstrAutoLevelSafeZMm; set => SetProperty(ref wegstrAutoLevelSafeZMm, value); }
     public int WegstrAutoLevelZBacklashSteps { get => wegstrAutoLevelZBacklashSteps; set => SetProperty(ref wegstrAutoLevelZBacklashSteps, value); }
@@ -205,6 +211,8 @@ public sealed class SettingsViewModel : ObservableObject
         WegstrCalibrationY = WegstrCalibrationY,
         WegstrCalibrationZ = WegstrCalibrationZ,
         WegstrSpeedPercent = WegstrSpeedPercent,
+        WegstrUseSimulator = WegstrUseSimulator,
+        WegstrSimulationIntervalMs = WegstrSimulationIntervalMs,
         WegstrAutoLevelRasterMm = WegstrAutoLevelRasterMm,
         WegstrAutoLevelSafeZMm = WegstrAutoLevelSafeZMm,
         WegstrAutoLevelZBacklashSteps = WegstrAutoLevelZBacklashSteps,
@@ -294,6 +302,8 @@ public sealed class SettingsViewModel : ObservableObject
             WegstrCalibrationY = imported.WegstrCalibrationY;
             WegstrCalibrationZ = imported.WegstrCalibrationZ;
             WegstrSpeedPercent = imported.WegstrSpeedPercent;
+            WegstrUseSimulator = imported.WegstrUseSimulator;
+            WegstrSimulationIntervalMs = imported.WegstrSimulationIntervalMs;
             WegstrAutoLevelRasterMm = imported.WegstrAutoLevelRasterMm;
             WegstrAutoLevelSafeZMm = imported.WegstrAutoLevelSafeZMm;
             WegstrAutoLevelZBacklashSteps = imported.WegstrAutoLevelZBacklashSteps;

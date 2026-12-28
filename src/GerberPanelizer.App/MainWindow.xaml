@@ -303,7 +303,8 @@
                             <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrPause]}" IsEnabled="{Binding MipecMachine.CanPausePanelSimulation}" Command="{Binding MipecMachine.ActionCommand}" CommandParameter="Pause" Margin="0,0,8,0" />
                             <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrStartContinue]}" IsEnabled="{Binding MipecMachine.CanResumePanelSimulation}" Command="{Binding MipecMachine.ActionCommand}" CommandParameter="Start" Margin="0,0,8,0" />
                             <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrStop]}" Command="{Binding MipecMachine.ActionCommand}" CommandParameter="Stop" Foreground="#B42318" />
-                            <TextBlock Text="{Binding MipecMachine.ProgressText}" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="#486764" />
+                            <TextBlock Text="{Binding MipecMachine.ElapsedTime}" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="#486764" FontFamily="Consolas" />
+                            <TextBlock Text="{Binding MipecMachine.Progress, StringFormat={}{0:0.0}%}" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="#486764" />
                           </WrapPanel>
                         </StackPanel>
                         <Border Grid.Row="1" Background="White" BorderBrush="#0B766E" BorderThickness="2" Margin="0,14,0,0" ClipToBounds="True" AllowDrop="True" DragOver="WorkspaceDragOver" Drop="WorkspaceDrop">

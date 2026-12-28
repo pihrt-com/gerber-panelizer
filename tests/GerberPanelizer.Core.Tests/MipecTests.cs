@@ -1,4 +1,7 @@
 using GerberPanelizer.Core.Machines.Mipec;
+using GerberPanelizer.Core.Geometry;
+using GerberPanelizer.Core.Models;
+using GerberPanelizer.Core.Panelization;
 using Xunit;
 
 namespace GerberPanelizer.Core.Tests;
@@ -6,6 +9,16 @@ namespace GerberPanelizer.Core.Tests;
 public sealed class MipecTests
 {
     private static MipecTool Tool(int number, int? slot) => new(number, $"Tool {number}", "Drill", 0.8, 30, -0.1, "Note", slot);
+
+    [Theory]
+    [InlineData("Drill", MipecToolKind.Drill)]
+    [InlineData(" vrták ", MipecToolKind.Drill)]
+    [InlineData("Fréza", MipecToolKind.Mill)]
+    [InlineData("Cutter", MipecToolKind.Mill)]
+    [InlineData("Engraver", MipecToolKind.Engraver)]
+    [InlineData("Custom tool", MipecToolKind.Other)]
+    public void ToolKindRecognizesExistingLibraryTypes(string type, MipecToolKind kind) =>
+        Assert.Equal(kind, (Tool(1, 1) with { Type = type }).Kind);
 
     [Fact]
     public void LibraryRoundTripsAndRejectsDuplicateAndInvalidEntries()
@@ -143,10 +156,11 @@ public sealed class MipecTests
         Assert.NotNull(simulator.Execute(MipecAction.Pause));
         Assert.Null(simulator.Execute(MipecAction.Start));
         Assert.Null(simulator.Execute(MipecAction.Advance));
+        var positionBeforePause = simulator.PanelFrame!.Position;
         Assert.NotNull(simulator.Execute(MipecAction.Jog, "X", 1));
         Assert.Null(simulator.Execute(MipecAction.Pause));
         Assert.NotNull(simulator.Execute(MipecAction.Advance));
-        Assert.Equal(1, simulator.Snapshot.Progress);
+        Assert.Equal(positionBeforePause, simulator.PanelFrame!.Position);
         Assert.Null(simulator.Execute(MipecAction.Start));
         Assert.Null(simulator.Execute(MipecAction.Stop));
         Assert.Contains(MipecState.Braking, observed);
@@ -211,12 +225,19 @@ public sealed class MipecTests
 
     private static MipecSimulator ReadyWithJob()
     {
+        const string drill = "M48\nMETRIC,TZ,000.000\nT1C0.800\n%\nT1\nX2000Y1000\nM30\n";
+        var bounds = new PcbBounds(0, 0, 10, 5);
+        var board = new ImportedBoard("fixture", "Test", [
+            new("drill.drl", "", ManufacturingLayerKind.Drill, FileFormat.Excellon, drill, bounds, []),
+        ], bounds);
+        var tools = new[] { Tool(1, 1) };
+        var plan = MipecPanelPlanner.AssignTools(MipecPanelPlanner.ReadGeometry([new BoardPlacement(board, default)]), tools);
         var simulator = new MipecSimulator();
-        simulator.LoadLibrary(new MipecToolLibrary([Tool(1, 1)]));
+        simulator.LoadLibrary(new MipecToolLibrary(tools));
         simulator.Connect();
         Assert.Null(simulator.Execute(MipecAction.Reference));
         Assert.Null(simulator.Execute(MipecAction.Take, slot: 1));
-        Assert.Null(simulator.Execute(MipecAction.Prepare));
+        Assert.Null(simulator.PreparePanelSimulation(MipecPanelSimulation.Build(plan)));
         return simulator;
     }
 }

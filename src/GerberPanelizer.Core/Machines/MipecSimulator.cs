@@ -1,7 +1,7 @@
 namespace GerberPanelizer.Core.Machines.Mipec;
 
 public enum MipecState { Initializing, Emergency, NotReferenced, Referencing, Idle, Active, Braking, Pause, Waiting, NoAir, Unknown }
-public enum MipecAction { Reference, Jog, Zero, GoToZero, SpindleOn, SpindleOff, Open, Close, Take, Return, Change, Release, Prepare, Start, Pause, Stop, Recover, Advance }
+public enum MipecAction { Reference, Jog, Zero, GoToZero, SpindleOn, SpindleOff, Open, Close, Take, Return, Change, Release, Start, Pause, Stop, Recover, Advance }
 public enum MipecOccupancy { Unknown, Empty, Occupied }
 public enum MipecSpindleTool { Unknown, Empty, Loaded, Changing, Error }
 public enum MipecFault { Cover, Air, Reference, Emergency }
@@ -57,14 +57,15 @@ public sealed class MipecSimulator
 {
     public const double Travel = 100;
     public const int PanelTickMilliseconds = 40;
+    public const int DefaultSimulationIntervalMs = 100;
     private const double ReturnClearance = 2;
     private const double ReturnDistancePerTick = 0.8;
     private readonly HashSet<MipecFault> faults = [];
     private readonly HashSet<int> missingTools = [];
     private readonly Queue<MipecPosition> returnWaypoints = new();
     private MipecToolLibrary library = new([]);
-    private int? jobTool;
     private MipecPanelPlayback? panelPlayback;
+    private TimeSpan panelTimeStep;
     public MipecSnapshot Snapshot { get; private set; } = Offline();
     public bool IsReturningToZero => returnWaypoints.Count > 0;
     public bool IsPanelSimulationOpen => panelPlayback is not null && Snapshot.State is MipecState.Active or MipecState.Pause;
@@ -103,7 +104,6 @@ public sealed class MipecSimulator
     {
         returnWaypoints.Clear();
         panelPlayback = null;
-        jobTool = null;
         Publish(Offline());
     }
 
@@ -125,7 +125,6 @@ public sealed class MipecSimulator
             ColletClosed = true, SpindleOn = false, Total = 0, Progress = 0,
             ToolState = active && fault == MipecFault.Emergency ? MipecSpindleTool.Error : Snapshot.ToolState,
         });
-        jobTool = null;
     }
 
     public string? Check(MipecAction action, string? axis = null, double delta = 0, int slot = 0)
@@ -149,8 +148,8 @@ public sealed class MipecSimulator
             MipecAction.Take => slotOccupied && Snapshot.ToolNumber is null,
             MipecAction.Change => slotOccupied,
             MipecAction.Return or MipecAction.Release => Snapshot.ToolNumber.HasValue,
-            MipecAction.Prepare or MipecAction.SpindleOn => Snapshot.ToolNumber.HasValue,
-            MipecAction.Start or MipecAction.Advance => panelPlayback is not null || jobTool.HasValue && Snapshot.ToolNumber == jobTool,
+            MipecAction.SpindleOn => Snapshot.ToolNumber.HasValue,
+            MipecAction.Advance => panelPlayback is not null,
             _ => true,
         };
         var inventoryKnown = Snapshot.ToolState is MipecSpindleTool.Empty or MipecSpindleTool.Loaded ||
@@ -203,29 +202,18 @@ public sealed class MipecSimulator
                 Publish(state with { ToolNumber = tool, ColletClosed = true,
                     ToolState = tool.HasValue ? MipecSpindleTool.Loaded : MipecSpindleTool.Empty });
                 break;
-            case MipecAction.Prepare:
-                panelPlayback = null;
-                jobTool = state.ToolNumber;
-                Publish(state with { Progress = 0, Total = 100 });
-                break;
             case MipecAction.Start:
                 Publish(state with { State = MipecState.Active, SpindleOn = true });
                 break;
             case MipecAction.Advance:
-                if (panelPlayback is { } playback)
+                var playback = panelPlayback!;
+                playback.Advance(panelTimeStep);
+                Publish(state with
                 {
-                    playback.Advance(TimeSpan.FromMilliseconds(PanelTickMilliseconds));
-                    Publish(state with
-                    {
-                        State = playback.Completed ? MipecState.Idle : MipecState.Active,
-                        Progress = playback.Progress, SpindleOn = !playback.Completed,
-                        ToolNumber = playback.Frame.ToolNumber, ToolState = MipecSpindleTool.Loaded,
-                    });
-                    break;
-                }
-                var progress = state.Progress + 1;
-                Publish(progress >= state.Total ? state with { State = MipecState.Idle, SpindleOn = false, Progress = progress }
-                    : state with { Progress = progress });
+                    State = playback.Completed ? MipecState.Idle : MipecState.Active,
+                    Progress = playback.Progress, SpindleOn = !playback.Completed,
+                    ToolNumber = playback.Frame.ToolNumber, ToolState = MipecSpindleTool.Loaded,
+                });
                 break;
             case MipecAction.Pause:
                 Publish(state with { State = MipecState.Pause, SpindleOn = false });
@@ -234,13 +222,11 @@ public sealed class MipecSimulator
                 returnWaypoints.Clear();
                 panelPlayback = null;
                 Publish(state with { State = MipecState.Braking, SpindleOn = false });
-                jobTool = null;
                 Publish(state with { State = state.Referenced == true ? MipecState.Idle : MipecState.NotReferenced,
                     SpindleOn = false, Progress = 0, Total = 0 });
                 break;
             case MipecAction.Recover:
                 panelPlayback = null;
-                jobTool = null;
                 Publish(state with { State = state.Referenced == true ? MipecState.Idle : MipecState.NotReferenced,
                     SpindleOn = false, ToolState = state.ToolNumber.HasValue ? MipecSpindleTool.Loaded : MipecSpindleTool.Empty,
                     Progress = 0, Total = 0 });
@@ -249,7 +235,7 @@ public sealed class MipecSimulator
         return null;
     }
 
-    public string? PreparePanelSimulation(MipecPanelSimulation plan)
+    public string? PreparePanelSimulation(MipecPanelSimulation plan, int simulationIntervalMs = DefaultSimulationIntervalMs)
     {
         var reason = Check(MipecAction.Jog, "X");
         if (reason is not null) return reason;
@@ -258,7 +244,8 @@ public sealed class MipecSimulator
             return "MipecBlockedTool";
 
         panelPlayback = new(plan);
-        jobTool = null;
+        panelTimeStep = TimeSpan.FromMilliseconds(PanelTickMilliseconds * (double)DefaultSimulationIntervalMs /
+            Math.Clamp(simulationIntervalMs, 20, 2000));
         Publish(Snapshot with { Total = panelPlayback.Total, Progress = 0 });
         return null;
     }

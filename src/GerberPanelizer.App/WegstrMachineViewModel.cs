@@ -27,7 +27,8 @@ public sealed class WegstrMachineViewModel : ObservableObject, IAsyncDisposable
     private TaskCompletionSource<bool> resumeSignal = CompletedSignal();
     private WegstrPreparedProgram? selectedProgram;
     private string? selectedPort;
-    private bool useSimulator = true;
+    private bool useSimulator;
+    private bool? pendingSimulatorPreference;
     private bool isConnecting;
     private bool isConnected;
     private bool isMachineReady;
@@ -64,8 +65,10 @@ public sealed class WegstrMachineViewModel : ObservableObject, IAsyncDisposable
         this.isSafetyNoticeAcknowledged = isSafetyNoticeAcknowledged;
         this.acknowledgeSafetyNotice = acknowledgeSafetyNotice;
         isSafetyNoticeVisible = !isSafetyNoticeAcknowledged();
-        manualSpeedPercent = directSettings().SpeedPercent;
-        status = L("WegstrStatusSimulatorSelected");
+        var initialSettings = directSettings();
+        manualSpeedPercent = initialSettings.SpeedPercent;
+        useSimulator = initialSettings.UseSimulator;
+        status = L(UseSimulator ? "WegstrStatusSimulatorSelected" : "WegstrConnectionNotConnected");
         surfaceSummary = L("WegstrSurfaceNotMeasured");
         elapsedTimer = new DispatcherTimer(DispatcherPriority.Background, owner.Dispatcher) { Interval = TimeSpan.FromSeconds(1) };
         elapsedTimer.Tick += (_, _) => UpdateElapsedTime();
@@ -128,11 +131,25 @@ public sealed class WegstrMachineViewModel : ObservableObject, IAsyncDisposable
             if (!ConnectionModeEnabled) return;
             if (SetProperty(ref useSimulator, value))
             {
+                Status = L(UseSimulator ? "WegstrStatusSimulatorSelected" : "WegstrConnectionNotConnected");
                 OnPropertyChanged(nameof(HardwareControlsVisibility));
                 OnPropertyChanged(nameof(ConnectionCaption));
                 RefreshCommands();
             }
         }
+    }
+
+    public void ApplySimulatorPreference(bool enabled)
+    {
+        pendingSimulatorPreference = enabled;
+        ApplyPendingSimulatorPreference();
+    }
+
+    private void ApplyPendingSimulatorPreference()
+    {
+        if (!ConnectionModeEnabled || pendingSimulatorPreference is not bool enabled) return;
+        pendingSimulatorPreference = null;
+        UseSimulator = enabled;
     }
 
     public Visibility HardwareControlsVisibility => UseSimulator ? Visibility.Collapsed : Visibility.Visible;
@@ -296,7 +313,9 @@ public sealed class WegstrMachineViewModel : ObservableObject, IAsyncDisposable
         try
         {
             var machine = directSettings();
-            link = UseSimulator ? new SimulatedWegstrMachineLink(machine.CalibrationX, machine.CalibrationY, machine.CalibrationZ) : new SerialWegstrMachineLink(SelectedPort!);
+            link = UseSimulator
+                ? new SimulatedWegstrMachineLink(machine.CalibrationX, machine.CalibrationY, machine.CalibrationZ, () => directSettings().SimulationIntervalMs)
+                : new SerialWegstrMachineLink(SelectedPort!);
             if (!UseSimulator)
             {
                 var answer = MessageBox.Show(owner,
@@ -329,6 +348,7 @@ public sealed class WegstrMachineViewModel : ObservableObject, IAsyncDisposable
         finally
         {
             isConnecting = false;
+            ApplyPendingSimulatorPreference();
             OnPropertyChanged(nameof(ConnectionModeEnabled));
             RefreshCommands();
         }
@@ -359,6 +379,7 @@ public sealed class WegstrMachineViewModel : ObservableObject, IAsyncDisposable
         {
             IsSpindleOn = false;
             isConnecting = false;
+            ApplyPendingSimulatorPreference();
             OnPropertyChanged(nameof(ConnectionModeEnabled));
             RefreshCommands();
         }
@@ -1049,7 +1070,7 @@ public sealed class WegstrMachineViewModel : ObservableObject, IAsyncDisposable
             SurfaceSummary = L("WegstrSurfaceMeasured", surfaceMap.PointCount, minimum, maximum);
         }
         if (!IsRunning && !IsManualMoving)
-            Status = IsConnected ? ConnectionCaption : L("WegstrStatusSimulatorSelected");
+            Status = !IsConnected && UseSimulator ? L("WegstrStatusSimulatorSelected") : ConnectionCaption;
     }
 
     public async ValueTask DisposeAsync()
@@ -1096,7 +1117,9 @@ public sealed record WegstrDirectSettings(
     double SafeZMillimetres,
     double AutoLevelRasterMillimetres,
     double AutoLevelSafeZMillimetres,
-    int AutoLevelZBacklashSteps);
+    int AutoLevelZBacklashSteps,
+    bool UseSimulator = false,
+    int SimulationIntervalMs = AppSettings.DefaultWegstrSimulationIntervalMs);
 
 public sealed class WegstrPreparedProgram : ObservableObject
 {

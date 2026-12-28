@@ -2,7 +2,7 @@
 
 ## Rozsah
 
-Záložka **Přímé řízení Wegstr** připraví výrobní operace přímo z aktuálního panelu a nastavení profilu Wegstr. Používá stejnou geometrii a stejné pořadí operací jako exportní ZIP, ale G-code se nepředává přes soubor: lineární příkazy se v paměti přeloží na pakety řadiče a odešlou přes sériový port. Výchozí režim je simulátor, který neposílá nic do hardwaru.
+Záložka **Přímé řízení Wegstr** připraví výrobní operace přímo z aktuálního panelu a nastavení profilu Wegstr. Používá stejnou geometrii a stejné pořadí operací jako exportní ZIP. Lineární příkazy se v paměti přeloží na pakety řadiče. Simulátor je ve výchozím nastavení vypnutý. Zapnete ho v **Nastavení → Stroj Wegstr** nebo přímo v kartě ovládání. Fyzické spojení vyžaduje výběr COM, stisk tlačítka **Připojit** a potvrzení upozornění.
 
 ## Co bylo ověřeno z Wegstr 3.2.0
 
@@ -17,7 +17,7 @@ Každý paket čeká na jednu odpověď; další paket se neodešle, dokud není
 | Funkce Wegstr 3.2.0 | Přímé řízení v Gerber Panelizeru |
 | --- | --- |
 | Připojení k řadiči 9600 8N1 | Ano, uživatel vybere konkrétní port a připojení výslovně potvrdí. Porty se při startu automaticky nezkoušejí. |
-| Offline režim | Ano, bezpečný výchozí simulátor používá časování potvrzení 59 ms odpozorované v původní aplikaci. |
+| Offline režim | Interval odezvy simulátoru lze nastavit od 20 do 2 000 ms v **Nastavení → Stroj Wegstr**. Výchozí je 59 ms. Menší interval simulaci zrychlí. Uložená volba režimu se použije po odpojení. |
 | Načtení a zavření souboru G-code | Nahrazeno přímou přípravou izolace, vrtání a obrysu z aktuálního panelu; není potřeba mezilehlý soubor. |
 | Start, pauza, pokračování a STOP | Ano, pauza a STOP nastanou po potvrzení právě odeslaného paketu. |
 | Výměna nástroje | Ano, mezi bloky nástrojů se úloha zastaví a vyžádá pokračování. |
@@ -44,7 +44,7 @@ Pro rychlé najetí nad desku připojte nejprve simulátor, ověřte směr všec
 
 1. V záložce Panel načtěte data, zvolte pracovní plochu, umístěte celé desky a zkontrolujte vrstvy, orientaci a obrysy.
 2. V Nastavení ověřte kalibraci X/Y/Z v rozsahu 2400–2600 kroků na 10 mm, bezpečné Z, hloubky, nástroje, výrobní posuvy, rastr měření 0,5–70 mm, bezpečné Z měření 0,1–40 mm a vůli Z 0–30 kroků.
-3. Otevřete **Přímé řízení Wegstr**, ponechte zapnutý simulátor, zvolte **Připravit data panelu** a projděte všechny operace, počty paketů, výměny nástrojů a varování přípravy. Pokud se zobrazí potvrzovací dialog, pokračujte až po kontrole, která geometrie bude vynechaná nebo označená jako riziková.
+3. Otevřete **Přímé řízení Wegstr**, zapněte simulátor, zvolte **Připravit data panelu** a projděte všechny operace, počty paketů, výměny nástrojů a varování přípravy. Pokud se zobrazí potvrzovací dialog, pokračujte až po kontrole, která geometrie bude vynechaná nebo označená jako riziková.
 4. V simulátoru ověřte krokování, souvislý pohyb, STOP, nulování, vřeteno, návrat na nulu, celé měření povrchu, počet bodů, rozsah korekcí a běh programu se zapnutou kompenzací.
 5. Teprve potom vypněte simulátor, vyberte správný COM port a potvrďte připojení. Aplikace odešle identifikační paket bez pohybu a musí zobrazit stav připraveno.
 6. S odpojeným vřetenem nebo vyjmutým nástrojem a osou Z bezpečně nad materiálem ověřte znaménka X/Y/Z, měřenou vzdálenost 10 mm, krok 0,012 mm při výchozí kalibraci, STOP a fyzické nouzové zastavení.

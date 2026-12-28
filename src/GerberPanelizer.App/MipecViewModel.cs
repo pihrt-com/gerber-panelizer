@@ -18,6 +18,9 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     private readonly Func<AppSettings> settings;
     private readonly DispatcherTimer timer;
     private readonly DispatcherTimer returnTimer;
+    private readonly DispatcherTimer elapsedTimer;
+    private readonly Stopwatch jobClock = new();
+    private double progress;
     private readonly Func<IReadOnlyList<BoardPlacement>?>? panelForPreview;
     private readonly Func<bool>? panelSimulationAvailable;
     private readonly Func<string[]> getPortNames;
@@ -58,8 +61,10 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         this.monitorMachine = monitorMachine ?? MipecStatusConnection.MonitorAsync;
         this.libraryPath = libraryPath ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "GerberPanelizer", "mipec-tools.json");
-        timer = new DispatcherTimer(DispatcherPriority.Background, owner.Dispatcher);
+        timer = new DispatcherTimer(DispatcherPriority.Background, owner.Dispatcher) { Interval = TimeSpan.FromMilliseconds(MipecSimulator.PanelTickMilliseconds) };
         timer.Tick += (_, _) => Run(MipecAction.Advance);
+        elapsedTimer = new DispatcherTimer(DispatcherPriority.Background, owner.Dispatcher) { Interval = TimeSpan.FromSeconds(1) };
+        elapsedTimer.Tick += (_, _) => OnPropertyChanged(nameof(ElapsedTime));
         returnTimer = new DispatcherTimer(DispatcherPriority.Background, owner.Dispatcher) { Interval = TimeSpan.FromMilliseconds(40) };
         returnTimer.Tick += (_, _) => AdvanceReturnToZero();
         ActionCommand = new(Perform, CanPerform);
@@ -113,7 +118,6 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     public Visibility DisconnectedStatusVisibility => Connected ? Visibility.Collapsed : Visibility.Visible;
     public Visibility SimulatorStatusVisibility => SimulatorConnected ? Visibility.Visible : Visibility.Collapsed;
     public string DisconnectedStatus => L(status ?? "MipecNoStatus");
-    public string ConnectionMode => L(UseSimulator ? "WegstrSimulatorLabel" : "MipecLiveMode");
     public string ConnectionHint => L(UseSimulator ? "MipecSimulationHint" : "MipecLiveHint");
 
     public void ApplySimulatorPreference(bool enabled)
@@ -170,8 +174,15 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     public string Y => Position(Snapshot.Position.Y, Snapshot.Origin.Y);
     public string Z => Position(Snapshot.Position.Z, Snapshot.Origin.Z);
     public string CoordinateMode => L(machineCoordinates ? "MipecMachineCoordinates" : "MipecWorkCoordinates");
-    public int Progress => Snapshot.Total == 0 ? 0 : 100 * Snapshot.Progress / Snapshot.Total;
-    public string ProgressText => $"{Snapshot.Progress} / {Snapshot.Total}";
+    public double Progress => progress;
+    public string ElapsedTime
+    {
+        get
+        {
+            var elapsed = jobClock.Elapsed;
+            return $"{(int)elapsed.TotalHours:00}:{elapsed.Minutes:00}:{elapsed.Seconds:00}";
+        }
+    }
     public string Status => simulator.IsReturningToZero ? L("MipecReturningToZero") : status is { } key ? L(key) : UseSimulator
         ? L(simulator.Check(MipecAction.Jog, "X") ?? "MipecSimulationHint") : ConnectionHint;
     public string CoverFault => FaultLabel("MipecCover", MipecFault.Cover);
@@ -220,7 +231,8 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
             case "Connect" when !UseSimulator: _ = MonitorMachineAsync(SelectedPort!); break;
             case "Connect":
                 status = null;
-                timer.Interval = TimeSpan.FromMilliseconds(Math.Clamp(settings().MipecSimulationTickMs, 20, 2000));
+                jobClock.Reset();
+                progress = 0;
                 StepIndex = settings().MipecStepIndex;
                 simulator.Connect();
                 break;
@@ -265,7 +277,8 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         }
         if (Snapshot.Referenced != true && simulator.Execute(MipecAction.Reference) is { } referenceError)
             return referenceError;
-        if (simulator.PreparePanelSimulation(plan) is { } preparationError) return preparationError;
+        if (simulator.PreparePanelSimulation(plan, settings().MipecSimulationTickMs) is { } preparationError) return preparationError;
+        jobClock.Reset();
         return simulator.Execute(MipecAction.Start);
     }
 
@@ -343,6 +356,17 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         if (block is not null && block != lastBlock) AddDiagnostic(block);
         lastState = Snapshot.State;
         lastBlock = block;
+        if (Snapshot.Total > 0) progress = Snapshot.Progress * 100d / Snapshot.Total;
+        if (IsPanelSimulationOpen)
+        {
+            jobClock.Start();
+            elapsedTimer.Start();
+        }
+        else
+        {
+            jobClock.Stop();
+            elapsedTimer.Stop();
+        }
         Refresh();
         PanelSimulationChanged?.Invoke();
     }
@@ -361,9 +385,6 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
             useSimulator = preference;
             status = null;
         }
-        var interval = TimeSpan.FromMilliseconds(simulator.IsPanelSimulationOpen ? MipecSimulator.PanelTickMilliseconds
-            : Math.Clamp(settings().MipecSimulationTickMs, 20, 2000));
-        if (timer.Interval != interval) timer.Interval = interval;
         if (Snapshot.State == MipecState.Active) timer.Start();
         else timer.Stop();
         if (simulator.IsReturningToZero) returnTimer.Start();
@@ -452,6 +473,8 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         machineSession?.Cancel();
         timer.Stop();
         returnTimer.Stop();
+        elapsedTimer.Stop();
+        jobClock.Stop();
         LocalizationService.Instance.PropertyChanged -= LanguageChanged;
     }
 }
@@ -461,25 +484,35 @@ public sealed class MipecMagazinePosition(int number) : ObservableObject
     private MipecOccupancy occupancy;
     private string toolLabel = string.Empty;
     private string description = string.Empty;
+    private MipecToolKind kind;
 
     public int Number { get; } = number;
     public MipecOccupancy Occupancy => occupancy;
     public string ToolLabel => toolLabel;
     public string Description => description;
+    public MipecToolKind Kind => kind;
 
     internal void Update(MipecSlot slot)
     {
         SetProperty(ref occupancy, slot.Occupancy, nameof(Occupancy));
         var tool = slot.Assignment is { } assignment ? $"T{assignment.Number}" : string.Empty;
         SetProperty(ref toolLabel, tool, nameof(ToolLabel));
+        SetProperty(ref kind, slot.Assignment?.Kind ?? MipecToolKind.Other, nameof(Kind));
         var summary = $"{MipecViewModel.L("MipecToolSlotLabel")} {Number} · {MipecViewModel.L($"MipecSlot{Occupancy}")}";
-        if (slot.Assignment is { } assigned) summary += $" · {tool} {assigned.Name}";
+        if (slot.Assignment is { } assigned)
+        {
+            var type = assigned.Kind == MipecToolKind.Other && !string.IsNullOrWhiteSpace(assigned.Type) &&
+                !string.Equals(assigned.Type, nameof(MipecToolKind.Other), StringComparison.OrdinalIgnoreCase)
+                ? assigned.Type : MipecViewModel.L($"MipecToolKind{assigned.Kind}");
+            summary += $" · {tool} {assigned.Name} · {type}";
+        }
         SetProperty(ref description, summary, nameof(Description));
     }
 }
 
 internal sealed class MipecToolEditor : Window
 {
+    private sealed record TypeChoice(MipecToolKind Kind, string Label);
     public MipecTool? Tool { get; private set; }
 
     public MipecToolEditor(Window owner, MipecTool? tool)
@@ -494,7 +527,18 @@ internal sealed class MipecToolEditor : Window
         Content = panel;
         var number = Add("MipecToolNumber", tool?.Number);
         var name = Add("WorkAreaPresetName", tool?.Name);
-        var type = Add("MipecToolType", tool?.Type);
+        panel.Children.Add(new TextBlock { Text = MipecViewModel.L("MipecToolType"), Margin = new Thickness(0, 7, 0, 2) });
+        var types = Enum.GetValues<MipecToolKind>().OrderBy(kind => kind == MipecToolKind.Other)
+            .Select(kind => new TypeChoice(kind, MipecViewModel.L($"MipecToolKind{kind}"))).ToArray();
+        var type = new ComboBox { IsEditable = true, ItemsSource = types, DisplayMemberPath = nameof(TypeChoice.Label) };
+        TextSearch.SetTextPath(type, nameof(TypeChoice.Label));
+        if (tool is not null)
+        {
+            if (tool.Kind != MipecToolKind.Other || string.Equals(tool.Type, nameof(MipecToolKind.Other), StringComparison.OrdinalIgnoreCase))
+                type.SelectedItem = types.Single(choice => choice.Kind == tool.Kind);
+            else type.Text = tool.Type;
+        }
+        panel.Children.Add(type);
         var diameter = Add("MipecToolDiameter", tool?.Diameter);
         var length = Add("MipecToolLength", tool?.Length);
         var offset = Add("MipecToolOffset", tool?.LengthOffset ?? 0);
@@ -519,7 +563,9 @@ internal sealed class MipecToolEditor : Window
                 MessageBox.Show(this, MipecViewModel.L("MipecInvalidTool"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
-            Tool = new(id, name.Text.Trim(), type.Text.Trim(), d, len, correction, note.Text.Trim(),
+            var typeText = type.Text.Trim();
+            var selectedType = types.FirstOrDefault(choice => string.Equals(choice.Label, typeText, StringComparison.CurrentCultureIgnoreCase));
+            Tool = new(id, name.Text.Trim(), selectedType?.Kind.ToString() ?? typeText, d, len, correction, note.Text.Trim(),
                 slot.SelectedIndex > 0 ? slot.SelectedIndex : null);
             DialogResult = true;
         };

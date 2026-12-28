@@ -2,7 +2,7 @@
 
 ## Scope
 
-The **Direct Wegstr control** tab prepares manufacturing operations directly from the current panel and Wegstr profile. It uses the same geometry and operation order as the export ZIP, but no G-code file is handed to another application: linear commands are compiled in memory to controller packets and sent through the serial port. The default mode is a simulator that sends nothing to hardware.
+The **Direct Wegstr control** tab prepares manufacturing operations directly from the current panel and Wegstr profile. It uses the same geometry and operation order as the export ZIP. Linear commands are compiled in memory to controller packets. The simulator is off by default. Enable it from **Settings → Wegstr machine** or the checkbox in Direct Wegstr control. Physical connection requires choosing a COM port, clicking Connect and confirming the warning.
 
 ## What was verified from Wegstr 3.2.0
 
@@ -17,7 +17,7 @@ Each packet waits for one response; another packet is never sent while the first
 | Wegstr 3.2.0 function | Gerber Panelizer direct control |
 | --- | --- |
 | 9600 8N1 controller connection | Yes; the user selects and explicitly confirms one port. Ports are not probed automatically at startup. |
-| Offline mode | Yes; the safe default simulator uses the 59 ms acknowledgement timing observed in the original application. |
+| Offline mode | The simulator response interval defaults to 59 ms and can be set from 20 to 2,000 ms in **Settings → Wegstr machine**. Shorter intervals speed up the simulator. The saved mode applies after disconnecting. |
 | Load and close a G-code file | Replaced by direct preparation of isolation, drilling, and outline operations from the current panel; no intermediate file is required. |
 | Start, pause, continue, and STOP | Yes; pause and STOP occur at an acknowledged packet boundary. |
 | Tool changes | Yes; the job pauses between tool blocks and requires Continue. |
@@ -44,7 +44,7 @@ For fast positioning above the board, connect the simulator first, verify every 
 
 1. On the Panel tab, import the data, select the work area, place complete boards, and inspect layers, orientation, and profiles.
 2. In Settings, confirm X/Y/Z calibration within 2400–2600 steps per 10 mm, safe Z, depths, tools, manufacturing feeds, probing raster (0.5–70 mm), probing safe Z (0.1–40 mm), and Z backlash (0–30 steps).
-3. Open **Direct Wegstr control**, keep the simulator enabled, choose **Prepare panel data**, and review every operation, packet count, tool change, and preparation warning. If the warning dialog appears, continue only after checking which geometry will be omitted or treated as risky.
+3. Open **Direct Wegstr control**, enable the simulator, choose **Prepare panel data**, and review every operation, packet count, tool change, and preparation warning. If the warning dialog appears, continue only after checking which geometry will be omitted or treated as risky.
 4. In the simulator, verify stepping, continuous movement, STOP, zeroing, spindle control, return to zero, the full surface measurement, its point count and correction range, and a compensated program run.
 5. Only then disable the simulator, select the correct COM port, and confirm the connection. The application sends a stationary identification packet and must report ready.
 6. With the spindle disconnected or the tool removed and Z safely above the workpiece, verify X/Y/Z signs, a measured 10 mm distance, the default-calibration 0.012 mm step, STOP, and the physical emergency stop.

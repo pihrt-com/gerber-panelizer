@@ -17,15 +17,17 @@ internal sealed class SimulatedWegstrMachineLink : IWegstrMachineLink
     private readonly int calibrationX;
     private readonly int calibrationY;
     private readonly int calibrationZ;
+    private readonly Func<int> simulationIntervalMs;
     private int xSteps;
     private int ySteps;
     private int zSteps;
 
-    public SimulatedWegstrMachineLink(int calibrationX, int calibrationY, int calibrationZ)
+    public SimulatedWegstrMachineLink(int calibrationX, int calibrationY, int calibrationZ, Func<int> simulationIntervalMs)
     {
         this.calibrationX = calibrationX;
         this.calibrationY = calibrationY;
         this.calibrationZ = calibrationZ;
+        this.simulationIntervalMs = simulationIntervalMs;
     }
 
     public string Name => LocalizationService.Instance["WegstrSimulatorName"];
@@ -35,7 +37,7 @@ internal sealed class SimulatedWegstrMachineLink : IWegstrMachineLink
     {
         if (!IsOpen) throw new InvalidOperationException(LocalizationService.Instance["WegstrErrorSimulatorNotConnected"]);
         if (packet.Length != WegstrPacketCodec.PacketLength) throw new ArgumentException("Invalid Wegstr packet length.", nameof(packet));
-        await Task.Delay(59, cancellationToken);
+        await Task.Delay(Math.Clamp(simulationIntervalMs(), 20, 2000), cancellationToken);
         foreach (var step in WegstrPacketCodec.Decode(packet))
         {
             xSteps += step.X;

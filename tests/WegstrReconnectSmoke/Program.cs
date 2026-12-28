@@ -31,8 +31,11 @@ internal static class Program
                     result = 0;
                     return;
                 }
-                var vm = new WegstrMachineViewModel(new Window(), () => new WegstrProgramSet([], []),
-                    () => new WegstrDirectSettings(1000, 1000, 1000, 100, 2, 1, 1, 4), () => true, () => { });
+                var options = new WegstrDirectSettings(1000, 1000, 1000, 100, 2, 1, 1, 4, SimulationIntervalMs: 20);
+                var vm = new WegstrMachineViewModel(new Window(), () => new WegstrProgramSet([], []), () => options, () => true, () => { });
+                if (vm.UseSimulator || vm.HardwareControlsVisibility != Visibility.Visible)
+                    throw new Exception("Wegstr simulator must start off by default");
+                vm.ApplySimulatorPreference(true);
                 vm.ConnectCommand.Execute(null);
                 await WaitFor(() => vm.IsConnected && vm.IsMachineReady);
                 if (!vm.CanUseManualControls || !vm.CanJog) throw new Exception("Manual controls disabled after connect");
@@ -55,6 +58,24 @@ internal static class Program
                 await (Task)run.Invoke(vm, [program, CancellationToken.None])!;
                 if (vm.IsRunning || vm.Progress != 100 || !vm.IsMachineReady || !vm.CanUseManualControls || !vm.CanJog)
                     throw new Exception("Manual controls disabled after successful operation");
+                options = options with { SimulationIntervalMs = 2000 };
+                var link = typeof(WegstrMachineViewModel).GetField("link", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(vm)!;
+                var exchange = link.GetType().GetMethod("ExchangeAsync")!;
+                using (var cancellation = new CancellationTokenSource(250))
+                {
+                    try
+                    {
+                        await (Task)exchange.Invoke(link, [WegstrPacketCodec.SpindleOffPacket(), false, cancellation.Token])!;
+                        throw new Exception("Wegstr simulator ignored the updated response interval");
+                    }
+                    catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+                }
+                options = options with { SimulationIntervalMs = 20 };
+                vm.ApplySimulatorPreference(false);
+                if (!vm.UseSimulator) throw new Exception("Changing preferences switched an active Wegstr session");
+                vm.DisconnectCommand.Execute(null);
+                await WaitFor(() => vm.ConnectionModeEnabled);
+                if (vm.UseSimulator) throw new Exception("The Wegstr mode preference was not applied after disconnecting");
                 await vm.DisposeAsync();
                 Console.WriteLine("Simulator reconnect, concurrent disconnect, preflight and completed operation passed.");
                 result = 0;
@@ -205,15 +226,18 @@ internal static class Program
             Execute("Take");
             if (magazine.SelectedIndex != 0 || vm.MagazinePositions[0].Occupancy != MipecOccupancy.Empty)
                 throw new Exception("Taking the tool did not clear the selected magazine position");
-            Execute("Prepare");
-            Execute("Start");
-            Execute("Pause");
+            if (LogicalChildren(view).OfType<ButtonBase>().Any(button => Equals(button.CommandParameter, "Prepare")) || ButtonFor("Start").IsEnabled)
+                throw new Exception("The MIPEC demo job is still available");
             Execute("Fault Cover");
             if (ButtonFor("Start").IsEnabled || ButtonFor("Jog X +").IsEnabled)
                 throw new Exception("Cover fault failed to block movement");
             Execute("Disconnect");
             if (vm.MagazinePositions.Any(position => position.Occupancy != MipecOccupancy.Unknown))
                 throw new Exception("Disconnected MIPEC must not show simulated occupancy");
+            var jogStep = LogicalChildren(view).OfType<ComboBox>().Single(box => box.Items.Count == 4 &&
+                box.Items[0] is ComboBoxItem { Content: "0.01 mm" });
+            if (jogStep.ActualWidth > 120 || vm.MagazinePositions[0].Kind != MipecToolKind.Drill)
+                throw new Exception("MIPEC step size or tool kind badge did not propagate");
 
             _ = new System.Windows.Interop.WindowInteropHelper(owner).EnsureHandle();
             var assembly = typeof(MipecViewModel).Assembly;
@@ -262,11 +286,22 @@ internal static class Program
             WaitUntil(() => vm.PanelFrame is { Position.X: > 0 });
             vm.ActionCommand.Execute("Pause");
             if (!vm.CanResumePanelSimulation) throw new Exception("Panel simulation pause is unavailable");
+            WaitUntil(() => vm.ElapsedTime != "00:00:00");
             vm.ActionCommand.Execute("Start");
             WaitUntil(() => !vm.IsPanelSimulationOpen);
             if (vm.PanelFrame?.Position is not { X: 6, Y: 7 })
                 throw new Exception($"Panel simulation did not reach the second transformed drill hit: {vm.PanelFrame}");
+            if (vm.Progress != 100 || vm.ElapsedTime == "00:00:00")
+                throw new Exception("Completed MIPEC simulation lost progress or elapsed time");
             vm.ActionCommand.Execute("Disconnect");
+
+            var editorType = assembly.GetType("GerberPanelizer.App.MipecToolEditor", throwOnError: true)!;
+            var editor = (Window)Activator.CreateInstance(editorType, owner, vm.Tools[0])!;
+            var typePicker = LogicalChildren(editor).OfType<ComboBox>().Single(box => box.IsEditable);
+            Render();
+            if (typePicker.Items.Count != 4 || typePicker.Text != LocalizationService.Instance["MipecToolKindDrill"])
+                throw new Exception("The MIPEC type dropdown did not show the current translated type");
+            editor.Close();
 
             var settings = new SettingsWindow(configuration);
             var tabs = LogicalChildren(settings).OfType<TabItem>().ToArray();
@@ -284,7 +319,18 @@ internal static class Program
                 checkbox.SetCurrentValue(CheckBox.IsCheckedProperty, true);
                 if (settings.DataContext is not SettingsViewModel { MipecUseSimulator: true })
                     throw new Exception("The MIPEC simulator checkbox did not update settings");
+                var wegstrCheckbox = LogicalChildren(tabs[1]).OfType<CheckBox>().Single(box =>
+                    Equals(box.Content, LocalizationService.Instance["WegstrSimulatorLabel"]));
+                var wegstrInterval = LogicalChildren(tabs[1]).OfType<NumericInput>().Single(input =>
+                    Equals(input.ToolTip, LocalizationService.Instance["WegstrSimulationIntervalHint"]));
+                wegstrCheckbox.SetCurrentValue(CheckBox.IsCheckedProperty, true);
+                wegstrInterval.SetCurrentValue(NumericInput.IntValueProperty, 85);
+                if (settings.DataContext is not SettingsViewModel { WegstrUseSimulator: true, WegstrSimulationIntervalMs: 85 })
+                    throw new Exception("The Wegstr simulator controls did not update settings");
             }
+            var oldSettings = System.Text.Json.JsonSerializer.Deserialize<AppSettings>("{}");
+            if (oldSettings is not { WegstrUseSimulator: false, WegstrSimulationIntervalMs: 59 })
+                throw new Exception("Legacy settings received incorrect Wegstr simulator defaults");
             owner.Close();
             Console.WriteLine("MIPEC WPF bindings, four languages, simulated controls, settings, and mocked live connection passed.");
             return 0;

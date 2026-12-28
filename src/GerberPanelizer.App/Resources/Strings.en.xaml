@@ -129,7 +129,9 @@
     <sys:String x:Key="InvalidWegstrSettings" xmlns:sys="clr-namespace:System;assembly=mscorlib">Wegstr settings are invalid. Safe Z and feeds must be positive, depths negative, speed 1-100000 RPM, tool 1-99, probing raster 0.5-70 mm, probing safe Z 0.1-40 mm, and Z backlash 0-30 steps.</sys:String>
     <sys:String x:Key="WegstrMachine" xmlns:sys="clr-namespace:System;assembly=mscorlib">Wegstr machine</sys:String>
     <sys:String x:Key="MipecMachine" xmlns:sys="clr-namespace:System;assembly=mscorlib">MIPEC machine</sys:String>
-    <sys:String x:Key="MipecSimulatorPreference" xmlns:sys="clr-namespace:System;assembly=mscorlib">Default MIPEC mode at startup. Changes take effect after disconnecting.</sys:String>
+    <sys:String x:Key="SimulatorStartupPreference" xmlns:sys="clr-namespace:System;assembly=mscorlib">Default mode at startup. Changes take effect after disconnecting.</sys:String>
+    <sys:String x:Key="WegstrSimulationInterval" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulation speed – response interval (ms)</sys:String>
+    <sys:String x:Key="WegstrSimulationIntervalHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">A shorter interval makes the simulator run faster.</sys:String>
     <sys:String x:Key="MipecNoStatus" xmlns:sys="clr-namespace:System;assembly=mscorlib">Status is unavailable. Connect MIPEC or the simulator.</sys:String>
     <sys:String x:Key="WegstrMachineHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Metric G-code matching the Wegstr samples. Y is negative from the top-left origin; copper isolation, drilling, and outline cutting are separate TXT programs.</sys:String>
     <sys:String x:Key="WegstrSafeZ" xmlns:sys="clr-namespace:System;assembly=mscorlib">Safe Z (mm)</sys:String>
@@ -170,7 +172,7 @@
     <sys:String x:Key="WegstrDirectSafetyText" xmlns:sys="clr-namespace:System;assembly=mscorlib">The simulator is enabled by default. Before connecting hardware, verify the work origin, clamping, tool, safe Z height, and access to the emergency stop.</sys:String>
     <sys:String x:Key="WegstrDirectSafetyDismissHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Click this notice to acknowledge and hide it.</sys:String>
     <sys:String x:Key="WegstrConnection" xmlns:sys="clr-namespace:System;assembly=mscorlib">Connection</sys:String>
-    <sys:String x:Key="WegstrSimulator" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulator (safe default)</sys:String>
+    <sys:String x:Key="WegstrSimulator" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulation without a machine connection</sys:String>
     <sys:String x:Key="WegstrSimulatorLabel" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulator</sys:String>
     <sys:String x:Key="WegstrSimulatorName" xmlns:sys="clr-namespace:System;assembly=mscorlib">simulator</sys:String>
     <sys:String x:Key="WegstrSerialPort" xmlns:sys="clr-namespace:System;assembly=mscorlib">Serial port</sys:String>
@@ -354,7 +356,6 @@
     <sys:String x:Key="MipecToolFieldsHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Name, type, diameter, length, offset, note, and magazine position.</sys:String>
     <sys:String x:Key="MipecStatusReadyVisualOnly" xmlns:sys="clr-namespace:System;assembly=mscorlib">The MIPEC interface is ready for the next implementation stage. Physical machine control and all technology actions are disabled.</sys:String>
     <sys:String x:Key="MipecSimulationHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">MIPEC is running in the offline simulator.</sys:String>
-    <sys:String x:Key="MipecLiveMode" xmlns:sys="clr-namespace:System;assembly=mscorlib">Live controller status</sys:String>
     <sys:String x:Key="MipecLiveHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">The machine connection reads controller status. Motion, homing, spindle and tool changes are disabled in this mode.</sys:String>
     <sys:String x:Key="MipecLiveVectorIndex" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vector index: {0}</sys:String>
     <sys:String x:Key="MipecLiveConnecting" xmlns:sys="clr-namespace:System;assembly=mscorlib">Opening the port and waiting for MIPEC status…</sys:String>
@@ -365,7 +366,6 @@
     <sys:String x:Key="MipecLiveError" xmlns:sys="clr-namespace:System;assembly=mscorlib">MIPEC connection failed. Check the port and see the application log for details.</sys:String>
     <sys:String x:Key="MipecTick" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulation step interval (ms)</sys:String>
     <sys:String x:Key="MipecReferenceZ" xmlns:sys="clr-namespace:System;assembly=mscorlib">Reference Z axis</sys:String>
-    <sys:String x:Key="MipecPrepareDemo" xmlns:sys="clr-namespace:System;assembly=mscorlib">Prepare demo job</sys:String>
     <sys:String x:Key="MipecFaultControls" xmlns:sys="clr-namespace:System;assembly=mscorlib">Toggle a simulated fault</sys:String>
     <sys:String x:Key="MipecYes" xmlns:sys="clr-namespace:System;assembly=mscorlib">Yes</sys:String>
     <sys:String x:Key="MipecNo" xmlns:sys="clr-namespace:System;assembly=mscorlib">Nein</sys:String>
@@ -416,7 +416,11 @@
     <sys:String x:Key="MipecBlockedRange" xmlns:sys="clr-namespace:System;assembly=mscorlib">The target is outside the simulator travel range.</sys:String>
     <sys:String x:Key="MipecBlockedCollet" xmlns:sys="clr-namespace:System;assembly=mscorlib">The collet state does not allow this action.</sys:String>
     <sys:String x:Key="MipecBlockedSpindle" xmlns:sys="clr-namespace:System;assembly=mscorlib">Stop the spindle first.</sys:String>
-    <sys:String x:Key="MipecBlockedJob" xmlns:sys="clr-namespace:System;assembly=mscorlib">Prepare a demo job first.</sys:String>
+    <sys:String x:Key="MipecBlockedJob" xmlns:sys="clr-namespace:System;assembly=mscorlib">Start the simulation from the manufacturing job preview.</sys:String>
+    <sys:String x:Key="MipecToolKindDrill" xmlns:sys="clr-namespace:System;assembly=mscorlib">Drill</sys:String>
+    <sys:String x:Key="MipecToolKindMill" xmlns:sys="clr-namespace:System;assembly=mscorlib">Mill</sys:String>
+    <sys:String x:Key="MipecToolKindEngraver" xmlns:sys="clr-namespace:System;assembly=mscorlib">Engraving bit</sys:String>
+    <sys:String x:Key="MipecToolKindOther" xmlns:sys="clr-namespace:System;assembly=mscorlib">Other tool</sys:String>
     <sys:String x:Key="MipecDiagnostics" xmlns:sys="clr-namespace:System;assembly=mscorlib">MIPEC diagnostics</sys:String>
     <sys:String x:Key="MipecOpenCapture" xmlns:sys="clr-namespace:System;assembly=mscorlib">Open capture</sys:String>
     <sys:String x:Key="MipecCaptureHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">The JSON Lines capture plays at recorded timing. Select a row to inspect bytes. Export omits raw data and selectors.</sys:String>

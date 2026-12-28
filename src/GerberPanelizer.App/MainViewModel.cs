@@ -80,7 +80,11 @@ public sealed class MainViewModel : ObservableObject
         PrintCommand = new(_ => Print());
         OpenSettingsCommand = new(_ => OpenSettings(), _ => CanModifyPanel);
         CheckForUpdatesCommand = new(_ => CheckForUpdates(showCurrentResult: true), _ => !IsCheckingForUpdates);
-        WegstrMachine = new WegstrMachineViewModel(owner, PrepareWegstrPrograms, () => new WegstrDirectSettings(settings.WegstrCalibrationX, settings.WegstrCalibrationY, settings.WegstrCalibrationZ, settings.WegstrSpeedPercent, settings.WegstrSafeZMm, settings.WegstrAutoLevelRasterMm, settings.WegstrAutoLevelSafeZMm, settings.WegstrAutoLevelZBacklashSteps), () => settings.WegstrSafetyNoticeAcknowledged, AcknowledgeWegstrSafetyNotice);
+        WegstrMachine = new WegstrMachineViewModel(owner, PrepareWegstrPrograms,
+            () => new WegstrDirectSettings(settings.WegstrCalibrationX, settings.WegstrCalibrationY, settings.WegstrCalibrationZ,
+                settings.WegstrSpeedPercent, settings.WegstrSafeZMm, settings.WegstrAutoLevelRasterMm,
+                settings.WegstrAutoLevelSafeZMm, settings.WegstrAutoLevelZBacklashSteps, settings.WegstrUseSimulator,
+                settings.WegstrSimulationIntervalMs), () => settings.WegstrSafetyNoticeAcknowledged, AcknowledgeWegstrSafetyNotice);
         MipecMachine = new MipecViewModel(owner, () => settings,
             panelForPreview: () => TryGetPanelPlacements(out var placements) ? placements : null,
             panelSimulationAvailable: () => !WegstrMachine.IsRunning && !WegstrMachine.IsManualMoving);
@@ -852,10 +856,13 @@ public sealed class MainViewModel : ObservableObject
     {
         var dialog = new SettingsWindow(settings) { Owner = owner };
         if (dialog.ShowDialog() != true) return;
-        var previousSimulatorPreference = settings.MipecUseSimulator;
+        var previousMipecMode = settings.MipecUseSimulator;
+        var previousWegstrMode = settings.WegstrUseSimulator;
         settings = AppSettingsService.Load();
-        if (previousSimulatorPreference != settings.MipecUseSimulator)
+        if (previousMipecMode != settings.MipecUseSimulator)
             MipecMachine.ApplySimulatorPreference(settings.MipecUseSimulator);
+        if (previousWegstrMode != settings.WegstrUseSimulator)
+            WegstrMachine.ApplySimulatorPreference(settings.WegstrUseSimulator);
         ApplyLayerColors();
         OnPropertyChanged(nameof(MachinePositionColor));
         OnPropertyChanged(nameof(WorkAreaCaption));
