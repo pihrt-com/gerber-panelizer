@@ -19,6 +19,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     private readonly DispatcherTimer timer;
     private readonly Func<IReadOnlyList<BoardPlacement>?>? panelForPreview;
     private readonly Func<string[]> getPortNames;
+    private readonly Func<string, IProgress<MipecRecordedStatus>, CancellationToken, Task> monitorMachine;
     private readonly Queue<MipecSimulatorDiagnostic> diagnostics = new();
     private readonly Stopwatch diagnosticClock = Stopwatch.StartNew();
     private MipecState? lastState;
@@ -30,6 +31,10 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     private IReadOnlyList<string> ports = [];
     private string? selectedPort;
     private string? status;
+    private CancellationTokenSource? machineSession;
+    private MipecRecordedStatus? liveStatus;
+    private bool useSimulator;
+    private bool disposed;
     private int selectedSlot;
     private int stepIndex = 2;
     private bool machineCoordinates;
@@ -37,12 +42,14 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     private static readonly double[] Steps = [0.01, 0.1, 1, 10];
 
     public MipecViewModel(Window owner, Func<AppSettings> settings, string? libraryPath = null,
-        Func<IReadOnlyList<BoardPlacement>?>? panelForPreview = null, Func<string[]>? getPortNames = null)
+        Func<IReadOnlyList<BoardPlacement>?>? panelForPreview = null, Func<string[]>? getPortNames = null,
+        Func<string, IProgress<MipecRecordedStatus>, CancellationToken, Task>? monitorMachine = null)
     {
         this.owner = owner;
         this.settings = settings;
         this.panelForPreview = panelForPreview;
         this.getPortNames = getPortNames ?? ComPortDiscovery.GetNames;
+        this.monitorMachine = monitorMachine ?? MipecStatusConnection.MonitorAsync;
         this.libraryPath = libraryPath ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "GerberPanelizer", "mipec-tools.json");
         timer = new DispatcherTimer(DispatcherPriority.Background, owner.Dispatcher);
@@ -68,8 +75,24 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     public string? SelectedPort
     {
         get => selectedPort;
-        set => SetProperty(ref selectedPort, value);
+        set { if (SetProperty(ref selectedPort, value)) ActionCommand.RaiseCanExecuteChanged(); }
     }
+
+    public bool UseSimulator
+    {
+        get => useSimulator;
+        set
+        {
+            if (!CanChangeMode || !SetProperty(ref useSimulator, value)) return;
+            status = null;
+            Refresh();
+        }
+    }
+
+    public bool CanChangeMode => machineSession is null && !SimulatorConnected;
+    public bool CanSelectPort => CanChangeMode && !UseSimulator;
+    public string ConnectionMode => L(UseSimulator ? "WegstrSimulatorLabel" : "MipecLiveMode");
+    public string ConnectionHint => L(UseSimulator ? "MipecSimulationHint" : "MipecLiveHint");
 
     private void RefreshPorts()
     {
@@ -101,10 +124,13 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     public IReadOnlyList<int> SlotNumbers { get; } = Enumerable.Range(1, MipecToolLibrary.SlotCount).ToArray();
     public IReadOnlyList<string> SlotLabels => simulator.Slots.Select(slot =>
         $"{slot.Position:00}  ·  {(slot.Assignment is { } tool ? $"T{tool.Number} {tool.Name}" : "—")}  ·  {L($"MipecSlot{slot.Occupancy}")}").ToArray();
-    public bool Connected => simulator.Snapshot.Connected;
+    public bool SimulatorConnected => simulator.Snapshot.Connected;
+    public bool Connected => SimulatorConnected || liveStatus is not null;
     public string ConnectedLabel => Flag(Connected);
     private MipecSnapshot Snapshot => simulator.Snapshot;
-    public string State => L($"MipecState{Snapshot.State}");
+    public string State => L($"MipecState{(UseSimulator ? Snapshot.State : liveStatus?.State ?? MipecState.Unknown)}");
+    public string LiveVectorIndex => liveStatus is { } sample
+        ? string.Format(CultureInfo.CurrentCulture, L("MipecLiveVectorIndex"), sample.VectorIndex) : string.Empty;
     public string Cover => Flag(Snapshot.CoverClosed);
     public string Air => Flag(Snapshot.AirAvailable);
     public string Referenced => Flag(Snapshot.Referenced);
@@ -117,7 +143,8 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     public string CoordinateMode => L(machineCoordinates ? "MipecMachineCoordinates" : "MipecWorkCoordinates");
     public int Progress => Snapshot.Total == 0 ? 0 : 100 * Snapshot.Progress / Snapshot.Total;
     public string ProgressText => $"{Snapshot.Progress} / {Snapshot.Total}";
-    public string Status => L(status ?? simulator.Check(MipecAction.Jog, "X") ?? "MipecSimulationHint");
+    public string Status => status is { } key ? L(key) : UseSimulator
+        ? L(simulator.Check(MipecAction.Jog, "X") ?? "MipecSimulationHint") : ConnectionHint;
     public string CoverFault => FaultLabel("MipecCover", MipecFault.Cover);
     public string AirFault => FaultLabel("MipecCompressedAir", MipecFault.Air);
     public string ReferenceFault => FaultLabel("MipecReferenced", MipecFault.Reference);
@@ -125,44 +152,52 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
 
     private string FaultLabel(string key, MipecFault fault) => $"{L(key)} · {(simulator.HasFault(fault) ? L("MipecYes") : L("MipecNo"))}";
     private static string Flag(bool? value) => L(value switch { true => "MipecYes", false => "MipecNo", null => "MipecUnknown" });
-    private string Position(double coordinate, double origin) => Connected
+    private string Position(double coordinate, double origin) => SimulatorConnected
         ? (machineCoordinates ? coordinate : coordinate - origin).ToString("F3", CultureInfo.CurrentCulture) : "—";
 
     private bool CanPerform(object? parameter)
     {
-        if (parameter is not string key) return false;
+        if (disposed || parameter is not string key) return false;
         return key switch
         {
-            "Connect" => !Connected && libraryReadable,
-            "Disconnect" or "Coordinates" or "Rapid" => Connected,
-            "AddTool" => !Connected && libraryReadable,
-            "EditTool" or "DeleteTool" => !Connected && SelectedTool is not null,
-            "ImportTools" => !Connected,
+            "Connect" => CanChangeMode && (UseSimulator ? libraryReadable : !string.IsNullOrWhiteSpace(SelectedPort)),
+            "Disconnect" => SimulatorConnected || machineSession is { IsCancellationRequested: false },
+            "Coordinates" or "Rapid" => SimulatorConnected,
+            "AddTool" => CanChangeMode && libraryReadable,
+            "EditTool" or "DeleteTool" => CanChangeMode && SelectedTool is not null,
+            "ImportTools" => CanChangeMode,
             "ExportTools" => libraryReadable,
-            "Diagnostics" or "RefreshPorts" => true,
+            "Diagnostics" => true,
+            "RefreshPorts" => CanSelectPort,
             "PreviewPanel" => panelForPreview is not null,
-            _ when key.StartsWith("Fault ", StringComparison.Ordinal) => Connected,
-            _ => ParseAction(key, out var action, out var axis, out var delta) &&
+            _ when key.StartsWith("Fault ", StringComparison.Ordinal) => SimulatorConnected,
+            _ => SimulatorConnected && ParseAction(key, out var action, out var axis, out var delta) &&
                 simulator.Check(action, axis, delta, SelectedSlot + 1) is null,
         };
     }
 
     private void Perform(object? parameter)
     {
-        if (parameter is not string key) return;
+        if (parameter is not string key || !CanPerform(key)) return;
         if (ParseAction(key, out var action, out var axis, out var delta))
         {
             Run(action, axis, delta);
             return;
         }
-        if (!CanPerform(key)) return;
-        status = null;
+        if (CanChangeMode || UseSimulator) status = null;
         switch (key)
         {
+            case "Connect" when !UseSimulator: _ = MonitorMachineAsync(SelectedPort!); break;
             case "Connect":
+                status = null;
                 timer.Interval = TimeSpan.FromMilliseconds(Math.Clamp(settings().MipecSimulationTickMs, 20, 2000));
                 StepIndex = settings().MipecStepIndex;
                 simulator.Connect();
+                break;
+            case "Disconnect" when machineSession is not null:
+                liveStatus = null;
+                status = "MipecLiveDisconnecting";
+                machineSession.Cancel();
                 break;
             case "Disconnect": simulator.Disconnect(); break;
             case "RefreshPorts": RefreshPorts(); break;
@@ -188,6 +223,43 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
                 break;
         }
         Refresh();
+    }
+
+    private async Task MonitorMachineAsync(string port)
+    {
+        using var session = new CancellationTokenSource();
+        machineSession = session;
+        status = "MipecLiveConnecting";
+        Refresh();
+        var progress = new Progress<MipecRecordedStatus>(sample =>
+        {
+            if (disposed || !ReferenceEquals(machineSession, session) || session.IsCancellationRequested) return;
+            liveStatus = sample;
+            status = "MipecLiveConnected";
+            Refresh();
+        });
+
+        try
+        {
+            await monitorMachine(port, progress, session.Token);
+            status = "MipecLiveDisconnected";
+        }
+        catch (OperationCanceledException) when (session.IsCancellationRequested)
+        {
+            status = "MipecLiveDisconnected";
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or
+            ArgumentException or InvalidDataException or TimeoutException)
+        {
+            AppLog.Warning($"MIPEC status connection on {port} closed.", exception);
+            status = exception is TimeoutException or InvalidDataException ? "MipecLiveNoReply" : "MipecLiveError";
+        }
+        finally
+        {
+            liveStatus = null;
+            machineSession = null;
+            if (!disposed) Refresh();
+        }
     }
 
     private bool ParseAction(string key, out MipecAction action, out string? axis, out double delta)
@@ -303,6 +375,8 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        disposed = true;
+        machineSession?.Cancel();
         timer.Stop();
         LocalizationService.Instance.PropertyChanged -= LanguageChanged;
     }

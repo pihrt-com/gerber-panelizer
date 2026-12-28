@@ -77,7 +77,15 @@ internal static class Program
             var configuration = new AppSettings();
             var owner = new Window();
             string[] portNames = ["COM9", "COM4"];
-            using var vm = new MipecViewModel(owner, () => configuration, path, () => [], () => portNames);
+            string? openedPort = null;
+            var reply = new TaskCompletionSource<MipecRecordedStatus>(TaskCreationOptions.RunContinuationsAsynchronously);
+            using var vm = new MipecViewModel(owner, () => configuration, path, () => [], () => portNames,
+                async (port, progress, token) =>
+                {
+                    openedPort = port;
+                    progress.Report(await reply.Task.WaitAsync(token));
+                    await Task.Delay(Timeout.Infinite, token);
+                });
             var view = new MipecMachineView { DataContext = vm };
             foreach (var language in new[] { "cs", "en", "de", "fr" })
             {
@@ -107,6 +115,33 @@ internal static class Program
             if (ButtonFor("Jog X +").IsEnabled) throw new Exception("Jog enabled while disconnected");
             if (!ButtonFor("PreviewPanel").IsEnabled || !ButtonFor("Diagnostics").IsEnabled)
                 throw new Exception("Offline MIPEC entry points should be available while disconnected");
+            if (ButtonFor("Connect").IsEnabled) throw new Exception("Live Connect was enabled without a port");
+
+            portNames = ["COM4", "COM9"];
+            Execute("RefreshPorts");
+            portPicker.SelectedItem = "COM9";
+            Execute("Connect");
+            if (openedPort != "COM9" || vm.Connected || portPicker.IsEnabled || vm.CanChangeMode)
+                throw new Exception("Live connection selected the wrong port or showed connected before a valid reply");
+            reply.SetResult(new(0, 4, MipecState.Idle, 17, new byte[52]));
+            WaitUntil(() => vm.Connected);
+            if (vm.SimulatorConnected || vm.State != LocalizationService.Instance["MipecStateIdle"] || !vm.LiveVectorIndex.Contains("17"))
+                throw new Exception("Live controller status was not shown separately from the simulator");
+            foreach (var action in new[] { "Reference", "Jog X +", "SpindleOn", "Take", "Start", "Stop" })
+                if (ButtonFor(action).IsEnabled) throw new Exception($"Live read-only mode enabled {action}");
+            Execute("Disconnect");
+            WaitUntil(() => vm.CanChangeMode);
+            if (vm.Connected || vm.LiveVectorIndex.Length != 0) throw new Exception("Disconnect did not clear the live status");
+
+            reply = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            Execute("Connect");
+            reply.SetException(new TimeoutException());
+            WaitUntil(() => vm.CanChangeMode);
+            if (vm.Connected || vm.Status != LocalizationService.Instance["MipecLiveNoReply"])
+                throw new Exception("Live timeout did not clear communication and show the error");
+
+            vm.UseSimulator = true;
+            Render();
             Execute("Connect");
             if (ButtonFor("Jog X +").IsEnabled) throw new Exception("Jog enabled before referencing");
             Execute("Reference");
@@ -142,7 +177,7 @@ internal static class Program
                 !Equals(tabs[2].Header, LocalizationService.Instance["MipecDirectTab"]))
                 throw new Exception("MIPEC settings tab is missing after Wegstr");
             owner.Close();
-            Console.WriteLine("MIPEC WPF bindings, four languages, simulator controls and settings passed.");
+            Console.WriteLine("MIPEC WPF bindings, four languages, simulated controls, settings, and mocked live connection passed.");
             return 0;
 
             void Render()
@@ -160,8 +195,19 @@ internal static class Program
                 var button = ButtonFor(parameter);
                 if (!button.IsEnabled || button.Command is null || !button.Command.CanExecute(parameter))
                     throw new Exception($"MIPEC control unavailable: {parameter}");
-                button.Command.Execute(parameter);
+                view.Dispatcher.Invoke(() => button.Command.Execute(parameter), DispatcherPriority.Normal);
                 Render();
+            }
+
+            void WaitUntil(Func<bool> condition)
+            {
+                var elapsed = System.Diagnostics.Stopwatch.StartNew();
+                while (!condition() && elapsed.Elapsed < TimeSpan.FromSeconds(3))
+                {
+                    Thread.Sleep(10);
+                    Render();
+                }
+                if (!condition()) throw new TimeoutException("MIPEC UI state did not update");
             }
         }
         catch (Exception exception)

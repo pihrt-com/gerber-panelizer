@@ -350,7 +350,16 @@
     <sys:String x:Key="MipecImportExport" xmlns:sys="clr-namespace:System;assembly=mscorlib">Import / Export</sys:String>
     <sys:String x:Key="MipecToolFieldsHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Name, Typ, Durchmesser, Länge, Korrektur, Notiz und Magazinposition.</sys:String>
     <sys:String x:Key="MipecStatusReadyVisualOnly" xmlns:sys="clr-namespace:System;assembly=mscorlib">Die MIPEC-Oberfläche ist für die nächste Implementierungsphase vorbereitet. Physische Maschinensteuerung und alle Technologieaktionen sind deaktiviert.</sys:String>
-    <sys:String x:Key="MipecSimulationHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">MIPEC läuft im Simulator. Eine Verbindung zur Maschine ist nicht verfügbar.</sys:String>
+    <sys:String x:Key="MipecSimulationHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">MIPEC läuft im Offline-Simulator.</sys:String>
+    <sys:String x:Key="MipecLiveMode" xmlns:sys="clr-namespace:System;assembly=mscorlib">Live-Status der Steuerung</sys:String>
+    <sys:String x:Key="MipecLiveHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Die Maschinenverbindung liest den Status der Steuerung. Bewegung, Referenzfahrt, Spindel und Werkzeugwechsel sind in diesem Modus deaktiviert.</sys:String>
+    <sys:String x:Key="MipecLiveVectorIndex" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vektorindex: {0}</sys:String>
+    <sys:String x:Key="MipecLiveConnecting" xmlns:sys="clr-namespace:System;assembly=mscorlib">Port wird geöffnet. Warten auf den MIPEC-Status…</sys:String>
+    <sys:String x:Key="MipecLiveConnected" xmlns:sys="clr-namespace:System;assembly=mscorlib">Verbunden. Der MIPEC-Status wird gelesen.</sys:String>
+    <sys:String x:Key="MipecLiveDisconnecting" xmlns:sys="clr-namespace:System;assembly=mscorlib">MIPEC wird getrennt…</sys:String>
+    <sys:String x:Key="MipecLiveDisconnected" xmlns:sys="clr-namespace:System;assembly=mscorlib">MIPEC wurde getrennt.</sys:String>
+    <sys:String x:Key="MipecLiveNoReply" xmlns:sys="clr-namespace:System;assembly=mscorlib">MIPEC hat kein vollständiges und konsistentes Paar von Statusantworten geliefert. Die Verbindung wurde geschlossen.</sys:String>
+    <sys:String x:Key="MipecLiveError" xmlns:sys="clr-namespace:System;assembly=mscorlib">Die MIPEC-Verbindung ist fehlgeschlagen. Prüfen Sie den Port und das Anwendungsprotokoll.</sys:String>
     <sys:String x:Key="MipecTick" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulationsschrittintervall (ms)</sys:String>
     <sys:String x:Key="MipecReferenceZ" xmlns:sys="clr-namespace:System;assembly=mscorlib">Z-Achse referenzieren</sys:String>
     <sys:String x:Key="MipecPrepareDemo" xmlns:sys="clr-namespace:System;assembly=mscorlib">Demoauftrag vorbereiten</sys:String>

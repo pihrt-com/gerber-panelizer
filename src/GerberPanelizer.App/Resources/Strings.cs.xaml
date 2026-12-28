@@ -350,7 +350,16 @@
     <sys:String x:Key="MipecImportExport" xmlns:sys="clr-namespace:System;assembly=mscorlib">Import / Export</sys:String>
     <sys:String x:Key="MipecToolFieldsHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Název, typ, průměr, délka, korekce, poznámka a pozice zásobníku.</sys:String>
     <sys:String x:Key="MipecStatusReadyVisualOnly" xmlns:sys="clr-namespace:System;assembly=mscorlib">Rozhraní MIPEC je připravené pro další etapu implementace. Fyzické řízení stroje a všechny technologické akce jsou vypnuté.</sys:String>
-    <sys:String x:Key="MipecSimulationHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">MIPEC běží v simulátoru. Připojení ke skutečnému stroji není dostupné.</sys:String>
+    <sys:String x:Key="MipecSimulationHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">MIPEC běží v offline simulátoru.</sys:String>
+    <sys:String x:Key="MipecLiveMode" xmlns:sys="clr-namespace:System;assembly=mscorlib">Živý stav řadiče</sys:String>
+    <sys:String x:Key="MipecLiveHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Připojení ke stroji čte stav řadiče. Pohyb, referování, vřeteno a výměna nástroje jsou v tomto režimu vypnuté.</sys:String>
+    <sys:String x:Key="MipecLiveVectorIndex" xmlns:sys="clr-namespace:System;assembly=mscorlib">Index vektorů: {0}</sys:String>
+    <sys:String x:Key="MipecLiveConnecting" xmlns:sys="clr-namespace:System;assembly=mscorlib">Otevírám port a čekám na stav MIPEC…</sys:String>
+    <sys:String x:Key="MipecLiveConnected" xmlns:sys="clr-namespace:System;assembly=mscorlib">Připojeno. Čtení stavu MIPEC je aktivní.</sys:String>
+    <sys:String x:Key="MipecLiveDisconnecting" xmlns:sys="clr-namespace:System;assembly=mscorlib">Odpojuji MIPEC…</sys:String>
+    <sys:String x:Key="MipecLiveDisconnected" xmlns:sys="clr-namespace:System;assembly=mscorlib">MIPEC odpojen.</sys:String>
+    <sys:String x:Key="MipecLiveNoReply" xmlns:sys="clr-namespace:System;assembly=mscorlib">MIPEC nevrátil úplnou a konzistentní dvojici stavových odpovědí. Spojení bylo ukončeno.</sys:String>
+    <sys:String x:Key="MipecLiveError" xmlns:sys="clr-namespace:System;assembly=mscorlib">Spojení s MIPEC se nezdařilo. Zkontrolujte port a podrobnosti v protokolu aplikace.</sys:String>
     <sys:String x:Key="MipecTick" xmlns:sys="clr-namespace:System;assembly=mscorlib">Interval kroku simulace (ms)</sys:String>
     <sys:String x:Key="MipecReferenceZ" xmlns:sys="clr-namespace:System;assembly=mscorlib">Referovat osu Z</sys:String>
     <sys:String x:Key="MipecPrepareDemo" xmlns:sys="clr-namespace:System;assembly=mscorlib">Připravit ukázkovou úlohu</sys:String>

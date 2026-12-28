@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Add a COM port picker and a refresh button to the Direct MIPEC control tab, using the same workflow as Wegstr. The selected port is available in the UI while MIPEC machine actions run in the offline simulator.
+- Add a COM port picker and a refresh button to Direct MIPEC control. Connect opens the selected port and reads the controller state and vector index using paired `0x28` replies. Enable Simulator to run offline machine actions.
 
 ## 0.3.12 - 2026-12-28
 

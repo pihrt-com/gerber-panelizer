@@ -4,7 +4,7 @@ namespace GerberPanelizer.Core.Machines.Mipec;
 
 public sealed record MipecRequest(byte Command, byte? Selector, ReadOnlyMemory<byte> Payload);
 
-/// <summary>Codec for complete offline records. Selector layout must be supplied by the caller when unknown.</summary>
+/// <summary>Codec for complete frames. Selector layout must be supplied by the caller when unknown.</summary>
 public static class MipecFrameCodec
 {
     private static ReadOnlySpan<byte> Prefix => [0x53, 0x59, 0x4E];

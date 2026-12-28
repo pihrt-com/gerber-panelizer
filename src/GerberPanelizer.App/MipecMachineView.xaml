@@ -78,8 +78,8 @@
         <Border Grid.Row="0" Background="#FFF8E7" BorderBrush="#E8C66B" BorderThickness="1" CornerRadius="8" Padding="13,10">
             <DockPanel>
                 <StackPanel>
-                    <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrSimulatorLabel]}" FontWeight="SemiBold" Foreground="#73520A" />
-                    <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecSimulationHint]}" Foreground="#73520A" TextWrapping="Wrap" FontSize="11" />
+                    <TextBlock Text="{Binding ConnectionMode, Mode=OneWay}" FontWeight="SemiBold" Foreground="#73520A" />
+                    <TextBlock Text="{Binding ConnectionHint, Mode=OneWay}" Foreground="#73520A" TextWrapping="Wrap" FontSize="11" />
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -93,15 +93,15 @@
                     <Border Style="{StaticResource MipecCard}">
                         <StackPanel>
                             <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecConnection]}" Style="{StaticResource MipecSectionTitle}" />
+                            <CheckBox Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrSimulatorLabel]}" IsChecked="{Binding UseSimulator}" IsEnabled="{Binding CanChangeMode}" Margin="0,10,0,0" FontWeight="SemiBold" />
                             <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrSerialPort]}" Style="{StaticResource MipecMutedText}" Margin="0,10,0,0" />
                             <DockPanel Margin="0,5,0,0">
                                 <Button DockPanel.Dock="Right" Command="{Binding ActionCommand}" CommandParameter="RefreshPorts" Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrRefresh]}" Padding="9,4" Margin="6,0,0,0" />
-                                <ComboBox ItemsSource="{Binding Ports}" SelectedItem="{Binding SelectedPort}" MinWidth="130" />
+                                <ComboBox ItemsSource="{Binding Ports}" SelectedItem="{Binding SelectedPort}" IsEnabled="{Binding CanSelectPort}" MinWidth="130" />
                             </DockPanel>
-                            <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrSimulatorLabel]}" FontWeight="SemiBold" Margin="0,10,0,8" />
-                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrConnect]}" Style="{StaticResource MipecPrimaryButton}" Command="{Binding ActionCommand}" CommandParameter="Connect" Margin="0,0,0,7" />
+                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrConnect]}" Style="{StaticResource MipecPrimaryButton}" Command="{Binding ActionCommand}" CommandParameter="Connect" Margin="0,10,0,7" />
                             <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrDisconnect]}" Command="{Binding ActionCommand}" CommandParameter="Disconnect" />
-                            <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecSimulationHint]}" Style="{StaticResource MipecMutedText}" Margin="0,9,0,0" />
+                            <TextBlock Text="{Binding LiveVectorIndex, Mode=OneWay}" Style="{StaticResource MipecMutedText}" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
 
@@ -146,7 +146,7 @@
                             <Grid Margin="0,13,0,0">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="120" /></Grid.ColumnDefinitions>
                                 <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecStep]}" VerticalAlignment="Center" Foreground="#486764" />
-                                <ComboBox Grid.Column="2" SelectedIndex="{Binding StepIndex}" IsEnabled="{Binding Connected}"><ComboBoxItem Content="0.01 mm" /><ComboBoxItem Content="0.1 mm" /><ComboBoxItem Content="1.0 mm" /><ComboBoxItem Content="10.0 mm" /></ComboBox>
+                                <ComboBox Grid.Column="2" SelectedIndex="{Binding StepIndex}" IsEnabled="{Binding SimulatorConnected}"><ComboBoxItem Content="0.01 mm" /><ComboBoxItem Content="0.1 mm" /><ComboBoxItem Content="1.0 mm" /><ComboBoxItem Content="10.0 mm" /></ComboBox>
                                 <Button Grid.Column="4" Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecRapid]}" Command="{Binding ActionCommand}" CommandParameter="Rapid" />
                             </Grid>
                         </StackPanel>

@@ -10,6 +10,42 @@ namespace GerberPanelizer.Core.Tests;
 public sealed class MipecOfflineTests
 {
     [Fact]
+    public void LiveReaderSendsOnlyStatusRequestsAndRetriesATransition()
+    {
+        var replies = new Queue<byte[]>([Reply(2, 1), Reply(3, 2), Reply(4, 3), Reply(4, 17)]);
+        var status = MipecStatusReader.Read(request =>
+        {
+            Assert.Equal(new byte[] { 0x53, 0x59, 0x4E, 1, 0x28 }, request.ToArray());
+            return replies.Dequeue();
+        });
+        Assert.Empty(replies);
+        Assert.Equal(MipecState.Idle, status.State);
+        Assert.Equal(17u, status.VectorIndex);
+    }
+
+    [Theory]
+    [InlineData(52)]
+    [InlineData(54)]
+    public void LiveReaderRejectsAnInvalidLengthWithoutSendingAgain(int length)
+    {
+        var requests = 0;
+        Assert.Throws<InvalidDataException>(() => MipecStatusReader.Read(_ =>
+        {
+            requests++;
+            return new byte[length];
+        }));
+        Assert.Equal(1, requests);
+    }
+
+    [Fact]
+    public void LiveReaderBoundsRetriesOnUnstableStatus()
+    {
+        var requests = 0;
+        Assert.Throws<InvalidDataException>(() => MipecStatusReader.Read(_ => Reply((byte)(requests++ % 2), 0)));
+        Assert.Equal(6, requests);
+    }
+
+    [Fact]
     public void CodecValidatesCompleteHeaderAndPreservesBodyWithoutInferringSelector()
     {
         byte[] bytes = [0x53, 0x59, 0x4E, 4, 0x32, 0xA7, 0x00, 0xFF];
