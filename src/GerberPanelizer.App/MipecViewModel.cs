@@ -1,0 +1,311 @@
+using System.Globalization;
+using System.IO;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using GerberPanelizer.Core.Formatting;
+using GerberPanelizer.Core.Machines.Mipec;
+using Microsoft.Win32;
+
+namespace GerberPanelizer.App;
+
+public sealed class MipecViewModel : ObservableObject, IDisposable
+{
+    private readonly Window owner;
+    private readonly Func<AppSettings> settings;
+    private readonly DispatcherTimer timer;
+    private readonly MipecSimulator simulator = new();
+    private readonly string libraryPath;
+    private MipecToolLibrary library = new([]);
+    private MipecTool? selectedTool;
+    private string? status;
+    private int selectedSlot;
+    private int stepIndex = 2;
+    private bool machineCoordinates;
+    private bool libraryReadable = true;
+    private static readonly double[] Steps = [0.01, 0.1, 1, 10];
+
+    public MipecViewModel(Window owner, Func<AppSettings> settings, string? libraryPath = null)
+    {
+        this.owner = owner;
+        this.settings = settings;
+        this.libraryPath = libraryPath ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "GerberPanelizer", "mipec-tools.json");
+        timer = new DispatcherTimer(DispatcherPriority.Background, owner.Dispatcher);
+        timer.Tick += (_, _) => Run(MipecAction.Advance);
+        ActionCommand = new(Perform, CanPerform);
+        simulator.Changed += Refresh;
+        LocalizationService.Instance.PropertyChanged += LanguageChanged;
+        try
+        {
+            if (File.Exists(this.libraryPath)) library = MipecToolLibrary.Load(this.libraryPath);
+        }
+        catch (Exception exception) when (IsFileError(exception))
+        {
+            libraryReadable = false;
+            ShowFileError(exception);
+        }
+        simulator.LoadLibrary(library);
+    }
+
+    public RelayCommand ActionCommand { get; }
+    public IReadOnlyList<MipecTool> Tools => library.Tools;
+    public MipecTool? SelectedTool
+    {
+        get => selectedTool;
+        set { if (SetProperty(ref selectedTool, value)) ActionCommand.RaiseCanExecuteChanged(); }
+    }
+
+    public int StepIndex
+    {
+        get => stepIndex;
+        set { if (SetProperty(ref stepIndex, Math.Clamp(value, 0, Steps.Length - 1))) Refresh(); }
+    }
+
+    public int SelectedSlot
+    {
+        get => selectedSlot;
+        set { if (SetProperty(ref selectedSlot, value)) Refresh(); }
+    }
+
+    public IReadOnlyList<int> SlotNumbers { get; } = Enumerable.Range(1, MipecToolLibrary.SlotCount).ToArray();
+    public IReadOnlyList<string> SlotLabels => simulator.Slots.Select(slot =>
+        $"{slot.Position:00}  ·  {(slot.Assignment is { } tool ? $"T{tool.Number} {tool.Name}" : "—")}  ·  {L($"MipecSlot{slot.Occupancy}")}").ToArray();
+    public bool Connected => simulator.Snapshot.Connected;
+    public string ConnectedLabel => Flag(Connected);
+    private MipecSnapshot Snapshot => simulator.Snapshot;
+    public string State => L($"MipecState{Snapshot.State}");
+    public string Cover => Flag(Snapshot.CoverClosed);
+    public string Air => Flag(Snapshot.AirAvailable);
+    public string Referenced => Flag(Snapshot.Referenced);
+    public string Collet => Snapshot.ColletClosed switch { true => L("MipecColletClosed"), false => L("MipecColletOpen"), null => L("MipecUnknown") };
+    public string Spindle => Snapshot.Connected ? Flag(Snapshot.SpindleOn) : L("MipecUnknown");
+    public string Tool => Snapshot.ToolState == MipecSpindleTool.Loaded ? $"T{Snapshot.ToolNumber}" : L($"MipecTool{Snapshot.ToolState}");
+    public string X => Position(Snapshot.Position.X, Snapshot.Origin.X);
+    public string Y => Position(Snapshot.Position.Y, Snapshot.Origin.Y);
+    public string Z => Position(Snapshot.Position.Z, Snapshot.Origin.Z);
+    public string CoordinateMode => L(machineCoordinates ? "MipecMachineCoordinates" : "MipecWorkCoordinates");
+    public int Progress => Snapshot.Total == 0 ? 0 : 100 * Snapshot.Progress / Snapshot.Total;
+    public string ProgressText => $"{Snapshot.Progress} / {Snapshot.Total}";
+    public string Status => L(status ?? simulator.Check(MipecAction.Jog, "X") ?? "MipecSimulationHint");
+    public string CoverFault => FaultLabel("MipecCover", MipecFault.Cover);
+    public string AirFault => FaultLabel("MipecCompressedAir", MipecFault.Air);
+    public string ReferenceFault => FaultLabel("MipecReferenced", MipecFault.Reference);
+    public string EmergencyFault => FaultLabel("MipecStateEmergency", MipecFault.Emergency);
+
+    private string FaultLabel(string key, MipecFault fault) => $"{L(key)} · {(simulator.HasFault(fault) ? L("MipecYes") : L("MipecNo"))}";
+    private static string Flag(bool? value) => L(value switch { true => "MipecYes", false => "MipecNo", null => "MipecUnknown" });
+    private string Position(double coordinate, double origin) => Connected
+        ? (machineCoordinates ? coordinate : coordinate - origin).ToString("F3", CultureInfo.CurrentCulture) : "—";
+
+    private bool CanPerform(object? parameter)
+    {
+        if (parameter is not string key) return false;
+        return key switch
+        {
+            "Connect" => !Connected && libraryReadable,
+            "Disconnect" or "Coordinates" or "Rapid" => Connected,
+            "AddTool" => !Connected && libraryReadable,
+            "EditTool" or "DeleteTool" => !Connected && SelectedTool is not null,
+            "ImportTools" => !Connected,
+            "ExportTools" => libraryReadable,
+            _ when key.StartsWith("Fault ", StringComparison.Ordinal) => Connected,
+            _ => ParseAction(key, out var action, out var axis, out var delta) &&
+                simulator.Check(action, axis, delta, SelectedSlot + 1) is null,
+        };
+    }
+
+    private void Perform(object? parameter)
+    {
+        if (parameter is not string key) return;
+        if (ParseAction(key, out var action, out var axis, out var delta))
+        {
+            Run(action, axis, delta);
+            return;
+        }
+        if (!CanPerform(key)) return;
+        status = null;
+        switch (key)
+        {
+            case "Connect":
+                timer.Interval = TimeSpan.FromMilliseconds(Math.Clamp(settings().MipecSimulationTickMs, 20, 2000));
+                StepIndex = settings().MipecStepIndex;
+                simulator.Connect();
+                break;
+            case "Disconnect": simulator.Disconnect(); break;
+            case "Coordinates": machineCoordinates = !machineCoordinates; break;
+            case "Rapid": StepIndex = Steps.Length - 1; break;
+            case "AddTool": EditTool(null); break;
+            case "EditTool": EditTool(SelectedTool); break;
+            case "DeleteTool":
+                if (SelectedTool is { } tool && Confirm("MipecConfirmDeleteTool")) SaveLibrary(library.Remove(tool.Number));
+                break;
+            case "ImportTools": ImportTools(); break;
+            case "ExportTools": ExportTools(); break;
+            default:
+                if (key.StartsWith("Fault ", StringComparison.Ordinal) && Enum.TryParse<MipecFault>(key[6..], out var fault))
+                    simulator.ToggleFault(fault);
+                break;
+        }
+        Refresh();
+    }
+
+    private bool ParseAction(string key, out MipecAction action, out string? axis, out double delta)
+    {
+        var parts = key.Split(' ');
+        axis = parts.Length > 1 ? parts[1] : null;
+        delta = parts.Length > 2 && parts[2] == "-" ? -Steps[StepIndex] : Steps[StepIndex];
+        return Enum.TryParse(parts[0], out action) && Enum.IsDefined(action);
+    }
+
+    private void Run(MipecAction action, string? axis = null, double delta = 0)
+    {
+        status = simulator.Execute(action, axis, delta, SelectedSlot + 1);
+        Refresh();
+    }
+
+    private void Refresh()
+    {
+        if (Snapshot.State == MipecState.Active) timer.Start();
+        else timer.Stop();
+        OnPropertyChanged(string.Empty);
+        ActionCommand.RaiseCanExecuteChanged();
+    }
+
+    private void LanguageChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args) => Refresh();
+
+    private void EditTool(MipecTool? existing)
+    {
+        var editor = new MipecToolEditor(owner, existing);
+        while (editor.ShowDialog() == true)
+        {
+            try
+            {
+                SaveLibrary(library.SaveTool(existing?.Number, editor.Tool!));
+                return;
+            }
+            catch (InvalidDataException exception)
+            {
+                ShowFileError(exception);
+                var draft = editor.Tool;
+                editor = new MipecToolEditor(owner, draft);
+            }
+        }
+    }
+
+    private bool Confirm(string key) => MessageBox.Show(owner, L(key), L("MipecToolDatabase"),
+        MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
+
+    private void ImportTools()
+    {
+        var dialog = new OpenFileDialog { Filter = $"{L("FilterSettingsJson")}|*.json", Title = L("MipecImportTools") };
+        if (dialog.ShowDialog(owner) != true) return;
+        try
+        {
+            var imported = MipecToolLibrary.Load(dialog.FileName);
+            if ((Tools.Count == 0 && libraryReadable) || Confirm("MipecConfirmImportTools")) SaveLibrary(imported);
+        }
+        catch (Exception exception) when (IsFileError(exception)) { ShowFileError(exception); }
+    }
+
+    private void ExportTools()
+    {
+        var dialog = new SaveFileDialog { Filter = $"{L("FilterSettingsJson")}|*.json", DefaultExt = ".json",
+            FileName = "mipec-tools.json", Title = L("MipecExportTools") };
+        if (dialog.ShowDialog(owner) != true) return;
+        try { library.Save(dialog.FileName); }
+        catch (Exception exception) when (IsFileError(exception)) { ShowFileError(exception); }
+    }
+
+    private void SaveLibrary(MipecToolLibrary value)
+    {
+        try
+        {
+            var number = SelectedTool?.Number;
+            Directory.CreateDirectory(Path.GetDirectoryName(libraryPath)!);
+            value.Save(libraryPath);
+            library = value;
+            libraryReadable = true;
+            simulator.LoadLibrary(value);
+            SelectedTool = number is null ? null : Tools.FirstOrDefault(tool => tool.Number == number);
+        }
+        catch (Exception exception) when (IsFileError(exception)) { ShowFileError(exception); }
+    }
+
+    private void ShowFileError(Exception exception)
+    {
+        AppLog.Warning("MIPEC tool library operation failed.", exception);
+        var key = exception is InvalidDataException && exception.Message.StartsWith("Mipec", StringComparison.Ordinal)
+            ? exception.Message : "MipecLibraryError";
+        status = key;
+        if (owner.IsLoaded) MessageBox.Show(owner, L(key), L("MipecToolDatabase"), MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+
+    private static bool IsFileError(Exception exception) => exception is IOException or UnauthorizedAccessException or JsonException or InvalidDataException;
+    internal static string L(string key) => LocalizationService.Instance[key];
+
+    public void Dispose()
+    {
+        timer.Stop();
+        LocalizationService.Instance.PropertyChanged -= LanguageChanged;
+    }
+}
+
+internal sealed class MipecToolEditor : Window
+{
+    public MipecTool? Tool { get; private set; }
+
+    public MipecToolEditor(Window owner, MipecTool? tool)
+    {
+        Owner = owner;
+        Title = MipecViewModel.L("MipecToolDatabase");
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        Width = 460;
+        SizeToContent = SizeToContent.Height;
+        ResizeMode = ResizeMode.NoResize;
+        var panel = new StackPanel { Margin = new Thickness(18) };
+        Content = panel;
+        var number = Add("MipecToolNumber", tool?.Number);
+        var name = Add("WorkAreaPresetName", tool?.Name);
+        var type = Add("MipecToolType", tool?.Type);
+        var diameter = Add("MipecToolDiameter", tool?.Diameter);
+        var length = Add("MipecToolLength", tool?.Length);
+        var offset = Add("MipecToolOffset", tool?.LengthOffset ?? 0);
+        var note = Add("MipecToolNote", tool?.Note);
+        panel.Children.Add(new TextBlock { Text = MipecViewModel.L("MipecToolSlotLabel"), Margin = new Thickness(0, 7, 0, 2) });
+        var slot = new ComboBox
+        {
+            ItemsSource = new[] { "—" }.Concat(Enumerable.Range(1, MipecToolLibrary.SlotCount).Select(i => i.ToString())),
+            SelectedIndex = tool?.Slot ?? 0,
+        };
+        panel.Children.Add(slot);
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
+        buttons.Children.Add(new Button { Content = MipecViewModel.L("Cancel"), IsCancel = true, Margin = new Thickness(0, 0, 8, 0) });
+        var save = new Button { Content = MipecViewModel.L("Save"), IsDefault = true };
+        save.Click += (_, _) =>
+        {
+            if (!int.TryParse(number.Text, out var id) ||
+                !FlexibleDoubleParser.TryParse(diameter.Text, out var d) ||
+                !FlexibleDoubleParser.TryParse(length.Text, out var len) ||
+                !FlexibleDoubleParser.TryParse(offset.Text, out var correction))
+            {
+                MessageBox.Show(this, MipecViewModel.L("MipecInvalidTool"), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            Tool = new(id, name.Text.Trim(), type.Text.Trim(), d, len, correction, note.Text.Trim(),
+                slot.SelectedIndex > 0 ? slot.SelectedIndex : null);
+            DialogResult = true;
+        };
+        buttons.Children.Add(save);
+        panel.Children.Add(buttons);
+
+        TextBox Add(string key, object? value)
+        {
+            panel.Children.Add(new TextBlock { Text = MipecViewModel.L(key), Margin = new Thickness(0, 7, 0, 2) });
+            var box = new TextBox { Text = Convert.ToString(value, CultureInfo.CurrentCulture) ?? "" };
+            panel.Children.Add(box);
+            return box;
+        }
+    }
+}

@@ -69,7 +69,11 @@ public partial class MainWindow : Window
 
     protected override async void OnClosed(EventArgs e)
     {
-        if (DataContext is MainViewModel viewModel) await viewModel.WegstrMachine.DisposeAsync();
+        if (DataContext is MainViewModel viewModel)
+        {
+            viewModel.MipecMachine.Dispose();
+            await viewModel.WegstrMachine.DisposeAsync();
+        }
         base.OnClosed(e);
     }
 }

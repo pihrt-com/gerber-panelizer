@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using GerberPanelizer.Core.Machines.Mipec;
 using Xunit;
 
 namespace GerberPanelizer.Core.Tests;
@@ -38,6 +39,20 @@ public sealed class LocalizationResourceTests
         {
             var text = string.Join('\n', LoadResources(language).Values);
             foreach (var marker in CzechLeakMarkers) Assert.DoesNotContain(marker, text, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
+    public void MipecSimulatorStatesHaveLabelsInEveryLanguage()
+    {
+        var keys = Enum.GetNames<MipecState>().Select(state => $"MipecState{state}")
+            .Concat(Enum.GetNames<MipecOccupancy>().Select(state => $"MipecSlot{state}"))
+            .Concat(Enum.GetNames<MipecSpindleTool>().Where(state => state != nameof(MipecSpindleTool.Loaded))
+                .Select(state => $"MipecTool{state}"));
+        foreach (var language in Languages)
+        {
+            var resources = LoadResources(language);
+            Assert.All(keys, key => Assert.False(string.IsNullOrWhiteSpace(resources[key])));
         }
     }
 

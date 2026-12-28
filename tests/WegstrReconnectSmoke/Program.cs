@@ -3,12 +3,18 @@ using GerberPanelizer.App;
 using GerberPanelizer.Core.Exporting;
 using GerberPanelizer.Core.Machines.Wegstr;
 using System.Reflection;
+using System.IO;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Threading;
+using GerberPanelizer.Core.Machines.Mipec;
 
 internal static class Program
 {
     [STAThread]
     private static int Main(string[] args)
     {
+        if (args is ["--mipec"]) return MipecSmoke();
         var application = new Application();
         var result = 1;
         application.Startup += async (_, _) =>
@@ -54,6 +60,89 @@ internal static class Program
         };
         application.Run();
         return result;
+    }
+
+    private static int MipecSmoke()
+    {
+        // Provide the shared style keys without starting the main window or loading user settings.
+        var application = new Application();
+        application.Resources[typeof(Button)] = new Style(typeof(Button));
+        application.Resources["PrimaryButton"] = new Style(typeof(Button));
+        application.Resources["BorderBrush"] = Brushes.Transparent;
+        application.Resources["MutedTextBrush"] = Brushes.Gray;
+        var path = Path.Combine(Path.GetTempPath(), $"mipec-smoke-{Guid.NewGuid():N}.json");
+        try
+        {
+            new MipecToolLibrary([new MipecTool(1, "Smoke drill", "Drill", 0.8, 30, 0, "", 1)]).Save(path);
+            var configuration = new AppSettings();
+            using var vm = new MipecViewModel(new Window(), () => configuration, path);
+            var view = new MipecMachineView { DataContext = vm };
+            foreach (var language in new[] { "cs", "en", "de", "fr" })
+            {
+                LocalizationService.Instance.SetLanguage(language);
+                Render();
+                var connect = ButtonFor("Connect");
+                if (!Equals(connect.Content, LocalizationService.Instance["WegstrConnect"]))
+                    throw new Exception($"Incorrect shared connect label in {language}");
+            }
+
+            if (ButtonFor("Jog X +").IsEnabled) throw new Exception("Jog enabled while disconnected");
+            Execute("Connect");
+            if (ButtonFor("Jog X +").IsEnabled) throw new Exception("Jog enabled before referencing");
+            Execute("Reference");
+            Execute("Jog X +");
+            if (vm.X != 1d.ToString("F3")) throw new Exception("Simulated jog did not update the coordinate");
+            Execute("Take");
+            Execute("Prepare");
+            Execute("Start");
+            Execute("Pause");
+            Execute("Fault Cover");
+            if (ButtonFor("Start").IsEnabled || ButtonFor("Jog X +").IsEnabled)
+                throw new Exception("Cover fault failed to block movement");
+            Execute("Disconnect");
+
+            var settings = new SettingsWindow(configuration);
+            var tabs = LogicalChildren(settings).OfType<TabItem>().ToArray();
+            if (tabs.Length != 3 || !Equals(tabs[1].Header, LocalizationService.Instance["WegstrMachine"]) ||
+                !Equals(tabs[2].Header, LocalizationService.Instance["MipecDirectTab"]))
+                throw new Exception("MIPEC settings tab is missing after Wegstr");
+            Console.WriteLine("MIPEC WPF bindings, four languages, simulator controls and settings passed.");
+            return 0;
+
+            void Render()
+            {
+                view.Measure(new Size(1360, 710));
+                view.Arrange(new Rect(0, 0, 1360, 710));
+                view.Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
+            }
+
+            Button ButtonFor(string parameter) => LogicalChildren(view).OfType<Button>()
+                .Single(button => Equals(button.CommandParameter, parameter));
+
+            void Execute(string parameter)
+            {
+                var button = ButtonFor(parameter);
+                if (!button.IsEnabled || button.Command is null || !button.Command.CanExecute(parameter))
+                    throw new Exception($"MIPEC control unavailable: {parameter}");
+                button.Command.Execute(parameter);
+                Render();
+            }
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception);
+            return 1;
+        }
+        finally { File.Delete(path); }
+    }
+
+    private static IEnumerable<DependencyObject> LogicalChildren(DependencyObject parent)
+    {
+        foreach (var child in LogicalTreeHelper.GetChildren(parent).OfType<DependencyObject>())
+        {
+            yield return child;
+            foreach (var descendant in LogicalChildren(child)) yield return descendant;
+        }
     }
 
     private static async Task HardwareCheck(string port)

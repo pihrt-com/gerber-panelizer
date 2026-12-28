@@ -47,7 +47,7 @@ public sealed class UiAuthoringTests
     }
 
     [Fact]
-    public void MipecInterfaceIsCompleteButCannotSendMachineActions()
+    public void MipecInterfaceUsesOnlySimulatorActionsAndSharedWegstrLabels()
     {
         var root = FindRepositoryRoot();
         var mainWindow = XDocument.Load(Path.Combine(root, "src", "GerberPanelizer.App", "MainWindow.xaml"));
@@ -55,11 +55,13 @@ public sealed class UiAuthoringTests
         var buttons = mipecView.Descendants().Where(element => element.Name.LocalName == "Button").ToList();
 
         Assert.Contains(mainWindow.Descendants(), element => element.Name.LocalName == "MipecMachineView");
-        Assert.True(buttons.Count >= 35);
-        Assert.All(buttons, button => Assert.Equal("False", button.Attribute("IsEnabled")?.Value));
-        Assert.DoesNotContain(buttons, button => button.Attribute("Command") is not null);
-        Assert.Equal(12, buttons.Count(button => button.Attribute("Style")?.Value == "{StaticResource MipecToolSlot}"));
-        Assert.Contains(mipecView.Descendants(), element => element.Attribute("Text")?.Value == "{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecDevelopmentMode]}");
+        Assert.True(buttons.Count >= 30);
+        Assert.All(buttons, button => Assert.Equal("{Binding ActionCommand}", button.Attribute("Command")?.Value));
+        foreach (var key in new[] { "WegstrConnect", "WegstrDisconnect", "WegstrGoToZero", "WegstrStartContinue", "WegstrPause", "WegstrStop" })
+            Assert.Contains(buttons, button => button.Attribute("Content")?.Value.EndsWith($"Path=[{key}]}}", StringComparison.Ordinal) == true);
+        var source = File.ReadAllText(Path.Combine(root, "src", "GerberPanelizer.App", "MipecViewModel.cs"));
+        Assert.Contains("MipecSimulator", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("SerialPort", source, StringComparison.Ordinal);
     }
 
     private static string FindRepositoryRoot()

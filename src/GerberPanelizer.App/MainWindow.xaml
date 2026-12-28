@@ -327,7 +327,7 @@
             <local:WegstrMachineView DataContext="{Binding WegstrMachine}" />
           </TabItem>
           <TabItem Header="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecDirectTab]}">
-            <local:MipecMachineView />
+            <local:MipecMachineView DataContext="{Binding MipecMachine}" />
           </TabItem>
         </TabControl>
 

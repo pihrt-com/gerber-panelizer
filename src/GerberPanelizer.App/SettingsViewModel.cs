@@ -76,6 +76,8 @@ public sealed class SettingsViewModel : ObservableObject
         wegstrAutoLevelRasterMm = settings.WegstrAutoLevelRasterMm;
         wegstrAutoLevelSafeZMm = settings.WegstrAutoLevelSafeZMm;
         wegstrAutoLevelZBacklashSteps = settings.WegstrAutoLevelZBacklashSteps;
+        MipecSimulationTickMs = settings.MipecSimulationTickMs;
+        MipecStepIndex = settings.MipecStepIndex;
         wegstrIncludeDrilling = settings.WegstrIncludeDrilling;
         wegstrIncludeOutline = settings.WegstrIncludeOutline;
         wegstrIncludeOutlineInCopper = settings.WegstrIncludeOutlineInCopper;
@@ -118,6 +120,11 @@ public sealed class SettingsViewModel : ObservableObject
     public ObservableCollection<WorkAreaPresetSettingViewModel> WorkAreaPresets { get; }
     public WorkAreaPresetSettingViewModel? SelectedWorkAreaPreset { get => selectedWorkAreaPreset; set => SetProperty(ref selectedWorkAreaPreset, value); }
     public ObservableCollection<LayerColorSettingViewModel> LayerColors { get; }
+    private int mipecSimulationTickMs = 100;
+    private int mipecStepIndex = 2;
+    public int MipecSimulationTickMs { get => mipecSimulationTickMs; set => SetProperty(ref mipecSimulationTickMs, Math.Clamp(value, 20, 2000)); }
+    public int MipecStepIndex { get => mipecStepIndex; set => SetProperty(ref mipecStepIndex, Math.Clamp(value, 0, 3)); }
+
     public RelayCommand SaveCommand { get; }
     public RelayCommand PickColorCommand { get; }
     public RelayCommand AddWorkAreaPresetCommand { get; }
@@ -165,6 +172,8 @@ public sealed class SettingsViewModel : ObservableObject
     private AppSettings ToSettings() => new()
     {
         Language = Language,
+        MipecSimulationTickMs = MipecSimulationTickMs,
+        MipecStepIndex = MipecStepIndex,
         WorkAreaPresets = WorkAreaPresets.Select(preset => preset.ToSettings()).ToList(),
         ActiveWorkAreaPresetName = SelectedWorkAreaPreset?.Name,
         BoardSpacingMm = BoardSpacingMm,
@@ -252,6 +261,8 @@ public sealed class SettingsViewModel : ObservableObject
             if (imported is null) throw new JsonException();
             AppSettingsService.NormalizeWorkAreaPresets(imported);
             Language = imported.Language;
+            MipecSimulationTickMs = imported.MipecSimulationTickMs;
+            MipecStepIndex = imported.MipecStepIndex;
             LoadWorkAreaPresets(imported);
             BoardSpacingMm = imported.BoardSpacingMm;
             SafetyMarginMm = imported.SafetyMarginMm;

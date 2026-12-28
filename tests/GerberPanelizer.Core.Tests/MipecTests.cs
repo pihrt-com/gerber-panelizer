@@ -1,0 +1,168 @@
+using GerberPanelizer.Core.Machines.Mipec;
+using Xunit;
+
+namespace GerberPanelizer.Core.Tests;
+
+public sealed class MipecTests
+{
+    private static MipecTool Tool(int number, int? slot) => new(number, $"Tool {number}", "Drill", 0.8, 30, -0.1, "Note", slot);
+
+    [Fact]
+    public void LibraryRoundTripsAndRejectsDuplicateAndInvalidEntries()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"mipec-{Guid.NewGuid():N}.json");
+        try
+        {
+            var library = new MipecToolLibrary([Tool(1, 1), Tool(2, 12)]);
+            library.Save(path);
+            Assert.Equal(library.Tools.ToArray(), MipecToolLibrary.Load(path).Tools.ToArray());
+            Assert.Throws<InvalidDataException>(() => library.SaveTool(null, Tool(1, null)));
+            Assert.Throws<InvalidDataException>(() => library.SaveTool(null, Tool(3, 12)));
+            Assert.Throws<InvalidDataException>(() => library.SaveTool(null, Tool(3, 13)));
+            Assert.Throws<InvalidDataException>(() => library.SaveTool(null, Tool(3, 4) with { Diameter = double.NaN }));
+            Assert.Equal(2, library.Tools.Count);
+            var modified = library.SaveTool(1, Tool(7, 3)).Remove(2);
+            modified.Save(path);
+            Assert.Equal(Tool(7, 3), Assert.Single(MipecToolLibrary.Load(path).Tools));
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void MagazineTracksOnePhysicalLocationForEachSimulatedTool()
+    {
+        var simulator = new MipecSimulator();
+        simulator.LoadLibrary(new MipecToolLibrary([Tool(1, 1), Tool(2, 12)]));
+        Assert.Equal(12, simulator.Slots.Count);
+        Assert.All(simulator.Slots, slot => Assert.Equal(MipecOccupancy.Unknown, slot.Occupancy));
+        simulator.Connect();
+        Assert.Null(simulator.Execute(MipecAction.Reference));
+        Assert.Equal("MipecBlockedTool", simulator.Execute(MipecAction.Take, slot: 2));
+        Assert.Null(simulator.Execute(MipecAction.Take, slot: 1));
+        Assert.Equal(MipecOccupancy.Empty, simulator.Slots[0].Occupancy);
+        Assert.Equal(1, simulator.Snapshot.ToolNumber);
+        Assert.Equal("MipecBlockedTool", simulator.Execute(MipecAction.Take, slot: 12));
+        Assert.Null(simulator.Execute(MipecAction.Change, slot: 12));
+        Assert.Equal(MipecOccupancy.Occupied, simulator.Slots[0].Occupancy);
+        Assert.Equal(MipecOccupancy.Empty, simulator.Slots[11].Occupancy);
+        Assert.Null(simulator.Execute(MipecAction.Return));
+        Assert.Equal(MipecSpindleTool.Empty, simulator.Snapshot.ToolState);
+        Assert.Equal(MipecOccupancy.Occupied, simulator.Slots[11].Occupancy);
+        Assert.Null(simulator.Execute(MipecAction.Take, slot: 12));
+        Assert.Null(simulator.Execute(MipecAction.Open));
+        Assert.Null(simulator.Execute(MipecAction.Release));
+        Assert.Equal(MipecOccupancy.Empty, simulator.Slots[11].Occupancy);
+        Assert.Equal("MipecBlockedTool", simulator.Execute(MipecAction.Take, slot: 12));
+    }
+
+    [Fact]
+    public void JogChecksMachineCoordinatesAndZeroChangesOnlyWorkOrigin()
+    {
+        var simulator = new MipecSimulator();
+        Assert.Equal("MipecBlockedConnection", simulator.Execute(MipecAction.Jog, "X", 1));
+        var observed = new List<MipecState>();
+        simulator.Changed += () => observed.Add(simulator.Snapshot.State);
+        simulator.Connect();
+        Assert.Null(simulator.Execute(MipecAction.Reference, "Z"));
+        Assert.Equal(MipecState.NotReferenced, simulator.Snapshot.State);
+        Assert.NotNull(simulator.Execute(MipecAction.Jog, "X", 1));
+        Assert.Null(simulator.Execute(MipecAction.Reference));
+        Assert.Contains(MipecState.Initializing, observed);
+        Assert.Contains(MipecState.Referencing, observed);
+        Assert.Null(simulator.Execute(MipecAction.Jog, "X", MipecSimulator.Travel));
+        Assert.Null(simulator.Execute(MipecAction.Zero, "X"));
+        Assert.Equal(MipecSimulator.Travel, simulator.Snapshot.Position.X);
+        Assert.Equal("MipecBlockedRange", simulator.Execute(MipecAction.Jog, "X", 1));
+        Assert.Equal("MipecBlockedRange", simulator.Execute(MipecAction.Jog, "X", double.NaN));
+        Assert.Null(simulator.Execute(MipecAction.Jog, "X", -1));
+        Assert.Null(simulator.Execute(MipecAction.GoToZero));
+        Assert.Equal(MipecSimulator.Travel, simulator.Snapshot.Position.X);
+    }
+
+    [Fact]
+    public void PauseRequiresExplicitResumeAndStopDiscardsTheJob()
+    {
+        var simulator = ReadyWithJob();
+        var observed = new List<MipecState>();
+        simulator.Changed += () => observed.Add(simulator.Snapshot.State);
+        Assert.NotNull(simulator.Execute(MipecAction.Advance));
+        Assert.NotNull(simulator.Execute(MipecAction.Pause));
+        Assert.Null(simulator.Execute(MipecAction.Start));
+        Assert.Null(simulator.Execute(MipecAction.Advance));
+        Assert.NotNull(simulator.Execute(MipecAction.Jog, "X", 1));
+        Assert.Null(simulator.Execute(MipecAction.Pause));
+        Assert.NotNull(simulator.Execute(MipecAction.Advance));
+        Assert.Equal(1, simulator.Snapshot.Progress);
+        Assert.Null(simulator.Execute(MipecAction.Start));
+        Assert.Null(simulator.Execute(MipecAction.Stop));
+        Assert.Contains(MipecState.Braking, observed);
+        Assert.Equal(0, simulator.Snapshot.Total);
+        Assert.False(simulator.Snapshot.SpindleOn);
+        Assert.NotNull(simulator.Execute(MipecAction.Start));
+    }
+
+    [Theory]
+    [InlineData(MipecFault.Cover, MipecState.Waiting)]
+    [InlineData(MipecFault.Air, MipecState.NoAir)]
+    [InlineData(MipecFault.Reference, MipecState.Waiting)]
+    [InlineData(MipecFault.Emergency, MipecState.Emergency)]
+    public void FaultStopsSimulationAndNeverResumesAutomatically(MipecFault fault, MipecState expected)
+    {
+        var simulator = ReadyWithJob();
+        Assert.Null(simulator.Execute(MipecAction.Start));
+        simulator.ToggleFault(fault);
+        Assert.Equal(expected, simulator.Snapshot.State);
+        Assert.False(simulator.Snapshot.SpindleOn);
+        Assert.NotNull(simulator.Execute(MipecAction.Jog, "X", 1));
+        Assert.NotNull(simulator.Execute(MipecAction.Advance));
+        Assert.NotNull(simulator.Execute(MipecAction.Recover));
+        simulator.ToggleFault(fault);
+        Assert.Equal(MipecState.Waiting, simulator.Snapshot.State);
+        Assert.NotNull(simulator.Execute(MipecAction.Start));
+        Assert.Null(simulator.Execute(MipecAction.Recover));
+        Assert.Equal(0, simulator.Snapshot.Total);
+        Assert.NotEqual(MipecState.Active, simulator.Snapshot.State);
+    }
+
+    [Theory]
+    [InlineData(MipecState.Initializing)]
+    [InlineData(MipecState.Emergency)]
+    [InlineData(MipecState.NotReferenced)]
+    [InlineData(MipecState.Referencing)]
+    [InlineData(MipecState.Active)]
+    [InlineData(MipecState.Braking)]
+    [InlineData(MipecState.Pause)]
+    [InlineData(MipecState.Waiting)]
+    [InlineData(MipecState.NoAir)]
+    [InlineData(MipecState.Unknown)]
+    public void OnlyIdleAllowsNewManualMotion(MipecState state)
+    {
+        var snapshot = ReadyWithJob().Snapshot with { State = state };
+        Assert.NotNull(MipecSafetyInterlocks.BlockReason(snapshot, MipecAction.Jog, true, true, true));
+    }
+
+    [Fact]
+    public void UnknownInterlocksFailClosedEvenWhenTheControllerReportsIdle()
+    {
+        var state = ReadyWithJob().Snapshot;
+        Assert.Null(MipecSafetyInterlocks.BlockReason(state, MipecAction.Jog, true, true, true));
+        Assert.NotNull(MipecSafetyInterlocks.BlockReason(state with { CoverClosed = null }, MipecAction.Jog, true, true, true));
+        Assert.NotNull(MipecSafetyInterlocks.BlockReason(state with { AirAvailable = null }, MipecAction.Reference, true, true, true));
+        Assert.NotNull(MipecSafetyInterlocks.BlockReason(state with { ColletClosed = null }, MipecAction.Jog, true, true, true));
+        Assert.NotNull(MipecSafetyInterlocks.BlockReason(state with { Referenced = null }, MipecAction.Jog, true, true, true));
+        Assert.NotNull(MipecSafetyInterlocks.BlockReason(state, MipecAction.Jog, false, true, true));
+        Assert.NotNull(MipecSafetyInterlocks.BlockReason(state, MipecAction.Jog, true, false, true));
+        Assert.NotNull(MipecSafetyInterlocks.BlockReason(state, MipecAction.Jog, true, true, false));
+    }
+
+    private static MipecSimulator ReadyWithJob()
+    {
+        var simulator = new MipecSimulator();
+        simulator.LoadLibrary(new MipecToolLibrary([Tool(1, 1)]));
+        simulator.Connect();
+        Assert.Null(simulator.Execute(MipecAction.Reference));
+        Assert.Null(simulator.Execute(MipecAction.Take, slot: 1));
+        Assert.Null(simulator.Execute(MipecAction.Prepare));
+        return simulator;
+    }
+}

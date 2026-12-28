@@ -79,6 +79,7 @@ public sealed class MainViewModel : ObservableObject
         OpenSettingsCommand = new(_ => OpenSettings(), _ => CanModifyPanel);
         CheckForUpdatesCommand = new(_ => CheckForUpdates(showCurrentResult: true), _ => !IsCheckingForUpdates);
         WegstrMachine = new WegstrMachineViewModel(owner, PrepareWegstrPrograms, () => new WegstrDirectSettings(settings.WegstrCalibrationX, settings.WegstrCalibrationY, settings.WegstrCalibrationZ, settings.WegstrSpeedPercent, settings.WegstrSafeZMm, settings.WegstrAutoLevelRasterMm, settings.WegstrAutoLevelSafeZMm, settings.WegstrAutoLevelZBacklashSteps), () => settings.WegstrSafetyNoticeAcknowledged, AcknowledgeWegstrSafetyNotice);
+        MipecMachine = new MipecViewModel(owner, () => settings);
         WegstrMachine.PropertyChanged += OnWegstrMachinePropertyChanged;
         owner.Loaded += OnOwnerLoaded;
         AddStatus(StatusSeverity.Information, statusText, [L("DiagnosticsLogPath", AppLog.LogFilePath)]);
@@ -116,6 +117,7 @@ public sealed class MainViewModel : ObservableObject
     public RelayCommand OpenSettingsCommand { get; }
     public RelayCommand CheckForUpdatesCommand { get; }
     public WegstrMachineViewModel WegstrMachine { get; }
+    public MipecViewModel MipecMachine { get; }
     public string VersionCaption => $"v{BuildStamp.Version}";
     public string BuildCaption => $"{BuildStamp.DateUtc} · {BuildStamp.Revision}";
     public string WorkAreaCaption => $"{settings.WorkAreaWidthMm:0.##} × {settings.WorkAreaHeightMm:0.##} mm";

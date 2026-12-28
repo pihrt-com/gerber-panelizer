@@ -59,6 +59,8 @@ V Nastavení lze zvolit jazyk, pojmenované předvolby pracovních ploch pro ví
 
 ## Dokumentace
 
+Karta **Přímé řízení MIPEC** obsahuje offline simulátor. Před připojením simulátoru nastavte nástroje a pozice zásobníku. Poté referujte osy, převezměte simulovaný nástroj a připravte ukázkovou úlohu. Databáze se ukládá pro každého uživatele Windows a lze ji importovat nebo exportovat jako JSON. Karta MIPEC v Nastavení určuje interval simulace a výchozí krok posuvu. Rozměry, souřadnice, průběh a poruchy simulátoru jsou nezávislé na skutečném stroji.
+
 - [Uživatelská příručka](docs/cs/PRIRUCKA_UZIVATELE.md)
 - [G-code pro Wegstr: příkazy, příklady a omezení](docs/cs/WEGSTR_GCODE.md)
 - [Přímé řízení Wegstr, ověřený protokol a bezpečnostní kontrola](docs/cs/WEGSTR_DIRECT_CONTROL.md)

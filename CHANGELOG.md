@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Add the localized **Direct MIPEC control** tab with the complete visual layout for connection, machine state, manual XYZ control, referencing, spindle, collet, safety interlocks, job control, twelve tool-magazine positions, and the tool database; every MIPEC action remains explicitly disabled and command-free until the protocol is verified.
+- Enable offline MIPEC simulation with a persistent JSON tool library, twelve magazine positions, simulated XYZ and job controls, fault injection, and interlock checks. Add the MIPEC settings tab after Wegstr and share existing translations for common actions.
+- Add the localized **Direct MIPEC control** tab with machine state, manual XYZ control, referencing, spindle, collet, interlocks, job controls, and the tool library. The MIPEC connection works with the offline simulator.
 
 ## 0.3.11 - 2026-12-20
 

@@ -77,10 +77,9 @@
 
         <Border Grid.Row="0" Background="#FFF8E7" BorderBrush="#E8C66B" BorderThickness="1" CornerRadius="8" Padding="13,10">
             <DockPanel>
-                <Border DockPanel.Dock="Left" Background="#8A5A00" CornerRadius="10" Padding="9,3" Margin="0,0,10,0"><TextBlock Text="DEV" Foreground="White" FontWeight="Bold" /></Border>
                 <StackPanel>
-                    <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecDevelopmentMode]}" FontWeight="SemiBold" Foreground="#73520A" />
-                    <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecDevelopmentModeHint]}" Foreground="#73520A" TextWrapping="Wrap" FontSize="11" />
+                    <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrSimulatorLabel]}" FontWeight="SemiBold" Foreground="#73520A" />
+                    <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecSimulationHint]}" Foreground="#73520A" TextWrapping="Wrap" FontSize="11" />
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -94,15 +93,10 @@
                     <Border Style="{StaticResource MipecCard}">
                         <StackPanel>
                             <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecConnection]}" Style="{StaticResource MipecSectionTitle}" />
-                            <CheckBox Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecSimulator]}" IsChecked="True" IsEnabled="False" Margin="0,14,0,10" FontWeight="SemiBold" />
-                            <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecSerialPort]}" Foreground="#486764" />
-                            <DockPanel Margin="0,5,0,10">
-                                <Button DockPanel.Dock="Right" Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecRefresh]}" IsEnabled="False" Margin="6,0,0,0" Padding="9,4" />
-                                <ComboBox IsEnabled="False" SelectedIndex="0"><ComboBoxItem Content="—" /></ComboBox>
-                            </DockPanel>
-                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecConnect]}" Style="{StaticResource MipecPrimaryButton}" IsEnabled="False" Margin="0,0,0,7" />
-                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecDisconnect]}" IsEnabled="False" />
-                            <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecSerialDisabledHint]}" Style="{StaticResource MipecMutedText}" Margin="0,9,0,0" />
+                            <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrSimulatorLabel]}" FontWeight="SemiBold" Margin="0,10,0,8" />
+                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrConnect]}" Style="{StaticResource MipecPrimaryButton}" Command="{Binding ActionCommand}" CommandParameter="Connect" Margin="0,0,0,7" />
+                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrDisconnect]}" Command="{Binding ActionCommand}" CommandParameter="Disconnect" />
+                            <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecSimulationHint]}" Style="{StaticResource MipecMutedText}" Margin="0,9,0,0" />
                         </StackPanel>
                     </Border>
 
@@ -112,14 +106,14 @@
                             <Grid Margin="0,13,0,0">
                                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition /></Grid.ColumnDefinitions>
                                 <Grid.RowDefinitions><RowDefinition Height="28" /><RowDefinition Height="28" /><RowDefinition Height="28" /><RowDefinition Height="28" /><RowDefinition Height="28" /><RowDefinition Height="28" /></Grid.RowDefinitions>
-                                <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecCommunication]}" /><TextBlock Grid.Column="1" Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecUnknown]}" Style="{StaticResource MipecStatusValue}" Foreground="#8A5A00" />
-                                <TextBlock Grid.Row="1" Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecController]}" /><TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecUnknown]}" Style="{StaticResource MipecStatusValue}" />
-                                <TextBlock Grid.Row="2" Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecReferenced]}" /><TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecUnknown]}" Style="{StaticResource MipecStatusValue}" />
-                                <TextBlock Grid.Row="3" Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecCover]}" /><TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecUnknown]}" Style="{StaticResource MipecStatusValue}" />
-                                <TextBlock Grid.Row="4" Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecCompressedAir]}" /><TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecUnknown]}" Style="{StaticResource MipecStatusValue}" />
-                                <TextBlock Grid.Row="5" Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecCurrentTool]}" /><TextBlock Grid.Row="5" Grid.Column="1" Text="—" Style="{StaticResource MipecStatusValue}" />
+                                <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecCommunication]}" /><TextBlock Grid.Column="1" Text="{Binding ConnectedLabel, Mode=OneWay}" Style="{StaticResource MipecStatusValue}" Foreground="#8A5A00" />
+                                <TextBlock Grid.Row="1" Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecController]}" /><TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding State, Mode=OneWay}" Style="{StaticResource MipecStatusValue}" />
+                                <TextBlock Grid.Row="2" Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecReferenced]}" /><TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Referenced, Mode=OneWay}" Style="{StaticResource MipecStatusValue}" />
+                                <TextBlock Grid.Row="3" Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecCover]}" /><TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding Cover, Mode=OneWay}" Style="{StaticResource MipecStatusValue}" />
+                                <TextBlock Grid.Row="4" Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecCompressedAir]}" /><TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding Air, Mode=OneWay}" Style="{StaticResource MipecStatusValue}" />
+                                <TextBlock Grid.Row="5" Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecCurrentTool]}" /><TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding Tool, Mode=OneWay}" Style="{StaticResource MipecStatusValue}" />
                             </Grid>
-                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecReferenceAll]}" IsEnabled="False" Margin="0,10,0,0" />
+                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecReferenceAll]}" Command="{Binding ActionCommand}" CommandParameter="Reference" Margin="0,10,0,0" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -127,28 +121,28 @@
                 <StackPanel Grid.Row="0" Grid.Column="2">
                     <Border Style="{StaticResource MipecCard}">
                         <StackPanel>
-                            <DockPanel><TextBlock DockPanel.Dock="Left" Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecManualControl]}" Style="{StaticResource MipecSectionTitle}" /><TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecControlsLocked]}" HorizontalAlignment="Right" Foreground="#8A5A00" FontWeight="SemiBold" /></DockPanel>
+                            <DockPanel><TextBlock DockPanel.Dock="Left" Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrManualControl]}" Style="{StaticResource MipecSectionTitle}" /><TextBlock Text="{Binding CoordinateMode, Mode=OneWay}" HorizontalAlignment="Right" Foreground="#8A5A00" FontWeight="SemiBold" /></DockPanel>
                             <Grid Margin="0,13,0,12">
                                 <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="10" /><ColumnDefinition /><ColumnDefinition Width="10" /><ColumnDefinition /></Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="0"><TextBlock Text="X (mm)" Foreground="#486764" /><DockPanel Margin="0,4,0,0"><Button DockPanel.Dock="Right" Content="0" Width="32" IsEnabled="False" Margin="5,0,0,0" /><TextBox Text="0.000" IsReadOnly="True" /></DockPanel></StackPanel>
-                                <StackPanel Grid.Column="2"><TextBlock Text="Y (mm)" Foreground="#486764" /><DockPanel Margin="0,4,0,0"><Button DockPanel.Dock="Right" Content="0" Width="32" IsEnabled="False" Margin="5,0,0,0" /><TextBox Text="0.000" IsReadOnly="True" /></DockPanel></StackPanel>
-                                <StackPanel Grid.Column="4"><TextBlock Text="Z (mm)" Foreground="#486764" /><DockPanel Margin="0,4,0,0"><Button DockPanel.Dock="Right" Content="0" Width="32" IsEnabled="False" Margin="5,0,0,0" /><TextBox Text="0.000" IsReadOnly="True" /></DockPanel></StackPanel>
+                                <StackPanel Grid.Column="0"><TextBlock Text="X (mm)" Foreground="#486764" /><DockPanel Margin="0,4,0,0"><Button DockPanel.Dock="Right" Content="0" Width="32" Padding="0" Command="{Binding ActionCommand}" CommandParameter="Zero X" Margin="5,0,0,0" /><TextBox Text="{Binding X, Mode=OneWay}" IsReadOnly="True" /></DockPanel></StackPanel>
+                                <StackPanel Grid.Column="2"><TextBlock Text="Y (mm)" Foreground="#486764" /><DockPanel Margin="0,4,0,0"><Button DockPanel.Dock="Right" Content="0" Width="32" Padding="0" Command="{Binding ActionCommand}" CommandParameter="Zero Y" Margin="5,0,0,0" /><TextBox Text="{Binding Y, Mode=OneWay}" IsReadOnly="True" /></DockPanel></StackPanel>
+                                <StackPanel Grid.Column="4"><TextBlock Text="Z (mm)" Foreground="#486764" /><DockPanel Margin="0,4,0,0"><Button DockPanel.Dock="Right" Content="0" Width="32" Padding="0" Command="{Binding ActionCommand}" CommandParameter="Zero Z" Margin="5,0,0,0" /><TextBox Text="{Binding Z, Mode=OneWay}" IsReadOnly="True" /></DockPanel></StackPanel>
                             </Grid>
                             <Grid>
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="170" /><ColumnDefinition Width="18" /><ColumnDefinition Width="90" /><ColumnDefinition Width="18" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                 <Grid Grid.Column="0">
                                     <Grid.RowDefinitions><RowDefinition Height="42" /><RowDefinition Height="42" /><RowDefinition Height="42" /></Grid.RowDefinitions>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="54" /><ColumnDefinition Width="54" /><ColumnDefinition Width="54" /></Grid.ColumnDefinitions>
-                                    <Button Grid.Row="0" Grid.Column="1" Content="Y+" IsEnabled="False" /><Button Grid.Row="1" Grid.Column="0" Content="X−" IsEnabled="False" /><Button Grid.Row="1" Grid.Column="2" Content="X+" IsEnabled="False" /><Button Grid.Row="2" Grid.Column="1" Content="Y−" IsEnabled="False" />
+                                    <Button Grid.Row="0" Grid.Column="1" Content="Y+" Command="{Binding ActionCommand}" CommandParameter="Jog Y +" /><Button Grid.Row="1" Grid.Column="0" Content="X−" Command="{Binding ActionCommand}" CommandParameter="Jog X -" /><Button Grid.Row="1" Grid.Column="2" Content="X+" Command="{Binding ActionCommand}" CommandParameter="Jog X +" /><Button Grid.Row="2" Grid.Column="1" Content="Y−" Command="{Binding ActionCommand}" CommandParameter="Jog Y -" />
                                 </Grid>
-                                <StackPanel Grid.Column="2"><Button Content="Z+" Height="58" IsEnabled="False" /><Button Content="Z−" Height="58" IsEnabled="False" Margin="0,8,0,0" /></StackPanel>
-                                <StackPanel Grid.Column="4"><Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecGoToZero]}" IsEnabled="False" Margin="0,0,0,7" /><Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecReferenceAxis]}" IsEnabled="False" Margin="0,0,0,7" /><Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecMachineCoordinates]}" IsEnabled="False" /></StackPanel>
+                                <StackPanel Grid.Column="2"><Button Content="Z+" Height="58" Command="{Binding ActionCommand}" CommandParameter="Jog Z +" /><Button Content="Z−" Height="58" Command="{Binding ActionCommand}" CommandParameter="Jog Z -" Margin="0,8,0,0" /></StackPanel>
+                                <StackPanel Grid.Column="4"><Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrGoToZero]}" Command="{Binding ActionCommand}" CommandParameter="GoToZero" Margin="0,0,0,7" /><Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecReferenceZ]}" Command="{Binding ActionCommand}" CommandParameter="Reference Z" Margin="0,0,0,7" /><Button Content="{Binding CoordinateMode}" Command="{Binding ActionCommand}" CommandParameter="Coordinates" /></StackPanel>
                             </Grid>
                             <Grid Margin="0,13,0,0">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="10" /><ColumnDefinition Width="*" /><ColumnDefinition Width="10" /><ColumnDefinition Width="120" /></Grid.ColumnDefinitions>
                                 <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecStep]}" VerticalAlignment="Center" Foreground="#486764" />
-                                <ComboBox Grid.Column="2" SelectedIndex="2" IsEnabled="False"><ComboBoxItem Content="0.01 mm" /><ComboBoxItem Content="0.1 mm" /><ComboBoxItem Content="1.0 mm" /><ComboBoxItem Content="10.0 mm" /></ComboBox>
-                                <Button Grid.Column="4" Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecRapid]}" IsEnabled="False" />
+                                <ComboBox Grid.Column="2" SelectedIndex="{Binding StepIndex}" IsEnabled="{Binding Connected}"><ComboBoxItem Content="0.01 mm" /><ComboBoxItem Content="0.1 mm" /><ComboBoxItem Content="1.0 mm" /><ComboBoxItem Content="10.0 mm" /></ComboBox>
+                                <Button Grid.Column="4" Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecRapid]}" Command="{Binding ActionCommand}" CommandParameter="Rapid" />
                             </Grid>
                         </StackPanel>
                     </Border>
@@ -158,17 +152,16 @@
                         <Border Grid.Column="0" Style="{StaticResource MipecCard}">
                             <StackPanel>
                                 <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecSpindle]}" Style="{StaticResource MipecSectionTitle}" />
-                                <DockPanel Margin="0,12,0,8"><TextBlock DockPanel.Dock="Left" Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecSpindleSpeed]}" VerticalAlignment="Center" /><TextBox Text="0" Width="90" IsReadOnly="True" HorizontalContentAlignment="Right" /></DockPanel>
-                                <Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="8" /><ColumnDefinition /></Grid.ColumnDefinitions><Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecSpindleOn]}" Style="{StaticResource MipecPrimaryButton}" IsEnabled="False" /><Button Grid.Column="2" Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecSpindleOff]}" IsEnabled="False" /></Grid>
-                                <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecWarmUp]}" IsEnabled="False" Margin="0,8,0,0" />
+                                <TextBlock Text="{Binding Spindle, Mode=OneWay}" Margin="0,12,0,8" />
+                                <Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="8" /><ColumnDefinition /></Grid.ColumnDefinitions><Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecSpindleOn]}" Style="{StaticResource MipecPrimaryButton}" Command="{Binding ActionCommand}" CommandParameter="SpindleOn" /><Button Grid.Column="2" Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecSpindleOff]}" Command="{Binding ActionCommand}" CommandParameter="SpindleOff" /></Grid>
                             </StackPanel>
                         </Border>
                         <Border Grid.Column="2" Style="{StaticResource MipecCard}">
                             <StackPanel>
                                 <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecCollet]}" Style="{StaticResource MipecSectionTitle}" />
-                                <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecColletUnknown]}" Style="{StaticResource MipecMutedText}" Margin="0,10,0,12" />
-                                <Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="8" /><ColumnDefinition /></Grid.ColumnDefinitions><Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecOpen]}" IsEnabled="False" /><Button Grid.Column="2" Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecClose]}" IsEnabled="False" /></Grid>
-                                <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecReleaseTool]}" IsEnabled="False" Margin="0,8,0,0" />
+                                <TextBlock Text="{Binding Collet, Mode=OneWay}" Style="{StaticResource MipecMutedText}" Margin="0,10,0,12" />
+                                <Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="8" /><ColumnDefinition /></Grid.ColumnDefinitions><Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecOpen]}" Command="{Binding ActionCommand}" CommandParameter="Open" /><Button Grid.Column="2" Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecClose]}" Command="{Binding ActionCommand}" CommandParameter="Close" /></Grid>
+                                <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecReleaseTool]}" Command="{Binding ActionCommand}" CommandParameter="Release" Margin="0,8,0,0" />
                             </StackPanel>
                         </Border>
                     </Grid>
@@ -177,14 +170,14 @@
                 <StackPanel Grid.Row="0" Grid.Column="4">
                     <Border Style="{StaticResource MipecCard}">
                         <StackPanel>
-                            <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecJobControl]}" Style="{StaticResource MipecSectionTitle}" />
-                            <ProgressBar Value="0" Height="14" Margin="0,15,0,7" />
-                            <DockPanel><TextBlock DockPanel.Dock="Left" Text="00:00:00" FontFamily="Consolas" Foreground="#486764" /><TextBlock Text="0 / 0" HorizontalAlignment="Right" Foreground="#486764" /></DockPanel>
-                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecPrepareJob]}" IsEnabled="False" Margin="0,16,0,7" />
-                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecStartContinue]}" Style="{StaticResource MipecPrimaryButton}" IsEnabled="False" Margin="0,0,0,7" />
-                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecPause]}" IsEnabled="False" Margin="0,0,0,7" />
-                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecStop]}" Style="{StaticResource MipecDangerButton}" IsEnabled="False" />
-                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecRecover]}" IsEnabled="False" Margin="0,7,0,0" />
+                            <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrControl]}" Style="{StaticResource MipecSectionTitle}" />
+                            <ProgressBar Value="{Binding Progress, Mode=OneWay}" Height="14" Margin="0,15,0,7" />
+                            <TextBlock Text="{Binding ProgressText, Mode=OneWay}" Foreground="#486764" />
+                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecPrepareDemo]}" Command="{Binding ActionCommand}" CommandParameter="Prepare" Margin="0,16,0,7" />
+                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrStartContinue]}" Style="{StaticResource MipecPrimaryButton}" Command="{Binding ActionCommand}" CommandParameter="Start" Margin="0,0,0,7" />
+                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrPause]}" Command="{Binding ActionCommand}" CommandParameter="Pause" Margin="0,0,0,7" />
+                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrStop]}" Style="{StaticResource MipecDangerButton}" Command="{Binding ActionCommand}" CommandParameter="Stop" />
+                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrRecoverOperation]}" Command="{Binding ActionCommand}" CommandParameter="Recover" Margin="0,7,0,0" />
                             <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecHardwareEmergencyHint]}" Style="{StaticResource MipecMutedText}" Margin="0,10,0,0" />
                         </StackPanel>
                     </Border>
@@ -192,12 +185,13 @@
                     <Border Style="{StaticResource MipecCard}" Margin="0,14,0,0">
                         <StackPanel>
                             <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecSafetyInterlocks]}" Style="{StaticResource MipecSectionTitle}" />
-                            <UniformGrid Columns="2" Margin="0,12,0,0">
-                                <TextBlock Text="● COM" Foreground="#8A9694" Margin="0,3" /><TextBlock Text="● IDLE" Foreground="#8A9694" Margin="0,3" />
-                                <TextBlock Text="● REF" Foreground="#8A9694" Margin="0,3" /><TextBlock Text="● COVER" Foreground="#8A9694" Margin="0,3" />
-                                <TextBlock Text="● AIR" Foreground="#8A9694" Margin="0,3" /><TextBlock Text="● TOOL" Foreground="#8A9694" Margin="0,3" />
+                            <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecFaultControls]}" Style="{StaticResource MipecMutedText}" Margin="0,9,0,0" />
+                            <UniformGrid Columns="2" Margin="0,8,0,0">
+                                <Button Content="{Binding CoverFault}" Command="{Binding ActionCommand}" CommandParameter="Fault Cover" Margin="3" />
+                                <Button Content="{Binding AirFault}" Command="{Binding ActionCommand}" CommandParameter="Fault Air" Margin="3" />
+                                <Button Content="{Binding ReferenceFault}" Command="{Binding ActionCommand}" CommandParameter="Fault Reference" Margin="3" />
+                                <Button Content="{Binding EmergencyFault}" Command="{Binding ActionCommand}" CommandParameter="Fault Emergency" Margin="3" />
                             </UniformGrid>
-                            <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecInterlocksUnknown]}" Style="{StaticResource MipecMutedText}" Margin="0,9,0,0" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -205,28 +199,31 @@
                 <Border Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Style="{StaticResource MipecCard}">
                     <StackPanel>
                         <DockPanel><TextBlock DockPanel.Dock="Left" Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecToolChanger]}" Style="{StaticResource MipecSectionTitle}" /><TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecTwelvePositions]}" HorizontalAlignment="Right" Foreground="#486764" /></DockPanel>
-                        <UniformGrid Columns="6" Margin="-4,9,-4,0">
-                            <Button Content="T01&#10;—" Style="{StaticResource MipecToolSlot}" IsEnabled="False" /><Button Content="T02&#10;—" Style="{StaticResource MipecToolSlot}" IsEnabled="False" /><Button Content="T03&#10;—" Style="{StaticResource MipecToolSlot}" IsEnabled="False" /><Button Content="T04&#10;—" Style="{StaticResource MipecToolSlot}" IsEnabled="False" /><Button Content="T05&#10;—" Style="{StaticResource MipecToolSlot}" IsEnabled="False" /><Button Content="T06&#10;—" Style="{StaticResource MipecToolSlot}" IsEnabled="False" />
-                            <Button Content="T07&#10;—" Style="{StaticResource MipecToolSlot}" IsEnabled="False" /><Button Content="T08&#10;—" Style="{StaticResource MipecToolSlot}" IsEnabled="False" /><Button Content="T09&#10;—" Style="{StaticResource MipecToolSlot}" IsEnabled="False" /><Button Content="T10&#10;—" Style="{StaticResource MipecToolSlot}" IsEnabled="False" /><Button Content="T11&#10;—" Style="{StaticResource MipecToolSlot}" IsEnabled="False" /><Button Content="T12&#10;—" Style="{StaticResource MipecToolSlot}" IsEnabled="False" />
-                        </UniformGrid>
-                        <Grid Margin="0,10,0,0"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="8" /><ColumnDefinition /><ColumnDefinition Width="8" /><ColumnDefinition /></Grid.ColumnDefinitions><Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecTakeTool]}" IsEnabled="False" /><Button Grid.Column="2" Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecReturnTool]}" IsEnabled="False" /><Button Grid.Column="4" Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecChangeTool]}" IsEnabled="False" /></Grid>
+                        <ComboBox ItemsSource="{Binding SlotNumbers}" SelectedIndex="{Binding SelectedSlot}" AutomationProperties.Name="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecToolSlotLabel]}" Width="84" HorizontalAlignment="Left" Margin="0,9,0,0" />
+                        <ItemsControl ItemsSource="{Binding SlotLabels}" Margin="0,9,0,0">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                        <Grid Margin="0,10,0,0"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="8" /><ColumnDefinition /><ColumnDefinition Width="8" /><ColumnDefinition /></Grid.ColumnDefinitions><Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecTakeTool]}" Command="{Binding ActionCommand}" CommandParameter="Take" /><Button Grid.Column="2" Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecReturnTool]}" Command="{Binding ActionCommand}" CommandParameter="Return" /><Button Grid.Column="4" Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecChangeTool]}" Command="{Binding ActionCommand}" CommandParameter="Change" /></Grid>
                     </StackPanel>
                 </Border>
 
                 <Border Grid.Row="2" Grid.Column="4" Style="{StaticResource MipecCard}">
                     <StackPanel>
                         <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecToolDatabase]}" Style="{StaticResource MipecSectionTitle}" />
-                        <ListBox IsHitTestVisible="False" Height="126" Margin="0,12,0,10"><ListBoxItem Content="T01  —" /><ListBoxItem Content="T02  —" /><ListBoxItem Content="T03  —" /></ListBox>
-                        <Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="7" /><ColumnDefinition /></Grid.ColumnDefinitions><Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecAddTool]}" IsEnabled="False" /><Button Grid.Column="2" Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecEditTool]}" IsEnabled="False" /></Grid>
-                        <Grid Margin="0,7,0,0"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="7" /><ColumnDefinition /></Grid.ColumnDefinitions><Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecDeleteTool]}" IsEnabled="False" /><Button Grid.Column="2" Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecImportExport]}" IsEnabled="False" /></Grid>
+                        <ListBox ItemsSource="{Binding Tools}" SelectedItem="{Binding SelectedTool}" Height="126" Margin="0,12,0,10">
+                            <ListBox.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal"><TextBlock Text="{Binding Number, StringFormat='T{0} · '}" /><TextBlock Text="{Binding Name}" /></StackPanel></DataTemplate></ListBox.ItemTemplate>
+                        </ListBox>
+                        <Grid><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="7" /><ColumnDefinition /></Grid.ColumnDefinitions><Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecAddTool]}" Command="{Binding ActionCommand}" CommandParameter="AddTool" /><Button Grid.Column="2" Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecEditTool]}" Command="{Binding ActionCommand}" CommandParameter="EditTool" /></Grid>
+                        <Grid Margin="0,7,0,0"><Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="7" /><ColumnDefinition /></Grid.ColumnDefinitions><Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecDeleteTool]}" Command="{Binding ActionCommand}" CommandParameter="DeleteTool" /><Button Grid.Column="2" Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecImportTools]}" Command="{Binding ActionCommand}" CommandParameter="ImportTools" /></Grid>
                         <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecToolFieldsHint]}" Style="{StaticResource MipecMutedText}" Margin="0,9,0,0" />
+                        <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecExportTools]}" Command="{Binding ActionCommand}" CommandParameter="ExportTools" Margin="3" />
                     </StackPanel>
                 </Border>
             </Grid>
         </ScrollViewer>
 
         <Border Grid.Row="4" Background="#E9F0EE" CornerRadius="6" Padding="12">
-            <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecStatusReadyVisualOnly]}" TextWrapping="Wrap" Foreground="#345B57" />
+            <TextBlock Text="{Binding Status, Mode=OneWay}" TextWrapping="Wrap" Foreground="#345B57" />
         </Border>
     </Grid>
 </UserControl>
