@@ -1,9 +1,8 @@
 # Change log
 
-## Unreleased
+## 0.3.12 - 2026-12-28
 
 - Add an offline MIPEC capture reader, paired status decoding, timed playback and diagnostics export, and a manufacturing-job preview based on the active panel.
-
 - Enable offline MIPEC simulation with a persistent JSON tool library, twelve magazine positions, simulated XYZ and job controls, fault injection, and interlock checks. Add the MIPEC settings tab after Wegstr and share existing translations for common actions.
 - Add the localized **Direct MIPEC control** tab with machine state, manual XYZ control, referencing, spindle, collet, interlocks, job controls, and the tool library. The MIPEC connection works with the offline simulator.
 
