@@ -4,6 +4,12 @@
     <MediaTemplate EmbedCab="yes" />
     <Property Id="CREATE_DESKTOP_SHORTCUT" Value="1" />
     <Property Id="CREATE_START_MENU_SHORTCUT" Value="1" />
+    <Property Id="DESKTOP_LINK_DIR" Secure="yes">
+      <RegistrySearch Id="FindDesktopShortcutTarget" Root="HKLM" Key="Software\Martin Pihrt\Gerber Panelizer" Name="DesktopShortcutTargetDir" Type="raw" Bitness="always64" />
+    </Property>
+    <Property Id="START_LINK_DIR" Secure="yes">
+      <RegistrySearch Id="FindStartMenuShortcutTarget" Root="HKLM" Key="Software\Martin Pihrt\Gerber Panelizer" Name="StartMenuShortcutTargetDir" Type="raw" Bitness="always64" />
+    </Property>
     <Icon Id="GerberPanelizerIcon" SourceFile="$(var.ProjectDir)..\src\GerberPanelizer.App\Assets\gerber-panelizer.ico" />
     <Property Id="ARPPRODUCTICON" Value="GerberPanelizerIcon" />
     <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtfPath)" />
@@ -18,13 +24,15 @@
             <RemoveFolder Id="RemoveInstallFolder" On="uninstall" />
           </Component>
           <Component Id="StartMenuShortcutComponent" Guid="{A5A4607D-5F0B-49B3-91E3-1AF42B8BF6DC}" Bitness="always64" Condition="CREATE_START_MENU_SHORTCUT">
-            <Shortcut Id="StartMenuShortcut" Directory="ApplicationProgramsFolder" Name="Gerber Panelizer" Description="Gerber and Excellon PCB panelizer" Target="[#GerberPanelizerAppExe]" WorkingDirectory="INSTALLFOLDER" Icon="GerberPanelizerIcon" IconIndex="0" />
+            <Shortcut Id="StartMenuShortcut" Directory="ApplicationProgramsFolder" Name="Gerber Panelizer" Description="Gerber and Excellon PCB panelizer" Target="[#GerberPanelizerAppExe]" WorkingDirectory="INSTALLFOLDER" />
             <RegistryValue Root="HKLM" Key="Software\Martin Pihrt\Gerber Panelizer" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+            <RegistryValue Root="HKLM" Key="Software\Martin Pihrt\Gerber Panelizer" Name="StartMenuShortcutTargetDir" Type="string" Value="[INSTALLFOLDER]" />
             <RemoveFolder Id="RemoveApplicationProgramsFolder" Directory="ApplicationProgramsFolder" On="uninstall" />
           </Component>
           <Component Id="DesktopShortcutComponent" Guid="{49DFF680-3FC8-4776-8B2A-A8035E06FC67}" Bitness="always64" Condition="CREATE_DESKTOP_SHORTCUT">
-            <Shortcut Id="DesktopShortcut" Directory="DesktopFolder" Name="Gerber Panelizer" Description="Gerber and Excellon PCB panelizer" Target="[#GerberPanelizerAppExe]" WorkingDirectory="INSTALLFOLDER" Icon="GerberPanelizerIcon" IconIndex="0" />
+            <Shortcut Id="DesktopShortcut" Directory="DesktopFolder" Name="Gerber Panelizer" Description="Gerber and Excellon PCB panelizer" Target="[#GerberPanelizerAppExe]" WorkingDirectory="INSTALLFOLDER" />
             <RegistryValue Root="HKLM" Key="Software\Martin Pihrt\Gerber Panelizer" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
+            <RegistryValue Root="HKLM" Key="Software\Martin Pihrt\Gerber Panelizer" Name="DesktopShortcutTargetDir" Type="string" Value="[INSTALLFOLDER]" />
           </Component>
         </Directory>
       </Directory>
@@ -39,6 +47,11 @@
       <ComponentRef Id="StartMenuShortcutComponent" />
       <ComponentRef Id="DesktopShortcutComponent" />
     </Feature>
+
+    <InstallExecuteSequence>
+      <!-- Keep the existing links when their target directory is unchanged. Older links need to switch to the application's embedded icon once. -->
+      <CreateShortcuts Condition="NOT WIX_UPGRADE_DETECTED OR (CREATE_DESKTOP_SHORTCUT AND (NOT DESKTOP_LINK_DIR OR DESKTOP_LINK_DIR ~&lt;&gt; INSTALLFOLDER)) OR (CREATE_START_MENU_SHORTCUT AND (NOT START_LINK_DIR OR START_LINK_DIR ~&lt;&gt; INSTALLFOLDER))" />
+    </InstallExecuteSequence>
 
     <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
     <UI>

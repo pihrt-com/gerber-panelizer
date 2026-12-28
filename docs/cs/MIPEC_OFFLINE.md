@@ -1,4 +1,25 @@
-# Záznam a náhled MIPEC
+# Databáze nástrojů, záznam a náhled MIPEC
+
+## Zadání nástroje
+
+V kartě **Přímé řízení MIPEC** v části **Databáze nástrojů** zvolte **Přidat**. Před úpravou databáze nebo importem ukončete případné připojení ke stroji nebo k simulátoru. Desetinné hodnoty zadávejte v milimetrech s čárkou nebo tečkou.
+
+| Pole | Co zadat | Příklad |
+| --- | --- | --- |
+| Číslo nástroje | Jedinečné celé číslo od 1 do 999. Rozhraní ho zobrazuje s předponou `T`. Do pole pište pouze číslo. | `7` se zobrazí jako `T7` |
+| Název | Povinné označení, podle kterého nástroj poznáte v seznamu. Nejvýše 120 znaků. | `Vrták PCB 0,80 mm` |
+| Typ nástroje | Volný text, nejvýše 80 znaků. Použijte vlastní označení, například vrták, fréza nebo gravírovací hrot. | `Vrták` |
+| Průměr | Kladný průměr řezné části. Podle této hodnoty se v náhledu hledá shoda s průměrem otvoru z Excellonu. | `0,80` mm |
+| Délka | Kladná délka nástroje. Při evidenci používejte stejný bod měření pro všechny nástroje. | `30,00` mm |
+| Délková korekce | Evidovaná korekce v milimetrech. Lze zadat nulu, kladnou i zápornou hodnotu. Pokud korekci zatím nemáte změřenou, ponechte výchozí nulu. | `0` mm |
+| Poznámka | Nepovinný text, nejvýše 1 000 znaků. Lze zapsat například materiál nebo označení nástroje od výrobce. | `Karbid, pro průchozí otvory` |
+| Pozice zásobníku | Číslo od 1 do 12. Pro nástroj bez přiřazení zvolte `—`. Jednu pozici lze přiřadit pouze jednomu nástroji. | `3` |
+
+U tohoto příkladu má nástroj číslo `T7` a přiřazenou pozici `3`. Pozici vyberete kliknutím na očíslované kolečko. Barva kolečka označuje obsazenost a údaj `T7` pod ním říká, který nástroj je k pozici přiřazený. Při přesunu do simulovaného vřetena se pozice zobrazí jako prázdná, ale přiřazení `T7` zůstane. Bez dat o obsazenosti používá aplikace stav **neznámá**.
+
+Tlačítko **Import nástrojů** otevře výběr souboru JSON s databází Gerber Panelizeru. Import nahradí celou databázi, proto si původní seznam v případě potřeby uložte přes **Exportovat nástroje**. Náhled ověřuje průměr a přiřazení pozice. Volný text v poli Typ sám neurčuje použití nástroje a uložená délka ani korekce se v aktuálním živém režimu neposílají stroji.
+
+## Přehrávání pasivního záznamu
 
 Na kartě **Přímé řízení MIPEC** otevřete **Diagnostika MIPEC**. Přehrávač pracuje s připraveným souborem JSON Lines v UTF-8. Každý řádek popisuje celý rámec TX, celou odpověď RX nebo přerušení. Pole `ms` obsahuje nezáporný celočíselný čas v milisekundách od začátku záznamu. Časy musí být vzestupné nebo shodné. Pole `hex` obsahuje dvojice šestnáctkových číslic, případně oddělené mezerou. U TX lze volitelným booleanem `selector` určit, zda za příkazem následuje selektor. Pro doložené typy `0x32` a `0x3C` se selektor předpokládá. Tvar neznámých příkazů se neodhaduje.
 

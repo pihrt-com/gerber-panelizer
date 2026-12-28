@@ -6,6 +6,7 @@ namespace GerberPanelizer.App;
 public sealed class AppSettings
 {
     public string Language { get; set; } = "cs";
+    public bool MipecUseSimulator { get; set; }
     public int MipecSimulationTickMs { get; set; } = 100;
     public int MipecStepIndex { get; set; } = 2;
     public double WorkAreaWidthMm { get; set; } = 200;

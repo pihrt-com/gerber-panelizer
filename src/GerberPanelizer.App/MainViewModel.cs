@@ -811,7 +811,10 @@ public sealed class MainViewModel : ObservableObject
     {
         var dialog = new SettingsWindow(settings) { Owner = owner };
         if (dialog.ShowDialog() != true) return;
+        var previousSimulatorPreference = settings.MipecUseSimulator;
         settings = AppSettingsService.Load();
+        if (previousSimulatorPreference != settings.MipecUseSimulator)
+            MipecMachine.ApplySimulatorPreference(settings.MipecUseSimulator);
         ApplyLayerColors();
         OnPropertyChanged(nameof(MachinePositionColor));
         OnPropertyChanged(nameof(WorkAreaCaption));

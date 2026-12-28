@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Use the installed executable as the icon source for Windows shortcuts and skip recreating migrated shortcuts during updates to the same installation directory.
+- Add a Simulator checkbox to MIPEC machine settings, explain when no controller status is available, and fit long simulator fault and tool import labels. Select one of twelve circular magazine positions in a single row, with indicators for occupied, empty and unverified positions.
 - Label the settings tab **MIPEC machine**, following the **Wegstr machine** tab.
 - Add a COM port picker and a refresh button to Direct MIPEC control. Connect opens the selected port and reads the controller state and vector index using paired `0x28` replies. Enable Simulator to run offline machine actions.
 

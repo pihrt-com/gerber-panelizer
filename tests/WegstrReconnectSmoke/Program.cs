@@ -94,9 +94,19 @@ internal static class Program
                 var connect = ButtonFor("Connect");
                 if (!Equals(connect.Content, LocalizationService.Instance["WegstrConnect"]))
                     throw new Exception($"Incorrect shared connect label in {language}");
+                if (!ButtonFor("ImportTools").IsEnabled) throw new Exception("Import must be available while disconnected");
+                CheckWrappedCaption("ImportTools");
+                if (vm.DisconnectedStatusVisibility != Visibility.Visible || vm.ControllerStatusVisibility != Visibility.Collapsed)
+                    throw new Exception("Disconnected MIPEC must show one status message");
             }
 
             var portPicker = LogicalChildren(view).OfType<ComboBox>().Single(comboBox => ReferenceEquals(comboBox.ItemsSource, vm.Ports));
+            var magazine = LogicalChildren(view).OfType<ListBox>().Single(list => ReferenceEquals(list.ItemsSource, vm.MagazinePositions));
+            if (magazine.Items.Count != 12 || vm.MagazinePositions.Any(position => position.Occupancy != MipecOccupancy.Unknown))
+                throw new Exception("All twelve MIPEC positions must start with unverified occupancy");
+            var slotRows = Enumerable.Range(0, 12).Select(index => ((ListBoxItem)magazine.ItemContainerGenerator.ContainerFromIndex(index))
+                .TranslatePoint(new Point(), magazine).Y).Distinct().Count();
+            if (slotRows != 1) throw new Exception("MIPEC magazine positions must fit on one row");
             if (!portPicker.Items.Cast<string>().SequenceEqual(new[] { "COM4", "COM9" }) || !Equals(portPicker.SelectedItem, "COM4"))
                 throw new Exception("MIPEC port picker did not load the sorted COM list");
             portPicker.SelectedItem = "COM9";
@@ -129,9 +139,17 @@ internal static class Program
                 throw new Exception("Live controller status was not shown separately from the simulator");
             foreach (var action in new[] { "Reference", "Jog X +", "SpindleOn", "Take", "Start", "Stop" })
                 if (ButtonFor(action).IsEnabled) throw new Exception($"Live read-only mode enabled {action}");
+            if (vm.ControllerStatusVisibility != Visibility.Visible || vm.SimulatorStatusVisibility != Visibility.Collapsed)
+                throw new Exception("Live status showed undocumented simulator-only fields");
+            vm.ApplySimulatorPreference(true);
+            if (vm.UseSimulator) throw new Exception("Simulator preference changed an open session");
             Execute("Disconnect");
             WaitUntil(() => vm.CanChangeMode);
             if (vm.Connected || vm.LiveVectorIndex.Length != 0) throw new Exception("Disconnect did not clear the live status");
+            if (!vm.UseSimulator || vm.HardwareControlsVisibility != Visibility.Collapsed)
+                throw new Exception("The saved simulator mode was not applied after disconnecting");
+            vm.UseSimulator = false;
+            Render();
 
             reply = new(TaskCreationOptions.RunContinuationsAsynchronously);
             Execute("Connect");
@@ -142,12 +160,31 @@ internal static class Program
 
             vm.UseSimulator = true;
             Render();
+            foreach (var language in new[] { "cs", "en", "de", "fr" })
+            {
+                LocalizationService.Instance.SetLanguage(language);
+                Render();
+                CheckWrappedCaption("Fault Emergency");
+            }
             Execute("Connect");
+            if (vm.SimulatorStatusVisibility != Visibility.Visible)
+                throw new Exception("Connected simulator must show its named status fields");
+            if (vm.MagazinePositions[0].Occupancy != MipecOccupancy.Occupied ||
+                vm.MagazinePositions[11].Occupancy != MipecOccupancy.Empty)
+                throw new Exception("MIPEC magazine did not show occupied and empty positions");
             if (ButtonFor("Jog X +").IsEnabled) throw new Exception("Jog enabled before referencing");
             Execute("Reference");
             Execute("Jog X +");
             if (vm.X != 1d.ToString("F3")) throw new Exception("Simulated jog did not update the coordinate");
+            magazine.SelectedIndex = 11;
+            Render();
+            if (vm.SelectedSlot != 11 || ButtonFor("Take").IsEnabled)
+                throw new Exception("Selecting the empty MIPEC position did not update tool actions");
+            magazine.SelectedIndex = 0;
+            Render();
             Execute("Take");
+            if (magazine.SelectedIndex != 0 || vm.MagazinePositions[0].Occupancy != MipecOccupancy.Empty)
+                throw new Exception("Taking the tool did not clear the selected magazine position");
             Execute("Prepare");
             Execute("Start");
             Execute("Pause");
@@ -155,6 +192,8 @@ internal static class Program
             if (ButtonFor("Start").IsEnabled || ButtonFor("Jog X +").IsEnabled)
                 throw new Exception("Cover fault failed to block movement");
             Execute("Disconnect");
+            if (vm.MagazinePositions.Any(position => position.Occupancy != MipecOccupancy.Unknown))
+                throw new Exception("Disconnected MIPEC must not show simulated occupancy");
 
             _ = new System.Windows.Interop.WindowInteropHelper(owner).EnsureHandle();
             var assembly = typeof(MipecViewModel).Assembly;
@@ -181,6 +220,12 @@ internal static class Program
                 if (tabs.Length != 3 || !Equals(tabs[1].Header, LocalizationService.Instance["WegstrMachine"]) ||
                     !Equals(tabs[2].Header, machineLabel))
                     throw new Exception($"Incorrect machine settings tabs in {language}");
+                var checkbox = LogicalChildren(tabs[2]).OfType<CheckBox>().Single();
+                if (!Equals(checkbox.Content, LocalizationService.Instance["WegstrSimulatorLabel"]))
+                    throw new Exception($"Missing shared simulator checkbox in MIPEC settings in {language}");
+                checkbox.SetCurrentValue(CheckBox.IsCheckedProperty, true);
+                if (settings.DataContext is not SettingsViewModel { MipecUseSimulator: true })
+                    throw new Exception("The MIPEC simulator checkbox did not update settings");
             }
             owner.Close();
             Console.WriteLine("MIPEC WPF bindings, four languages, simulated controls, settings, and mocked live connection passed.");
@@ -195,6 +240,17 @@ internal static class Program
 
             Button ButtonFor(string parameter) => LogicalChildren(view).OfType<Button>()
                 .Single(button => Equals(button.CommandParameter, parameter));
+
+            void CheckWrappedCaption(string parameter)
+            {
+                var button = ButtonFor(parameter);
+                var caption = VisualChildren(button).OfType<TextBlock>().Single();
+                var formatted = new FormattedText(caption.Text, System.Globalization.CultureInfo.CurrentCulture, caption.FlowDirection,
+                    new Typeface(caption.FontFamily, caption.FontStyle, caption.FontWeight, caption.FontStretch), caption.FontSize,
+                    Brushes.Black, VisualTreeHelper.GetDpi(caption).PixelsPerDip) { MaxTextWidth = caption.ActualWidth };
+                if (caption.TextWrapping != TextWrapping.Wrap || caption.ActualWidth <= 0 || caption.ActualHeight + 1 < formatted.Height)
+                    throw new Exception($"MIPEC button caption is clipped: {caption.Text}");
+            }
 
             void Execute(string parameter)
             {
@@ -230,6 +286,16 @@ internal static class Program
         {
             yield return child;
             foreach (var descendant in LogicalChildren(child)) yield return descendant;
+        }
+    }
+
+    private static IEnumerable<DependencyObject> VisualChildren(DependencyObject parent)
+    {
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(parent); index++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, index);
+            yield return child;
+            foreach (var descendant in VisualChildren(child)) yield return descendant;
         }
     }
 

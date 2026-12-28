@@ -129,6 +129,8 @@
     <sys:String x:Key="InvalidWegstrSettings" xmlns:sys="clr-namespace:System;assembly=mscorlib">Nastavení Wegstr není platné. Bezpečné Z a posuvy musí být kladné, hloubky záporné, otáčky 1-100000, nástroj 1-99, rastr měření 0,5-70 mm, bezpečné Z měření 0,1-40 mm a vůle Z 0-30 kroků.</sys:String>
     <sys:String x:Key="WegstrMachine" xmlns:sys="clr-namespace:System;assembly=mscorlib">Stroj Wegstr</sys:String>
     <sys:String x:Key="MipecMachine" xmlns:sys="clr-namespace:System;assembly=mscorlib">Stroj MIPEC</sys:String>
+    <sys:String x:Key="MipecSimulatorPreference" xmlns:sys="clr-namespace:System;assembly=mscorlib">Výchozí režim MIPEC po spuštění. Změna se použije po odpojení.</sys:String>
+    <sys:String x:Key="MipecNoStatus" xmlns:sys="clr-namespace:System;assembly=mscorlib">Stav zatím není k dispozici. Připojte MIPEC nebo simulátor.</sys:String>
     <sys:String x:Key="WegstrMachineHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Metrický G-code podle vzorků Wegstr. Osa Y je záporná od levého horního počátku; izolace mědi, vrtání a obrys jsou oddělené TXT programy.</sys:String>
     <sys:String x:Key="WegstrSafeZ" xmlns:sys="clr-namespace:System;assembly=mscorlib">Bezpečné Z (mm)</sys:String>
     <sys:String x:Key="WegstrSpindleRpm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Otáčky vřetena (ot./min)</sys:String>
@@ -395,7 +397,9 @@
     <sys:String x:Key="MipecToolOffset" xmlns:sys="clr-namespace:System;assembly=mscorlib">Délková korekce (mm)</sys:String>
     <sys:String x:Key="MipecToolNote" xmlns:sys="clr-namespace:System;assembly=mscorlib">Poznámka</sys:String>
     <sys:String x:Key="MipecToolSlotLabel" xmlns:sys="clr-namespace:System;assembly=mscorlib">Pozice zásobníku</sys:String>
-    <sys:String x:Key="MipecImportTools" xmlns:sys="clr-namespace:System;assembly=mscorlib">Importovat nástroje</sys:String>
+    <sys:String x:Key="MipecImportTools" xmlns:sys="clr-namespace:System;assembly=mscorlib">Import nástrojů</sys:String>
+    <sys:String x:Key="MipecToolJsonFilter" xmlns:sys="clr-namespace:System;assembly=mscorlib">Databáze nástrojů (JSON)</sys:String>
+    <sys:String x:Key="MipecImportToolsHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vyberte soubor JSON s databází nástrojů. Pokud je MIPEC připojený, nejdřív jej odpojte.</sys:String>
     <sys:String x:Key="MipecExportTools" xmlns:sys="clr-namespace:System;assembly=mscorlib">Exportovat nástroje</sys:String>
     <sys:String x:Key="MipecConfirmImportTools" xmlns:sys="clr-namespace:System;assembly=mscorlib">Nahradit místní databázi importovanými nástroji?</sys:String>
     <sys:String x:Key="MipecConfirmDeleteTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Odstranit vybraný nástroj z databáze?</sys:String>

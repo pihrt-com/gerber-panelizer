@@ -34,6 +34,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     private CancellationTokenSource? machineSession;
     private MipecRecordedStatus? liveStatus;
     private bool useSimulator;
+    private bool? pendingSimulatorPreference;
     private bool disposed;
     private int selectedSlot;
     private int stepIndex = 2;
@@ -47,6 +48,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     {
         this.owner = owner;
         this.settings = settings;
+        useSimulator = settings().MipecUseSimulator;
         this.panelForPreview = panelForPreview;
         this.getPortNames = getPortNames ?? ComPortDiscovery.GetNames;
         this.monitorMachine = monitorMachine ?? MipecStatusConnection.MonitorAsync;
@@ -91,8 +93,20 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
 
     public bool CanChangeMode => machineSession is null && !SimulatorConnected;
     public bool CanSelectPort => CanChangeMode && !UseSimulator;
+    public Visibility HardwareControlsVisibility => UseSimulator ? Visibility.Collapsed : Visibility.Visible;
+    public Visibility SimulatorControlsVisibility => UseSimulator ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility ControllerStatusVisibility => Connected ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility DisconnectedStatusVisibility => Connected ? Visibility.Collapsed : Visibility.Visible;
+    public Visibility SimulatorStatusVisibility => SimulatorConnected ? Visibility.Visible : Visibility.Collapsed;
+    public string DisconnectedStatus => L(status ?? "MipecNoStatus");
     public string ConnectionMode => L(UseSimulator ? "WegstrSimulatorLabel" : "MipecLiveMode");
     public string ConnectionHint => L(UseSimulator ? "MipecSimulationHint" : "MipecLiveHint");
+
+    public void ApplySimulatorPreference(bool enabled)
+    {
+        pendingSimulatorPreference = enabled;
+        Refresh();
+    }
 
     private void RefreshPorts()
     {
@@ -121,9 +135,8 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         set { if (SetProperty(ref selectedSlot, value)) Refresh(); }
     }
 
-    public IReadOnlyList<int> SlotNumbers { get; } = Enumerable.Range(1, MipecToolLibrary.SlotCount).ToArray();
-    public IReadOnlyList<string> SlotLabels => simulator.Slots.Select(slot =>
-        $"{slot.Position:00}  ·  {(slot.Assignment is { } tool ? $"T{tool.Number} {tool.Name}" : "—")}  ·  {L($"MipecSlot{slot.Occupancy}")}").ToArray();
+    public IReadOnlyList<MipecMagazinePosition> MagazinePositions { get; } = Enumerable.Range(1, MipecToolLibrary.SlotCount)
+        .Select(number => new MipecMagazinePosition(number)).ToArray();
     public bool SimulatorConnected => simulator.Snapshot.Connected;
     public bool Connected => SimulatorConnected || liveStatus is not null;
     public string ConnectedLabel => Flag(Connected);
@@ -295,8 +308,16 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
 
     private void Refresh()
     {
+        if (CanChangeMode && pendingSimulatorPreference is bool preference)
+        {
+            pendingSimulatorPreference = null;
+            useSimulator = preference;
+            status = null;
+        }
         if (Snapshot.State == MipecState.Active) timer.Start();
         else timer.Stop();
+        foreach (var slot in simulator.Slots)
+            MagazinePositions[slot.Position - 1].Update(slot);
         OnPropertyChanged(string.Empty);
         ActionCommand.RaiseCanExecuteChanged();
     }
@@ -327,7 +348,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
 
     private void ImportTools()
     {
-        var dialog = new OpenFileDialog { Filter = $"{L("FilterSettingsJson")}|*.json", Title = L("MipecImportTools") };
+        var dialog = new OpenFileDialog { Filter = $"{L("MipecToolJsonFilter")}|*.json", Title = L("MipecImportTools"), DefaultExt = ".json" };
         if (dialog.ShowDialog(owner) != true) return;
         try
         {
@@ -339,7 +360,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
 
     private void ExportTools()
     {
-        var dialog = new SaveFileDialog { Filter = $"{L("FilterSettingsJson")}|*.json", DefaultExt = ".json",
+        var dialog = new SaveFileDialog { Filter = $"{L("MipecToolJsonFilter")}|*.json", DefaultExt = ".json",
             FileName = "mipec-tools.json", Title = L("MipecExportTools") };
         if (dialog.ShowDialog(owner) != true) return;
         try { library.Save(dialog.FileName); }
@@ -379,6 +400,28 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         machineSession?.Cancel();
         timer.Stop();
         LocalizationService.Instance.PropertyChanged -= LanguageChanged;
+    }
+}
+
+public sealed class MipecMagazinePosition(int number) : ObservableObject
+{
+    private MipecOccupancy occupancy;
+    private string toolLabel = string.Empty;
+    private string description = string.Empty;
+
+    public int Number { get; } = number;
+    public MipecOccupancy Occupancy => occupancy;
+    public string ToolLabel => toolLabel;
+    public string Description => description;
+
+    internal void Update(MipecSlot slot)
+    {
+        SetProperty(ref occupancy, slot.Occupancy, nameof(Occupancy));
+        var tool = slot.Assignment is { } assignment ? $"T{assignment.Number}" : string.Empty;
+        SetProperty(ref toolLabel, tool, nameof(ToolLabel));
+        var summary = $"{MipecViewModel.L("MipecToolSlotLabel")} {Number} · {MipecViewModel.L($"MipecSlot{Occupancy}")}";
+        if (slot.Assignment is { } assigned) summary += $" · {tool} {assigned.Name}";
+        SetProperty(ref description, summary, nameof(Description));
     }
 }
 

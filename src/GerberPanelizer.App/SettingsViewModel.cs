@@ -9,6 +9,7 @@ namespace GerberPanelizer.App;
 
 public sealed class SettingsViewModel : ObservableObject
 {
+    private bool mipecUseSimulator;
     private readonly Window window;
     private readonly bool wegstrSafetyNoticeAcknowledged;
     private string language;
@@ -76,6 +77,7 @@ public sealed class SettingsViewModel : ObservableObject
         wegstrAutoLevelRasterMm = settings.WegstrAutoLevelRasterMm;
         wegstrAutoLevelSafeZMm = settings.WegstrAutoLevelSafeZMm;
         wegstrAutoLevelZBacklashSteps = settings.WegstrAutoLevelZBacklashSteps;
+        MipecUseSimulator = settings.MipecUseSimulator;
         MipecSimulationTickMs = settings.MipecSimulationTickMs;
         MipecStepIndex = settings.MipecStepIndex;
         wegstrIncludeDrilling = settings.WegstrIncludeDrilling;
@@ -123,6 +125,7 @@ public sealed class SettingsViewModel : ObservableObject
     private int mipecSimulationTickMs = 100;
     private int mipecStepIndex = 2;
     public int MipecSimulationTickMs { get => mipecSimulationTickMs; set => SetProperty(ref mipecSimulationTickMs, Math.Clamp(value, 20, 2000)); }
+    public bool MipecUseSimulator { get => mipecUseSimulator; set => SetProperty(ref mipecUseSimulator, value); }
     public int MipecStepIndex { get => mipecStepIndex; set => SetProperty(ref mipecStepIndex, Math.Clamp(value, 0, 3)); }
 
     public RelayCommand SaveCommand { get; }
@@ -172,6 +175,7 @@ public sealed class SettingsViewModel : ObservableObject
     private AppSettings ToSettings() => new()
     {
         Language = Language,
+        MipecUseSimulator = MipecUseSimulator,
         MipecSimulationTickMs = MipecSimulationTickMs,
         MipecStepIndex = MipecStepIndex,
         WorkAreaPresets = WorkAreaPresets.Select(preset => preset.ToSettings()).ToList(),
@@ -261,6 +265,7 @@ public sealed class SettingsViewModel : ObservableObject
             if (imported is null) throw new JsonException();
             AppSettingsService.NormalizeWorkAreaPresets(imported);
             Language = imported.Language;
+            MipecUseSimulator = imported.MipecUseSimulator;
             MipecSimulationTickMs = imported.MipecSimulationTickMs;
             MipecStepIndex = imported.MipecStepIndex;
             LoadWorkAreaPresets(imported);

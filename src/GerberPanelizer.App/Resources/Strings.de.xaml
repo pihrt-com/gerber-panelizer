@@ -87,6 +87,8 @@
     <sys:String x:Key="InvalidWegstrSettings" xmlns:sys="clr-namespace:System;assembly=mscorlib">Die Wegstr-Einstellungen sind ungültig. Sicherheits-Z und Vorschübe müssen positiv, Tiefen negativ, Drehzahl 1-100000, Werkzeug 1-99, Messraster 0,5-70 mm, Mess-Sicherheits-Z 0,1-40 mm und Z-Umkehrspiel 0-30 Schritte sein.</sys:String>
     <sys:String x:Key="WegstrMachine" xmlns:sys="clr-namespace:System;assembly=mscorlib">Wegstr-Maschine</sys:String>
     <sys:String x:Key="MipecMachine" xmlns:sys="clr-namespace:System;assembly=mscorlib">MIPEC-Maschine</sys:String>
+    <sys:String x:Key="MipecSimulatorPreference" xmlns:sys="clr-namespace:System;assembly=mscorlib">Standardmodus für MIPEC beim Start. Änderungen werden nach dem Trennen wirksam.</sys:String>
+    <sys:String x:Key="MipecNoStatus" xmlns:sys="clr-namespace:System;assembly=mscorlib">Kein Status verfügbar. Verbinden Sie MIPEC oder den Simulator.</sys:String>
     <sys:String x:Key="WegstrMachineHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Metrischer G-Code nach den Wegstr-Beispielen. Y läuft vom Ursprung links oben negativ; Kupferisolation, Bohren und Konturschnitt sind getrennte TXT-Programme.</sys:String>
     <sys:String x:Key="WegstrSafeZ" xmlns:sys="clr-namespace:System;assembly=mscorlib">Sicherheits-Z (mm)</sys:String>
     <sys:String x:Key="WegstrSpindleRpm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Spindeldrehzahl (U/min)</sys:String>
@@ -396,6 +398,8 @@
     <sys:String x:Key="MipecToolNote" xmlns:sys="clr-namespace:System;assembly=mscorlib">Notiz</sys:String>
     <sys:String x:Key="MipecToolSlotLabel" xmlns:sys="clr-namespace:System;assembly=mscorlib">Magazinposition</sys:String>
     <sys:String x:Key="MipecImportTools" xmlns:sys="clr-namespace:System;assembly=mscorlib">Werkzeuge importieren</sys:String>
+    <sys:String x:Key="MipecToolJsonFilter" xmlns:sys="clr-namespace:System;assembly=mscorlib">Werkzeugdatenbank (JSON)</sys:String>
+    <sys:String x:Key="MipecImportToolsHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Wählen Sie eine Werkzeugdatenbank im JSON-Format. Trennen Sie zuerst eine bestehende MIPEC-Verbindung.</sys:String>
     <sys:String x:Key="MipecExportTools" xmlns:sys="clr-namespace:System;assembly=mscorlib">Werkzeuge exportieren</sys:String>
     <sys:String x:Key="MipecConfirmImportTools" xmlns:sys="clr-namespace:System;assembly=mscorlib">Lokale Datenbank durch importierte Werkzeuge ersetzen?</sys:String>
     <sys:String x:Key="MipecConfirmDeleteTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Ausgewähltes Werkzeug aus der Datenbank löschen?</sys:String>

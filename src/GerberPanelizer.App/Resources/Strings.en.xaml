@@ -129,6 +129,8 @@
     <sys:String x:Key="InvalidWegstrSettings" xmlns:sys="clr-namespace:System;assembly=mscorlib">Wegstr settings are invalid. Safe Z and feeds must be positive, depths negative, speed 1-100000 RPM, tool 1-99, probing raster 0.5-70 mm, probing safe Z 0.1-40 mm, and Z backlash 0-30 steps.</sys:String>
     <sys:String x:Key="WegstrMachine" xmlns:sys="clr-namespace:System;assembly=mscorlib">Wegstr machine</sys:String>
     <sys:String x:Key="MipecMachine" xmlns:sys="clr-namespace:System;assembly=mscorlib">MIPEC machine</sys:String>
+    <sys:String x:Key="MipecSimulatorPreference" xmlns:sys="clr-namespace:System;assembly=mscorlib">Default MIPEC mode at startup. Changes take effect after disconnecting.</sys:String>
+    <sys:String x:Key="MipecNoStatus" xmlns:sys="clr-namespace:System;assembly=mscorlib">Status is unavailable. Connect MIPEC or the simulator.</sys:String>
     <sys:String x:Key="WegstrMachineHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Metric G-code matching the Wegstr samples. Y is negative from the top-left origin; copper isolation, drilling, and outline cutting are separate TXT programs.</sys:String>
     <sys:String x:Key="WegstrSafeZ" xmlns:sys="clr-namespace:System;assembly=mscorlib">Safe Z (mm)</sys:String>
     <sys:String x:Key="WegstrSpindleRpm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Spindle speed (RPM)</sys:String>
@@ -396,6 +398,8 @@
     <sys:String x:Key="MipecToolNote" xmlns:sys="clr-namespace:System;assembly=mscorlib">Note</sys:String>
     <sys:String x:Key="MipecToolSlotLabel" xmlns:sys="clr-namespace:System;assembly=mscorlib">Magazine position</sys:String>
     <sys:String x:Key="MipecImportTools" xmlns:sys="clr-namespace:System;assembly=mscorlib">Import tools</sys:String>
+    <sys:String x:Key="MipecToolJsonFilter" xmlns:sys="clr-namespace:System;assembly=mscorlib">Tool library (JSON)</sys:String>
+    <sys:String x:Key="MipecImportToolsHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Choose a JSON tool library. Disconnect MIPEC first if it is connected.</sys:String>
     <sys:String x:Key="MipecExportTools" xmlns:sys="clr-namespace:System;assembly=mscorlib">Export tools</sys:String>
     <sys:String x:Key="MipecConfirmImportTools" xmlns:sys="clr-namespace:System;assembly=mscorlib">Replace the local library with the imported tools?</sys:String>
     <sys:String x:Key="MipecConfirmDeleteTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Delete the selected tool from the library?</sys:String>
