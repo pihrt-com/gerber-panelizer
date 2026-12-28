@@ -208,7 +208,7 @@
             </DockPanel>
         </Border>
 
-        <TabControl Grid.Row="1" Margin="16,12,16,16" BorderThickness="0" Background="Transparent" ItemContainerStyle="{StaticResource MainNavigationTab}">
+        <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedMainTab}" Margin="16,12,16,16" BorderThickness="0" Background="Transparent" ItemContainerStyle="{StaticResource MainNavigationTab}">
           <TabItem Header="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[PanelTab]}">
            <Grid Margin="0,12,0,0">
             <Grid.ColumnDefinitions>
@@ -292,15 +292,23 @@
                 <Border Grid.Row="1" Background="#EAF1F0" BorderBrush="#D4E1DF" BorderThickness="1" CornerRadius="9" Margin="0,12,0,12" Padding="16">
                     <Grid>
                         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-                        <StackPanel Orientation="Horizontal">
+                        <StackPanel>
+                          <WrapPanel>
                             <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WorkArea]}" Foreground="#486764" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding WorkAreaCaption}" Margin="6,0,0,0" Foreground="#145C57" FontWeight="SemiBold" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[ZoomHint]}" Margin="22,0,0,0" Foreground="#6A8582" FontSize="11" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding MachinePositionCaption}" Visibility="{Binding MachinePositionVisibility}" Margin="22,0,0,0" Foreground="#B42318" FontWeight="SemiBold" VerticalAlignment="Center" />
+                          </WrapPanel>
+                          <WrapPanel Visibility="{Binding MipecPanelSimulationVisibility}" Margin="0,8,0,0">
+                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrPause]}" IsEnabled="{Binding MipecMachine.CanPausePanelSimulation}" Command="{Binding MipecMachine.ActionCommand}" CommandParameter="Pause" Margin="0,0,8,0" />
+                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrStartContinue]}" IsEnabled="{Binding MipecMachine.CanResumePanelSimulation}" Command="{Binding MipecMachine.ActionCommand}" CommandParameter="Start" Margin="0,0,8,0" />
+                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrStop]}" Command="{Binding MipecMachine.ActionCommand}" CommandParameter="Stop" Foreground="#B42318" />
+                            <TextBlock Text="{Binding MipecMachine.ProgressText}" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="#486764" />
+                          </WrapPanel>
                         </StackPanel>
                         <Border Grid.Row="1" Background="White" BorderBrush="#0B766E" BorderThickness="2" Margin="0,14,0,0" ClipToBounds="True" AllowDrop="True" DragOver="WorkspaceDragOver" Drop="WorkspaceDrop">
                             <Grid>
-                                <local:PanelPreviewControl Placements="{Binding RenderPlacements}" Layers="{Binding Layers}" PanelWidthMm="{Binding WorkAreaWidthMm}" PanelHeightMm="{Binding WorkAreaHeightMm}" WorkspaceWidthMm="{Binding PreviewWorkspaceWidthMm}" WorkspaceHeightMm="{Binding PreviewWorkspaceHeightMm}" StagingAreaLabel="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[StagingArea]}" BoardContextNameLabel="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[BoardContextName]}" BoardContextLayersLabel="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[BoardContextLayers]}" MachinePositionXMillimetres="{Binding MachinePositionXMillimetres}" MachinePositionYMillimetres="{Binding MachinePositionYMillimetres}" MachinePath="{Binding MachinePositionHistory}" ShowMachinePosition="{Binding WegstrMachine.IsRunning}" MachinePositionLabel="{Binding MachinePositionCaption}" MachinePositionColor="{Binding MachinePositionColor}" CanModifyPlacements="{Binding CanModifyPanel}" MovePlacementCommand="{Binding MovePlacementCommand}" DeletePlacementCommand="{Binding DeletePlacementCommand}" />
+                                <local:PanelPreviewControl Placements="{Binding RenderPlacements}" Layers="{Binding Layers}" PanelWidthMm="{Binding WorkAreaWidthMm}" PanelHeightMm="{Binding WorkAreaHeightMm}" WorkspaceWidthMm="{Binding PreviewWorkspaceWidthMm}" WorkspaceHeightMm="{Binding PreviewWorkspaceHeightMm}" StagingAreaLabel="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[StagingArea]}" BoardContextNameLabel="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[BoardContextName]}" BoardContextLayersLabel="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[BoardContextLayers]}" MachinePositionXMillimetres="{Binding MachinePositionXMillimetres}" MachinePositionYMillimetres="{Binding MachinePositionYMillimetres}" MachinePath="{Binding MachinePositionHistory}" ShowMachinePosition="{Binding ShowMachinePosition}" MachinePositionLabel="{Binding MachinePositionCaption}" MachinePositionColor="{Binding MachinePositionColor}" CanModifyPlacements="{Binding CanModifyPanel}" MovePlacementCommand="{Binding MovePlacementCommand}" DeletePlacementCommand="{Binding DeletePlacementCommand}" />
                                 <StackPanel Visibility="{Binding EmptyPreviewVisibility}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
                                     <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[CanvasEmptyTitle]}" FontSize="18" FontWeight="SemiBold" Foreground="#42615E" HorizontalAlignment="Center" />
                                     <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[CanvasEmptyHint]}" Margin="0,6,0,0" Foreground="#71908D" HorizontalAlignment="Center" />
@@ -323,7 +331,7 @@
             </Grid>
            </Grid>
           </TabItem>
-          <TabItem Header="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrDirectTab]}">
+          <TabItem Header="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrDirectTab]}" IsEnabled="{Binding CanUseWegstrTab}">
             <local:WegstrMachineView DataContext="{Binding WegstrMachine}" />
           </TabItem>
           <TabItem Header="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecDirectTab]}">

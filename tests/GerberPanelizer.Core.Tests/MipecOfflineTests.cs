@@ -213,6 +213,102 @@ public sealed class MipecOfflineTests
     }
 
     [Fact]
+    public void PreviewSupportsAnIndependentManualToolChoicePerOperation()
+    {
+        var geometry = new MipecPanelPlan(1, [
+            new(MipecOperationKind.CopperTop, 2, PcbBounds.Empty, null),
+            new(MipecOperationKind.CopperBottom, 1, PcbBounds.Empty, null),
+            new(MipecOperationKind.Drill, 4, PcbBounds.Empty, 0.8),
+            new(MipecOperationKind.Drill, 7, PcbBounds.Empty, 1.0),
+            new(MipecOperationKind.Drill, 1, PcbBounds.Empty, 1.2),
+        ], 0);
+        MipecTool[] tools = [new(7, "Drill", "Drill", 0.8, 30, 0, "", 3), new(9, "Cutter", "Cutter", 1.2, 20, 0, "", 6)];
+        var plan = MipecPanelPlanner.AssignTools(geometry, tools, overrides: new Dictionary<int, int?>
+        {
+            [0] = 9, [1] = 7, [2] = 7, [3] = 7, [4] = null,
+        });
+        Assert.Equal(new int?[] { 9, 7, 7, 7, null }, plan.Operations.Select(operation => operation.Tool?.Number));
+        Assert.False(plan.Operations[2].HasDrillDiameterMismatch);
+        Assert.True(plan.Operations[3].HasDrillDiameterMismatch);
+        Assert.Equal(MipecToolMatch.Assigned, plan.Operations[3].ToolMatch);
+        Assert.Equal(3, plan.Operations[3].Tool?.Slot);
+        Assert.Equal(1.0, plan.Operations[3].Diameter);
+        Assert.Equal(MipecToolMatch.Missing, plan.Operations[4].ToolMatch);
+        Assert.Equal(9, MipecPanelPlanner.AssignTools(geometry, tools).Operations[4].Tool?.Number);
+    }
+
+    [Fact]
+    public void PanelSimulationUsesTransformedGeometryAndPausesBetweenRealPreviewPositions()
+    {
+        const string drill = "M48\nMETRIC,TZ,000.000\nT1C0.800\n%\nT1\nX2000Y1000\nM30\n";
+        var bounds = new PcbBounds(0, 0, 10, 5);
+        var board = new ImportedBoard("one", "Test", [
+            new("drill.drl", "", ManufacturingLayerKind.Drill, FileFormat.Excellon, drill, bounds, []),
+        ], bounds);
+        var placement = new BoardPlacement(board, new PcbPoint(18, 19), 90, BoardMirrorMode.MirrorX);
+        var tool = new MipecTool(7, "Drill", "Drill", 0.8, 30, 0, "", 3);
+        var geometry = MipecPanelPlanner.ReadGeometry([placement]);
+        Assert.False(MipecPanelSimulation.CanBuild(geometry));
+        var plan = MipecPanelSimulation.Build(MipecPanelPlanner.AssignTools(geometry, [tool]));
+        var simulator = new MipecSimulator();
+        simulator.LoadLibrary(new MipecToolLibrary([tool]));
+        simulator.Connect();
+        Assert.Null(simulator.Execute(MipecAction.Reference));
+        Assert.Null(simulator.PreparePanelSimulation(plan));
+        Assert.Null(simulator.Execute(MipecAction.Start));
+        Assert.True(simulator.IsPanelSimulationOpen);
+        var initial = simulator.PanelFrame!.Position;
+        Assert.Null(simulator.Execute(MipecAction.Advance));
+        Assert.NotEqual(initial, simulator.PanelFrame!.Position);
+        Assert.Null(simulator.Execute(MipecAction.Pause));
+        var paused = simulator.PanelFrame.Position;
+        Assert.NotNull(simulator.Execute(MipecAction.Advance));
+        Assert.Equal(paused, simulator.PanelFrame.Position);
+        Assert.Null(simulator.Execute(MipecAction.Start));
+        for (var tick = 0; tick < 100 && simulator.IsPanelSimulationOpen; tick++)
+            Assert.Null(simulator.Execute(MipecAction.Advance));
+
+        var expected = placement.TransformPoint(new PcbPoint(2, 1));
+        Assert.False(simulator.IsPanelSimulationOpen);
+        Assert.Equal(expected.X, simulator.PanelFrame.Position.X);
+        Assert.Equal(expected.Y, simulator.PanelFrame.Position.Y);
+        Assert.Equal(7, simulator.PanelFrame.ToolNumber);
+        Assert.Equal(simulator.Snapshot.Total, simulator.Snapshot.Progress);
+        Assert.Equal(default, simulator.Snapshot.Position);
+    }
+
+    [Fact]
+    public void PanelSimulationRunsCopperIsolationAndClosedOutlineWithTheirSelectedTools()
+    {
+        const string header = "%MOMM*%\n%FSLAX34Y34*%\n%ADD10C,0.200*%\nD10*\n";
+        var bounds = new PcbBounds(0, 0, 10, 5);
+        var board = new ImportedBoard("one", "Test", [
+            new("top.gtl", "", ManufacturingLayerKind.CopperTop, FileFormat.Gerber, header + "X30000Y20000D03*M02*", bounds, []),
+            new("outline.gko", "", ManufacturingLayerKind.Profile, FileFormat.Gerber,
+                header + "X0Y0D02*X100000Y0D01*X100000Y50000D01*X0Y50000D01*X0Y0D01*M02*", bounds, []),
+        ], bounds);
+        var geometry = MipecPanelPlanner.ReadGeometry([new BoardPlacement(board, new PcbPoint(12, 14))]);
+        MipecTool[] tools = [new(1, "Isolation", "", .2, 20, 0, "", 1), new(2, "Outline", "", 1, 25, 0, "", 2)];
+        var assigned = MipecPanelPlanner.AssignTools(geometry, tools, copperTool: 1, outlineTool: 2);
+        var plan = MipecPanelSimulation.Build(assigned);
+        var simulator = new MipecSimulator();
+        simulator.LoadLibrary(new MipecToolLibrary(tools));
+        simulator.Connect();
+        Assert.Null(simulator.Execute(MipecAction.Reference));
+        Assert.Null(simulator.PreparePanelSimulation(plan));
+        Assert.Null(simulator.Execute(MipecAction.Start));
+        var cutting = new HashSet<(MipecOperationKind, int)>();
+        for (var tick = 0; tick < 200 && simulator.IsPanelSimulationOpen; tick++)
+        {
+            Assert.Null(simulator.Execute(MipecAction.Advance));
+            if (simulator.PanelFrame is { Position.Z: < 0 } frame) cutting.Add((frame.Operation, frame.ToolNumber));
+        }
+        Assert.False(simulator.IsPanelSimulationOpen);
+        Assert.Contains((MipecOperationKind.CopperTop, 1), cutting);
+        Assert.Contains((MipecOperationKind.Outline, 2), cutting);
+    }
+
+    [Fact]
     public void PreviewWarnsAboutArcsAndRoutedDrillFilesInsteadOfCountingThemAsStraightSegmentsOrHoles()
     {
         var bounds = new PcbBounds(0, 0, 10, 5);

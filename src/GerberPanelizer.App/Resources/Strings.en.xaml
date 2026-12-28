@@ -448,7 +448,18 @@
     <sys:String x:Key="MipecReplayStableStatus" xmlns:sys="clr-namespace:System;assembly=mscorlib">Paired status replies match</sys:String>
     <sys:String x:Key="MipecPanelJobPreview" xmlns:sys="clr-namespace:System;assembly=mscorlib">Manufacturing job preview</sys:String>
     <sys:String x:Key="MipecPanelUnavailable" xmlns:sys="clr-namespace:System;assembly=mscorlib">Check board placement on the panel and details in the status log.</sys:String>
-    <sys:String x:Key="MipecJobPreviewHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Operation plan for the current panel. Counts are source elements and extents use their panel coordinates. Select tools for copper and outline. For drilling, verify the type of the tool matched by diameter.</sys:String>
+    <sys:String x:Key="MipecJobPreviewHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Select a tool in each row. You can use the same tool in several rows. Drilling shows a warning when the diameters differ.</sys:String>
+    <sys:String x:Key="MipecReturningToZero" xmlns:sys="clr-namespace:System;assembly=mscorlib">Returning to work zero.</sys:String>
+    <sys:String x:Key="MipecReturnZeroStopped" xmlns:sys="clr-namespace:System;assembly=mscorlib">Return to work zero stopped.</sys:String>
+    <sys:String x:Key="MipecPlanAutomaticTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Match diameter automatically</sys:String>
+    <sys:String x:Key="MipecStartPanelSimulation" xmlns:sys="clr-namespace:System;assembly=mscorlib">Start production simulation</sys:String>
+    <sys:String x:Key="MipecPanelSimulationNeedsTools" xmlns:sys="clr-namespace:System;assembly=mscorlib">Select a tool with a magazine position for every operation.</sys:String>
+    <sys:String x:Key="MipecPanelSimulationUnavailable" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulation is unavailable. Finish any movement or disconnect the machine.</sys:String>
+    <sys:String x:Key="MipecPanelSimulationNoGeometry" xmlns:sys="clr-namespace:System;assembly=mscorlib">A simulation path could not be built for an operation.</sys:String>
+    <sys:String x:Key="MipecPanelSimulationPreparing" xmlns:sys="clr-namespace:System;assembly=mscorlib">Preparing simulation paths…</sys:String>
+    <sys:String x:Key="MipecPanelSimulationCompleted" xmlns:sys="clr-namespace:System;assembly=mscorlib">MIPEC production simulation completed.</sys:String>
+    <sys:String x:Key="MipecPanelSimulationPosition" xmlns:sys="clr-namespace:System;assembly=mscorlib">MIPEC · T{0} · {1} · X {2:0.00} Y {3:0.00} Z {4:0.00} mm</sys:String>
+    <sys:String x:Key="MipecDrillDiameterMismatch" xmlns:sys="clr-namespace:System;assembly=mscorlib">Tool diameter {0:0.###} mm differs from hole diameter {1:0.###} mm</sys:String>
     <sys:String x:Key="MipecCopperTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Copper isolation tool</sys:String>
     <sys:String x:Key="MipecOutlineTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Outline tool</sys:String>
     <sys:String x:Key="MipecOrder" xmlns:sys="clr-namespace:System;assembly=mscorlib">Order</sys:String>

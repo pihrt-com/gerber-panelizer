@@ -1,7 +1,10 @@
 # Change log
 
-## Unreleased
+## 0.3.13 - 2026-12-28
 
+- Repeat simulated XYZ jog steps while a direction button is held. Animate return to work zero in three stages and use the shared USB connected label.
+- Select a tool independently on every row of the MIPEC manufacturing preview, including reusing a drill across several diameter groups with a mismatch warning.
+- Start a panel simulation from the assigned operations and follow the virtual drill hits, isolation paths, and outlines in the panel preview, with pause, resume, and stop controls.
 - Use the installed executable as the icon source for Windows shortcuts and skip recreating migrated shortcuts during updates to the same installation directory.
 - Add a Simulator checkbox to MIPEC machine settings, explain when no controller status is available, and fit long simulator fault and tool import labels. Select one of twelve circular magazine positions in a single row, with indicators for occupied, empty and unverified positions.
 - Label the settings tab **MIPEC machine**, following the **Wegstr machine** tab.

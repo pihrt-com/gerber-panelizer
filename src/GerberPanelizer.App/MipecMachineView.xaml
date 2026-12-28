@@ -5,8 +5,9 @@
              xmlns:mipec="clr-namespace:GerberPanelizer.Core.Machines.Mipec;assembly=GerberPanelizer.Core"
              Background="#F3F7F6">
     <UserControl.Resources>
-        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Style x:Key="MipecButtonBase" TargetType="ButtonBase">
             <Setter Property="MinHeight" Value="36" />
+            <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Padding" Value="12,8" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="FontWeight" Value="SemiBold" />
@@ -16,17 +17,24 @@
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Template">
                 <Setter.Value>
-                    <ControlTemplate TargetType="Button">
+                    <ControlTemplate TargetType="ButtonBase">
                         <Border x:Name="ButtonBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="9" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ButtonBorder" Property="Opacity" Value="0.90" /></Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="ButtonBorder" Property="Opacity" Value="0.78" /></Trigger>
                             <Trigger Property="IsEnabled" Value="False"><Setter TargetName="ButtonBorder" Property="Opacity" Value="0.48" /></Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+        </Style>
+        <Style TargetType="Button" BasedOn="{StaticResource MipecButtonBase}" />
+        <Style TargetType="RepeatButton" BasedOn="{StaticResource MipecButtonBase}">
+            <Setter Property="ClickMode" Value="Press" />
+            <Setter Property="Delay" Value="275" />
+            <Setter Property="Interval" Value="100" />
         </Style>
         <Style x:Key="MipecWrappingButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -125,7 +133,7 @@
                                     <ComboBox ItemsSource="{Binding Ports}" SelectedItem="{Binding SelectedPort}" IsEnabled="{Binding CanSelectPort}" MinWidth="130" />
                                 </DockPanel>
                             </StackPanel>
-                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrConnect]}" Style="{StaticResource MipecPrimaryButton}" Command="{Binding ActionCommand}" CommandParameter="Connect" Margin="0,10,0,7" />
+                            <Button Content="{Binding ConnectionButtonText}" Style="{StaticResource MipecPrimaryButton}" Command="{Binding ActionCommand}" CommandParameter="Connect" Margin="0,10,0,7" />
                             <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrDisconnect]}" Command="{Binding ActionCommand}" CommandParameter="Disconnect" />
                             <TextBlock Text="{Binding LiveVectorIndex, Mode=OneWay}" Style="{StaticResource MipecMutedText}" TextWrapping="Wrap" />
                         </StackPanel>
@@ -165,9 +173,9 @@
                                 <Grid Grid.Column="0">
                                     <Grid.RowDefinitions><RowDefinition Height="42" /><RowDefinition Height="42" /><RowDefinition Height="42" /></Grid.RowDefinitions>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="54" /><ColumnDefinition Width="54" /><ColumnDefinition Width="54" /></Grid.ColumnDefinitions>
-                                    <Button Grid.Row="0" Grid.Column="1" Content="Y+" Command="{Binding ActionCommand}" CommandParameter="Jog Y +" /><Button Grid.Row="1" Grid.Column="0" Content="X−" Command="{Binding ActionCommand}" CommandParameter="Jog X -" /><Button Grid.Row="1" Grid.Column="2" Content="X+" Command="{Binding ActionCommand}" CommandParameter="Jog X +" /><Button Grid.Row="2" Grid.Column="1" Content="Y−" Command="{Binding ActionCommand}" CommandParameter="Jog Y -" />
+                                    <RepeatButton Grid.Row="0" Grid.Column="1" Content="Y+" Command="{Binding ActionCommand}" CommandParameter="Jog Y +" /><RepeatButton Grid.Row="1" Grid.Column="0" Content="X−" Command="{Binding ActionCommand}" CommandParameter="Jog X -" /><RepeatButton Grid.Row="1" Grid.Column="2" Content="X+" Command="{Binding ActionCommand}" CommandParameter="Jog X +" /><RepeatButton Grid.Row="2" Grid.Column="1" Content="Y−" Command="{Binding ActionCommand}" CommandParameter="Jog Y -" />
                                 </Grid>
-                                <StackPanel Grid.Column="2"><Button Content="Z+" Height="58" Command="{Binding ActionCommand}" CommandParameter="Jog Z +" /><Button Content="Z−" Height="58" Command="{Binding ActionCommand}" CommandParameter="Jog Z -" Margin="0,8,0,0" /></StackPanel>
+                                <StackPanel Grid.Column="2"><RepeatButton Content="Z+" Height="58" Command="{Binding ActionCommand}" CommandParameter="Jog Z +" /><RepeatButton Content="Z−" Height="58" Command="{Binding ActionCommand}" CommandParameter="Jog Z -" Margin="0,8,0,0" /></StackPanel>
                                 <StackPanel Grid.Column="4"><Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrGoToZero]}" Command="{Binding ActionCommand}" CommandParameter="GoToZero" Margin="0,0,0,7" /><Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecReferenceZ]}" Command="{Binding ActionCommand}" CommandParameter="Reference Z" Margin="0,0,0,7" /><Button Content="{Binding CoordinateMode}" Command="{Binding ActionCommand}" CommandParameter="Coordinates" /></StackPanel>
                             </Grid>
                             <Grid Margin="0,13,0,0">

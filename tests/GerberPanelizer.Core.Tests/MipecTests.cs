@@ -76,7 +76,61 @@ public sealed class MipecTests
         Assert.Equal("MipecBlockedRange", simulator.Execute(MipecAction.Jog, "X", double.NaN));
         Assert.Null(simulator.Execute(MipecAction.Jog, "X", -1));
         Assert.Null(simulator.Execute(MipecAction.GoToZero));
+        Assert.Equal(MipecSimulator.Travel - 1, simulator.Snapshot.Position.X);
+        for (var tick = 0; tick < 30 && simulator.IsReturningToZero; tick++)
+            Assert.Null(simulator.AdvanceReturnToZero());
+        Assert.False(simulator.IsReturningToZero);
         Assert.Equal(MipecSimulator.Travel, simulator.Snapshot.Position.X);
+    }
+
+    [Theory]
+    [InlineData("complete")]
+    [InlineData("stop")]
+    [InlineData("fault")]
+    [InlineData("disconnect")]
+    public void ReturnToWorkZeroMovesZThenXyAndCanBeInterrupted(string interruption)
+    {
+        var simulator = new MipecSimulator();
+        simulator.Connect();
+        Assert.Null(simulator.Execute(MipecAction.Reference));
+        Assert.Null(simulator.Execute(MipecAction.Jog, "X", 2));
+        Assert.Null(simulator.Execute(MipecAction.Zero, "X"));
+        Assert.Null(simulator.Execute(MipecAction.Jog, "X", 6));
+        Assert.Null(simulator.Execute(MipecAction.Jog, "Y", 4));
+        Assert.Null(simulator.Execute(MipecAction.Jog, "Z", -1));
+        var initial = simulator.Snapshot.Position;
+        var origin = simulator.Snapshot.Origin;
+
+        Assert.Null(simulator.Execute(MipecAction.GoToZero));
+        Assert.True(simulator.IsReturningToZero);
+        Assert.Equal(initial, simulator.Snapshot.Position);
+        Assert.Equal("MipecBlockedState", simulator.Execute(MipecAction.Jog, "X", 1));
+        Assert.Null(simulator.AdvanceReturnToZero());
+        Assert.Equal(initial.X, simulator.Snapshot.Position.X);
+        Assert.True(simulator.Snapshot.Position.Z > initial.Z);
+
+        switch (interruption)
+        {
+            case "stop": Assert.Null(simulator.Execute(MipecAction.Stop)); break;
+            case "fault": simulator.ToggleFault(MipecFault.Cover); break;
+            case "disconnect": simulator.Disconnect(); break;
+            default:
+                for (var tick = 0; tick < 40 && simulator.IsReturningToZero; tick++)
+                {
+                    var previous = simulator.Snapshot.Position;
+                    Assert.Null(simulator.AdvanceReturnToZero());
+                    var current = simulator.Snapshot.Position;
+                    if (current.X != previous.X || current.Y != previous.Y) Assert.Equal(origin.Z + 2, current.Z);
+                }
+                Assert.Equal(origin, simulator.Snapshot.Position);
+                Assert.Equal(origin, simulator.Snapshot.Origin);
+                break;
+        }
+
+        Assert.False(simulator.IsReturningToZero);
+        var stopped = simulator.Snapshot.Position;
+        Assert.Null(simulator.AdvanceReturnToZero());
+        Assert.Equal(stopped, simulator.Snapshot.Position);
     }
 
     [Fact]

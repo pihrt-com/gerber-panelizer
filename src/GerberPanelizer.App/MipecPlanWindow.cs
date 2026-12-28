@@ -1,5 +1,7 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using GerberPanelizer.Core.Machines.Mipec;
 using GerberPanelizer.Core.Panelization;
@@ -8,15 +10,49 @@ namespace GerberPanelizer.App;
 
 internal sealed class MipecPlanWindow : Window
 {
-    private sealed record ToolChoice(int? Number, string Label);
-    private sealed record PlanRow(int Number, string Operation, string Elements, string Moves, string Diameter, string Area,
-        string Tool, string Slot, string Check);
+    private sealed record ToolChoice(int? Number, string Label, bool Automatic = false);
 
-    public MipecPlanWindow(Window owner, IReadOnlyList<BoardPlacement> boards, IReadOnlyList<MipecTool> tools)
+    private sealed class PlanRow(int number, MipecPlanOperation operation, IReadOnlyList<ToolChoice> choices,
+        ToolChoice initialChoice, Action changed) : ObservableObject
+    {
+        private ToolChoice selection = initialChoice;
+        private string slot = "—";
+        private string check = string.Empty;
+
+        public int Number { get; } = number;
+        public string Operation { get; } = L($"MipecPlan{operation.Kind}");
+        public string Elements { get; } = operation.Elements.ToString("N0");
+        public string Moves { get; } = operation.EstimatedMoves?.ToString("N0") ?? "—";
+        public string Diameter { get; } = operation.Diameter?.ToString("0.###") ?? "—";
+        public string Area { get; } = operation.Bounds.IsEmpty ? "—"
+            : $"{operation.Bounds.MinX:0.##}, {operation.Bounds.MinY:0.##} → {operation.Bounds.MaxX:0.##}, {operation.Bounds.MaxY:0.##}";
+        public IReadOnlyList<ToolChoice> Choices { get; } = choices;
+        public ToolChoice Selection
+        {
+            get => selection;
+            set { if (value is not null && SetProperty(ref selection, value)) changed(); }
+        }
+        public string Slot => slot;
+        public string Check => check;
+
+        public void Update(MipecPlanOperation result)
+        {
+            SetProperty(ref slot, result.Tool?.Slot?.ToString() ?? "—", nameof(Slot));
+            var text = L($"MipecMatch{result.ToolMatch}");
+            if (selection.Automatic && result.Tool is { } tool)
+                text = $"T{tool.Number} · {text}";
+            if (result.HasDrillDiameterMismatch)
+                text += $" · {string.Format(L("MipecDrillDiameterMismatch"), result.Tool!.Diameter, result.Diameter)}";
+            SetProperty(ref check, text, nameof(Check));
+        }
+    }
+
+    public MipecPlanWindow(Window owner, IReadOnlyList<BoardPlacement> boards, IReadOnlyList<MipecTool> tools,
+        Func<bool> canStartSimulation, Func<MipecPanelSimulation, string?> startSimulation)
     {
         Owner = owner;
         Title = L("MipecPanelJobPreview");
-        Width = 1040;
+        Width = 1180;
         Height = 470;
         MinWidth = 680;
         MinHeight = 330;
@@ -27,31 +63,82 @@ internal sealed class MipecPlanWindow : Window
         DockPanel.SetDock(top, Dock.Top);
         panel.Children.Add(top);
         top.Children.Add(new TextBlock { Text = L("MipecJobPreviewHint"), TextWrapping = TextWrapping.Wrap });
-        var choices = new WrapPanel { Margin = new Thickness(0, 8, 0, 8) };
-        top.Children.Add(choices);
-        var items = new[] { new ToolChoice(null, "—") }
-            .Concat(tools.Select(tool => new ToolChoice(tool.Number, $"T{tool.Number} · {tool.Name}"))).ToArray();
-        var copper = AddChoice("MipecCopperTool");
-        var outline = AddChoice("MipecOutlineTool");
-        var summary = new TextBlock { Margin = new Thickness(0, 0, 0, 8), TextWrapping = TextWrapping.Wrap };
+        var noTool = new ToolChoice(null, "—");
+        var autoTool = new ToolChoice(null, L("MipecPlanAutomaticTool"), Automatic: true);
+        ToolChoice[] manualChoices = [noTool, .. tools.Select(tool => new ToolChoice(tool.Number, $"T{tool.Number} · {tool.Name} · {tool.Diameter:0.###} mm"))];
+        ToolChoice[] drillChoices = [autoTool, .. manualChoices];
+        var summary = new TextBlock { Margin = new Thickness(0, 8, 0, 8), TextWrapping = TextWrapping.Wrap };
         top.Children.Add(summary);
+        var actions = new DockPanel { Margin = new Thickness(0, 10, 0, 0), LastChildFill = true };
+        DockPanel.SetDock(actions, Dock.Bottom);
+        panel.Children.Add(actions);
+        var start = new Button { Content = L("MipecStartPanelSimulation"), IsEnabled = false, Margin = new Thickness(8, 0, 0, 0) };
+        DockPanel.SetDock(start, Dock.Right);
+        actions.Children.Add(start);
+        var simulationStatus = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
+        actions.Children.Add(simulationStatus);
 
         var grid = new DataGrid { IsReadOnly = true, AutoGenerateColumns = false, CanUserAddRows = false, CanUserSortColumns = false };
         foreach (var (key, property) in new[]
         {
             ("MipecOrder", nameof(PlanRow.Number)), ("WegstrOperations", nameof(PlanRow.Operation)),
             ("MipecSourceElements", nameof(PlanRow.Elements)), ("MipecEstimatedMoves", nameof(PlanRow.Moves)),
-            ("MipecToolDiameter", nameof(PlanRow.Diameter)),
-            ("MipecPanelArea", nameof(PlanRow.Area)), ("MipecToolNumber", nameof(PlanRow.Tool)),
-            ("MipecToolSlotLabel", nameof(PlanRow.Slot)), ("MipecToolCheck", nameof(PlanRow.Check)),
+            ("MipecToolDiameter", nameof(PlanRow.Diameter)), ("MipecPanelArea", nameof(PlanRow.Area)),
         })
             grid.Columns.Add(new DataGridTextColumn { Header = L(key), Binding = new Binding(property) });
+        var picker = new FrameworkElementFactory(typeof(ComboBox));
+        picker.SetBinding(ItemsControl.ItemsSourceProperty, new Binding(nameof(PlanRow.Choices)));
+        picker.SetBinding(Selector.SelectedItemProperty, new Binding(nameof(PlanRow.Selection)) { Mode = BindingMode.OneWay });
+        picker.AddHandler(Selector.SelectionChangedEvent, new SelectionChangedEventHandler((sender, _) =>
+        {
+            if (sender is ComboBox { DataContext: PlanRow row, SelectedItem: ToolChoice selection })
+                row.Selection = selection;
+        }));
+        picker.SetValue(ItemsControl.DisplayMemberPathProperty, nameof(ToolChoice.Label));
+        picker.SetValue(AutomationProperties.NameProperty, L("MipecToolNumber"));
+        grid.Columns.Add(new DataGridTemplateColumn { Header = L("MipecToolNumber"), Width = 200,
+            CellTemplate = new DataTemplate { VisualTree = picker } });
+        grid.Columns.Add(new DataGridTextColumn { Header = L("MipecToolSlotLabel"), Binding = new Binding(nameof(PlanRow.Slot)) });
+        grid.Columns.Add(new DataGridTextColumn { Header = L("MipecToolCheck"), Binding = new Binding(nameof(PlanRow.Check)) });
         panel.Children.Add(grid);
         MipecPanelPlan? geometry = null;
+        MipecPanelPlan? selectedPlan = null;
+        PlanRow[] rows = [];
         var closed = false;
-        copper.SelectionChanged += (_, _) => Refresh();
-        outline.SelectionChanged += (_, _) => Refresh();
         Closed += (_, _) => closed = true;
+        start.Click += async (_, _) =>
+        {
+            if (selectedPlan is not { } plan || !MipecPanelSimulation.CanBuild(plan) || !canStartSimulation()) return;
+            start.IsEnabled = false;
+            grid.IsEnabled = false;
+            simulationStatus.Text = L("MipecPanelSimulationPreparing");
+            MipecPanelSimulation? simulation = null;
+            string? preparationError = null;
+            try
+            {
+                simulation = await Task.Run(() => MipecPanelSimulation.Build(plan)).ConfigureAwait(false);
+            }
+            catch (Exception exception) when (exception is InvalidOperationException or ArithmeticException or ArgumentException)
+            {
+                preparationError = exception.Message.StartsWith("MipecPanelSimulation", StringComparison.Ordinal)
+                    ? exception.Message : "MipecPanelSimulationNoGeometry";
+                AppLog.Warning("MIPEC panel simulation could not construct virtual toolpaths.", exception);
+            }
+
+            await Dispatcher.InvokeAsync(() =>
+            {
+                if (closed) return;
+                var error = simulation is null ? preparationError : startSimulation(simulation);
+                if (error is null)
+                {
+                    Close();
+                    return;
+                }
+                simulationStatus.Text = L(error);
+                grid.IsEnabled = true;
+                start.IsEnabled = canStartSimulation();
+            });
+        };
         ContentRendered += async (_, _) =>
         {
             if (geometry is not null) return;
@@ -59,7 +146,12 @@ internal sealed class MipecPlanWindow : Window
             try
             {
                 geometry = await Task.Run(() => MipecPanelPlanner.ReadGeometry(boards));
-                if (!closed) Refresh();
+                if (closed) return;
+                rows = geometry.Operations.Select((operation, i) => operation.Kind == MipecOperationKind.Drill
+                    ? new PlanRow(i + 1, operation, drillChoices, autoTool, Refresh)
+                    : new PlanRow(i + 1, operation, manualChoices, noTool, Refresh)).ToArray();
+                Refresh();
+                grid.ItemsSource = rows;
             }
             catch (Exception exception) when (exception is FormatException or OverflowException or InvalidOperationException or ArgumentException)
             {
@@ -68,26 +160,14 @@ internal sealed class MipecPlanWindow : Window
             }
         };
 
-        ComboBox AddChoice(string key)
-        {
-            choices.Children.Add(new TextBlock { Text = L(key), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
-            var box = new ComboBox { ItemsSource = items, DisplayMemberPath = nameof(ToolChoice.Label), SelectedIndex = 0,
-                Width = 160, Margin = new Thickness(0, 0, 14, 0) };
-            choices.Children.Add(box);
-            return box;
-        }
-
         void Refresh()
         {
-            if (geometry is null) return;
-            var plan = MipecPanelPlanner.AssignTools(geometry, tools, (copper.SelectedItem as ToolChoice)?.Number,
-                (outline.SelectedItem as ToolChoice)?.Number);
-            grid.ItemsSource = plan.Operations.Select((operation, i) => new PlanRow(i + 1,
-                L($"MipecPlan{operation.Kind}"), operation.Elements.ToString("N0"), operation.EstimatedMoves?.ToString("N0") ?? "—",
-                operation.Diameter?.ToString("0.###") ?? "—",
-                operation.Bounds.IsEmpty ? "—" : $"{operation.Bounds.MinX:0.##}, {operation.Bounds.MinY:0.##} → {operation.Bounds.MaxX:0.##}, {operation.Bounds.MaxY:0.##}",
-                operation.Tool is { } tool ? $"T{tool.Number} · {tool.Name}" : "—",
-                operation.Tool?.Slot?.ToString() ?? "—", L($"MipecMatch{operation.ToolMatch}"))).ToArray();
+            if (geometry is null || closed) return;
+            var overrides = rows.Where(row => !row.Selection.Automatic)
+                .ToDictionary(row => row.Number - 1, row => row.Selection.Number);
+            var plan = MipecPanelPlanner.AssignTools(geometry, tools, overrides: overrides);
+            selectedPlan = plan;
+            for (var index = 0; index < rows.Length; index++) rows[index].Update(plan.Operations[index]);
             var sequence = new List<string>();
             int? previous = null;
             foreach (var operation in plan.Operations)
@@ -98,6 +178,9 @@ internal sealed class MipecPlanWindow : Window
             }
             summary.Text = string.Format(L("MipecPlanSummary"), plan.Boards,
                 plan.Operations.Count, plan.SourceWarnings, string.Join(" → ", sequence));
+            start.IsEnabled = MipecPanelSimulation.CanBuild(plan) && canStartSimulation();
+            simulationStatus.Text = !MipecPanelSimulation.CanBuild(plan) ? L("MipecPanelSimulationNeedsTools")
+                : !start.IsEnabled ? L("MipecPanelSimulationUnavailable") : string.Empty;
         }
     }
 

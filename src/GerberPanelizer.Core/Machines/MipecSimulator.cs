@@ -56,11 +56,19 @@ public static class MipecSafetyInterlocks
 public sealed class MipecSimulator
 {
     public const double Travel = 100;
+    public const int PanelTickMilliseconds = 40;
+    private const double ReturnClearance = 2;
+    private const double ReturnDistancePerTick = 0.8;
     private readonly HashSet<MipecFault> faults = [];
     private readonly HashSet<int> missingTools = [];
+    private readonly Queue<MipecPosition> returnWaypoints = new();
     private MipecToolLibrary library = new([]);
     private int? jobTool;
+    private MipecPanelPlayback? panelPlayback;
     public MipecSnapshot Snapshot { get; private set; } = Offline();
+    public bool IsReturningToZero => returnWaypoints.Count > 0;
+    public bool IsPanelSimulationOpen => panelPlayback is not null && Snapshot.State is MipecState.Active or MipecState.Pause;
+    public MipecPanelFrame? PanelFrame => panelPlayback?.Frame;
     public event Action? Changed;
 
     public IReadOnlyList<MipecSlot> Slots => Enumerable.Range(1, MipecToolLibrary.SlotCount)
@@ -93,6 +101,8 @@ public sealed class MipecSimulator
 
     public void Disconnect()
     {
+        returnWaypoints.Clear();
+        panelPlayback = null;
         jobTool = null;
         Publish(Offline());
     }
@@ -102,6 +112,8 @@ public sealed class MipecSimulator
     public void ToggleFault(MipecFault fault)
     {
         if (!Snapshot.Connected || !Enum.IsDefined(fault)) return;
+        returnWaypoints.Clear();
+        panelPlayback = null;
         var active = faults.Add(fault);
         if (!active) faults.Remove(fault);
         var state = faults.Contains(MipecFault.Emergency) ? MipecState.Emergency :
@@ -118,6 +130,16 @@ public sealed class MipecSimulator
 
     public string? Check(MipecAction action, string? axis = null, double delta = 0, int slot = 0)
     {
+        if (IsReturningToZero)
+        {
+            if (action == MipecAction.Stop) return null;
+            if (action != MipecAction.SpindleOff) return "MipecBlockedState";
+        }
+        return CheckInterlocks(action, axis, delta, slot);
+    }
+
+    private string? CheckInterlocks(MipecAction action, string? axis = null, double delta = 0, int slot = 0)
+    {
         var target = Target(action, axis, delta);
         var slotTool = library.Tools.SingleOrDefault(tool => tool.Slot == slot);
         var slotOccupied = slotTool is not null && !missingTools.Contains(slotTool.Number) &&
@@ -128,7 +150,7 @@ public sealed class MipecSimulator
             MipecAction.Change => slotOccupied,
             MipecAction.Return or MipecAction.Release => Snapshot.ToolNumber.HasValue,
             MipecAction.Prepare or MipecAction.SpindleOn => Snapshot.ToolNumber.HasValue,
-            MipecAction.Start or MipecAction.Advance => jobTool.HasValue && Snapshot.ToolNumber == jobTool,
+            MipecAction.Start or MipecAction.Advance => panelPlayback is not null || jobTool.HasValue && Snapshot.ToolNumber == jobTool,
             _ => true,
         };
         var inventoryKnown = Snapshot.ToolState is MipecSpindleTool.Empty or MipecSpindleTool.Loaded ||
@@ -153,8 +175,10 @@ public sealed class MipecSimulator
                     Referenced = axis != "Z" || state.Referenced == true, Position = Target(action, axis, 0), Origin = default });
                 break;
             case MipecAction.Jog:
-            case MipecAction.GoToZero:
                 Publish(state with { Position = Target(action, axis, delta) });
+                break;
+            case MipecAction.GoToZero:
+                StartReturnToZero();
                 break;
             case MipecAction.Zero:
                 Publish(state with { Origin = Coordinate(state.Origin, state.Position, axis) });
@@ -180,6 +204,7 @@ public sealed class MipecSimulator
                     ToolState = tool.HasValue ? MipecSpindleTool.Loaded : MipecSpindleTool.Empty });
                 break;
             case MipecAction.Prepare:
+                panelPlayback = null;
                 jobTool = state.ToolNumber;
                 Publish(state with { Progress = 0, Total = 100 });
                 break;
@@ -187,6 +212,17 @@ public sealed class MipecSimulator
                 Publish(state with { State = MipecState.Active, SpindleOn = true });
                 break;
             case MipecAction.Advance:
+                if (panelPlayback is { } playback)
+                {
+                    playback.Advance(TimeSpan.FromMilliseconds(PanelTickMilliseconds));
+                    Publish(state with
+                    {
+                        State = playback.Completed ? MipecState.Idle : MipecState.Active,
+                        Progress = playback.Progress, SpindleOn = !playback.Completed,
+                        ToolNumber = playback.Frame.ToolNumber, ToolState = MipecSpindleTool.Loaded,
+                    });
+                    break;
+                }
                 var progress = state.Progress + 1;
                 Publish(progress >= state.Total ? state with { State = MipecState.Idle, SpindleOn = false, Progress = progress }
                     : state with { Progress = progress });
@@ -195,17 +231,78 @@ public sealed class MipecSimulator
                 Publish(state with { State = MipecState.Pause, SpindleOn = false });
                 break;
             case MipecAction.Stop:
+                returnWaypoints.Clear();
+                panelPlayback = null;
                 Publish(state with { State = MipecState.Braking, SpindleOn = false });
                 jobTool = null;
                 Publish(state with { State = state.Referenced == true ? MipecState.Idle : MipecState.NotReferenced,
                     SpindleOn = false, Progress = 0, Total = 0 });
                 break;
             case MipecAction.Recover:
+                panelPlayback = null;
                 jobTool = null;
                 Publish(state with { State = state.Referenced == true ? MipecState.Idle : MipecState.NotReferenced,
                     SpindleOn = false, ToolState = state.ToolNumber.HasValue ? MipecSpindleTool.Loaded : MipecSpindleTool.Empty,
                     Progress = 0, Total = 0 });
                 break;
+        }
+        return null;
+    }
+
+    public string? PreparePanelSimulation(MipecPanelSimulation plan)
+    {
+        var reason = Check(MipecAction.Jog, "X");
+        if (reason is not null) return reason;
+        if (plan.Moves.Select(move => move.ToolNumber).Distinct().Any(number =>
+                !library.Tools.Any(tool => tool.Number == number && tool.Slot.HasValue) || missingTools.Contains(number)))
+            return "MipecBlockedTool";
+
+        panelPlayback = new(plan);
+        jobTool = null;
+        Publish(Snapshot with { Total = panelPlayback.Total, Progress = 0 });
+        return null;
+    }
+
+    private void StartReturnToZero()
+    {
+        var position = Snapshot.Position;
+        var origin = Snapshot.Origin;
+        if (position == origin) return;
+
+        var clearance = Math.Max(position.Z, Math.Min(Travel, origin.Z + ReturnClearance));
+        var lift = position with { Z = clearance };
+        var aboveOrigin = origin with { Z = clearance };
+        if (lift != position) returnWaypoints.Enqueue(lift);
+        if (aboveOrigin != lift) returnWaypoints.Enqueue(aboveOrigin);
+        if (origin != aboveOrigin) returnWaypoints.Enqueue(origin);
+        Changed?.Invoke();
+    }
+
+    public string? AdvanceReturnToZero()
+    {
+        if (!returnWaypoints.TryPeek(out var target)) return null;
+        var reason = CheckInterlocks(MipecAction.GoToZero);
+        if (reason is not null)
+        {
+            returnWaypoints.Clear();
+            Changed?.Invoke();
+            return reason;
+        }
+
+        var position = Snapshot.Position;
+        var x = target.X - position.X;
+        var y = target.Y - position.Y;
+        var z = target.Z - position.Z;
+        var distance = Math.Sqrt(x * x + y * y + z * z);
+        if (distance <= ReturnDistancePerTick)
+        {
+            returnWaypoints.Dequeue();
+            Publish(Snapshot with { Position = target });
+        }
+        else
+        {
+            var fraction = ReturnDistancePerTick / distance;
+            Publish(Snapshot with { Position = new(position.X + x * fraction, position.Y + y * fraction, position.Z + z * fraction) });
         }
         return null;
     }

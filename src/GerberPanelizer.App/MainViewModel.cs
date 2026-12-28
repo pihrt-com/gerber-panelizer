@@ -46,6 +46,8 @@ public sealed class MainViewModel : ObservableObject
     private double previewWorkspaceHeightMm;
     private WorkAreaPresetChoice? selectedWorkAreaPreset;
     private bool machinePositionDirty;
+    private bool mipecPanelWasOpen;
+    private int selectedMainTab;
 
     public MainViewModel(Window owner)
     {
@@ -80,7 +82,9 @@ public sealed class MainViewModel : ObservableObject
         CheckForUpdatesCommand = new(_ => CheckForUpdates(showCurrentResult: true), _ => !IsCheckingForUpdates);
         WegstrMachine = new WegstrMachineViewModel(owner, PrepareWegstrPrograms, () => new WegstrDirectSettings(settings.WegstrCalibrationX, settings.WegstrCalibrationY, settings.WegstrCalibrationZ, settings.WegstrSpeedPercent, settings.WegstrSafeZMm, settings.WegstrAutoLevelRasterMm, settings.WegstrAutoLevelSafeZMm, settings.WegstrAutoLevelZBacklashSteps), () => settings.WegstrSafetyNoticeAcknowledged, AcknowledgeWegstrSafetyNotice);
         MipecMachine = new MipecViewModel(owner, () => settings,
-            panelForPreview: () => TryGetPanelPlacements(out var placements) ? placements : null);
+            panelForPreview: () => TryGetPanelPlacements(out var placements) ? placements : null,
+            panelSimulationAvailable: () => !WegstrMachine.IsRunning && !WegstrMachine.IsManualMoving);
+        MipecMachine.PanelSimulationChanged += OnMipecPanelSimulationChanged;
         WegstrMachine.PropertyChanged += OnWegstrMachinePropertyChanged;
         owner.Loaded += OnOwnerLoaded;
         AddStatus(StatusSeverity.Information, statusText, [L("DiagnosticsLogPath", AppLog.LogFilePath)]);
@@ -129,6 +133,7 @@ public sealed class MainViewModel : ObservableObject
         get => selectedWorkAreaPreset;
         set
         {
+            if (!CanModifyPanel) return;
             if (!SetProperty(ref selectedWorkAreaPreset, value) || value is null) return;
             settings.ActiveWorkAreaPresetName = value.Name;
             settings.WorkAreaWidthMm = value.WidthMm;
@@ -146,12 +151,20 @@ public sealed class MainViewModel : ObservableObject
     public double PreviewWorkspaceWidthMm => previewWorkspaceWidthMm;
     public double PreviewWorkspaceHeightMm => previewWorkspaceHeightMm;
     public IReadOnlyList<BoardPlacement> RenderPlacements => panelization?.Placements ?? Array.Empty<BoardPlacement>();
-    public double MachinePositionXMillimetres => WegstrMachine.PositionXMillimetres;
-    public double MachinePositionYMillimetres => WegstrMachine.PositionYMillimetres + WorkAreaHeightMm;
-    public string MachinePositionCaption => L("WegstrMachinePosition", MachinePositionXMillimetres, MachinePositionYMillimetres);
+    public int SelectedMainTab { get => selectedMainTab; set => SetProperty(ref selectedMainTab, value); }
+    public double MachinePositionXMillimetres => MipecMachine.IsPanelSimulationOpen && MipecMachine.PanelFrame is { } frame
+        ? frame.Position.X : WegstrMachine.PositionXMillimetres;
+    public double MachinePositionYMillimetres => MipecMachine.IsPanelSimulationOpen && MipecMachine.PanelFrame is { } frame
+        ? frame.Position.Y : WegstrMachine.PositionYMillimetres + WorkAreaHeightMm;
+    public string MachinePositionCaption => MipecMachine.IsPanelSimulationOpen && MipecMachine.PanelFrame is { } frame
+        ? L("MipecPanelSimulationPosition", frame.ToolNumber, L($"MipecPlan{frame.Operation}"), frame.Position.X, frame.Position.Y, frame.Position.Z)
+        : L("WegstrMachinePosition", MachinePositionXMillimetres, MachinePositionYMillimetres);
     public string MachinePositionColor => settings.WegstrMachinePositionColor;
-    public Visibility MachinePositionVisibility => WegstrMachine.IsRunning ? Visibility.Visible : Visibility.Collapsed;
-    public bool CanModifyPanel => !WegstrMachine.IsRunning && !WegstrMachine.IsManualMoving;
+    public bool ShowMachinePosition => WegstrMachine.IsRunning || MipecMachine.IsPanelSimulationOpen;
+    public Visibility MachinePositionVisibility => ShowMachinePosition ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility MipecPanelSimulationVisibility => MipecMachine.IsPanelSimulationOpen ? Visibility.Visible : Visibility.Collapsed;
+    public bool CanUseWegstrTab => !MipecMachine.IsPanelSimulationOpen;
+    public bool CanModifyPanel => !WegstrMachine.IsRunning && !WegstrMachine.IsManualMoving && !MipecMachine.IsPanelSimulationOpen;
     public string ManufacturingSide
     {
         get => manufacturingSide;
@@ -209,6 +222,7 @@ public sealed class MainViewModel : ObservableObject
                 machinePositionTimer.Stop();
             }
             OnPropertyChanged(nameof(MachinePositionVisibility));
+            OnPropertyChanged(nameof(ShowMachinePosition));
         }
         if (eventArgs.PropertyName is nameof(WegstrMachineViewModel.IsRunning) or nameof(WegstrMachineViewModel.IsManualMoving))
         {
@@ -217,21 +231,47 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
+    private void OnMipecPanelSimulationChanged()
+    {
+        var open = MipecMachine.IsPanelSimulationOpen;
+        if (!open && !mipecPanelWasOpen) return;
+        if (open && !mipecPanelWasOpen)
+        {
+            MachinePositionHistory.Clear();
+            SelectedMainTab = 0;
+        }
+
+        if (MipecMachine.PanelFrame is { } frame) RecordMachinePosition(new(frame.Position.X, frame.Position.Y));
+        OnPropertyChanged(nameof(MachinePositionXMillimetres));
+        OnPropertyChanged(nameof(MachinePositionYMillimetres));
+        OnPropertyChanged(nameof(MachinePositionCaption));
+        if (mipecPanelWasOpen == open) return;
+
+        mipecPanelWasOpen = open;
+        OnPropertyChanged(nameof(ShowMachinePosition));
+        OnPropertyChanged(nameof(MachinePositionVisibility));
+        OnPropertyChanged(nameof(MipecPanelSimulationVisibility));
+        OnPropertyChanged(nameof(CanUseWegstrTab));
+        OnPropertyChanged(nameof(CanModifyPanel));
+        RefreshPanelMutationCommands();
+        if (!open && MipecMachine.PanelFrame is not null)
+            AddStatus(StatusSeverity.Success, L("MipecPanelSimulationCompleted"));
+    }
+
     private void OnMachinePositionTimerTick(object? sender, EventArgs eventArgs) => PublishMachinePosition();
 
     private void PublishMachinePosition()
     {
         if (!machinePositionDirty) return;
-        RecordMachinePosition();
+        RecordMachinePosition(new(MachinePositionXMillimetres, MachinePositionYMillimetres));
         machinePositionDirty = false;
         OnPropertyChanged(nameof(MachinePositionXMillimetres));
         OnPropertyChanged(nameof(MachinePositionYMillimetres));
         OnPropertyChanged(nameof(MachinePositionCaption));
     }
 
-    private void RecordMachinePosition()
+    private void RecordMachinePosition(PcbPoint position)
     {
-        var position = new PcbPoint(MachinePositionXMillimetres, MachinePositionYMillimetres);
         if (MachinePositionHistory.Count > 0 && Distance(MachinePositionHistory[^1], position) < .15) return;
         if (MachinePositionHistory.Count >= 6000) MachinePositionHistory.RemoveAt(0);
         MachinePositionHistory.Add(position);
@@ -248,6 +288,7 @@ public sealed class MainViewModel : ObservableObject
 
     public void ImportFiles(IEnumerable<string> sourcePaths)
     {
+        if (!CanModifyPanel) return;
         var paths = sourcePaths.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         if (paths.Length == 0) return;
         try

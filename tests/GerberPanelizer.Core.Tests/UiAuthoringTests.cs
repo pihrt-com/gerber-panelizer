@@ -47,20 +47,39 @@ public sealed class UiAuthoringTests
     }
 
     [Fact]
+    public void MainPanelUsesSharedMachineOverlayAndOffersSimulationControls()
+    {
+        var root = FindRepositoryRoot();
+        var window = XDocument.Load(Path.Combine(root, "src", "GerberPanelizer.App", "MainWindow.xaml"));
+        Assert.Contains(window.Descendants(), element => element.Name.LocalName == "TabControl" &&
+            element.Attribute("SelectedIndex")?.Value == "{Binding SelectedMainTab}");
+        var preview = Assert.Single(window.Descendants(), element => element.Name.LocalName == "PanelPreviewControl");
+        Assert.Equal("{Binding ShowMachinePosition}", preview.Attribute("ShowMachinePosition")?.Value);
+        Assert.Equal("{Binding MachinePositionHistory}", preview.Attribute("MachinePath")?.Value);
+        var operations = window.Descendants().Where(element => element.Name.LocalName == "Button" &&
+            element.Attribute("Command")?.Value == "{Binding MipecMachine.ActionCommand}").Select(element => element.Attribute("CommandParameter")?.Value);
+        Assert.Equal(new[] { "Pause", "Start", "Stop" }, operations);
+    }
+
+    [Fact]
     public void MipecInterfaceUsesOnlySimulatorActionsAndSharedWegstrLabels()
     {
         var root = FindRepositoryRoot();
         var mainWindow = XDocument.Load(Path.Combine(root, "src", "GerberPanelizer.App", "MainWindow.xaml"));
         var mipecView = XDocument.Load(Path.Combine(root, "src", "GerberPanelizer.App", "MipecMachineView.xaml"));
-        var buttons = mipecView.Descendants().Where(element => element.Name.LocalName == "Button").ToList();
+        var buttons = mipecView.Descendants().Where(element => element.Name.LocalName is "Button" or "RepeatButton").ToList();
 
         Assert.Contains(mainWindow.Descendants(), element => element.Name.LocalName == "MipecMachineView");
         Assert.True(buttons.Count >= 30);
         Assert.All(buttons, button => Assert.Equal("{Binding ActionCommand}", button.Attribute("Command")?.Value));
-        foreach (var key in new[] { "WegstrConnect", "WegstrDisconnect", "WegstrGoToZero", "WegstrStartContinue", "WegstrPause", "WegstrStop" })
+        Assert.Equal(6, buttons.Count(button => button.Name.LocalName == "RepeatButton"));
+        Assert.Contains(buttons, button => button.Attribute("CommandParameter")?.Value == "Connect" &&
+            button.Attribute("Content")?.Value == "{Binding ConnectionButtonText}");
+        foreach (var key in new[] { "WegstrDisconnect", "WegstrGoToZero", "WegstrStartContinue", "WegstrPause", "WegstrStop" })
             Assert.Contains(buttons, button => button.Attribute("Content")?.Value.EndsWith($"Path=[{key}]}}", StringComparison.Ordinal) == true);
         var source = File.ReadAllText(Path.Combine(root, "src", "GerberPanelizer.App", "MipecViewModel.cs"));
         Assert.Contains("MipecSimulator", source, StringComparison.Ordinal);
+        Assert.Contains("WegstrUsbConnected", source, StringComparison.Ordinal);
         Assert.DoesNotContain("SerialPort", source, StringComparison.Ordinal);
     }
 

@@ -448,7 +448,18 @@
     <sys:String x:Key="MipecReplayStableStatus" xmlns:sys="clr-namespace:System;assembly=mscorlib">Les deux réponses d’état concordent</sys:String>
     <sys:String x:Key="MipecPanelJobPreview" xmlns:sys="clr-namespace:System;assembly=mscorlib">Aperçu de la tâche de fabrication</sys:String>
     <sys:String x:Key="MipecPanelUnavailable" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vérifiez le placement des cartes et les détails dans le journal d’état.</sys:String>
-    <sys:String x:Key="MipecJobPreviewHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Plan d’opérations pour le panneau actuel. Les nombres comptent les éléments sources et les étendues utilisent leurs coordonnées sur le panneau. Choisissez les outils de cuivre et de contour. Pour le perçage, vérifiez le type d’outil associé par diamètre.</sys:String>
+    <sys:String x:Key="MipecJobPreviewHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Choisissez un outil pour chaque ligne. Le même outil peut être utilisé sur plusieurs lignes. Un avertissement signale les écarts de diamètre pour le perçage.</sys:String>
+    <sys:String x:Key="MipecReturningToZero" xmlns:sys="clr-namespace:System;assembly=mscorlib">Retour au zéro pièce en cours.</sys:String>
+    <sys:String x:Key="MipecReturnZeroStopped" xmlns:sys="clr-namespace:System;assembly=mscorlib">Retour au zéro pièce arrêté.</sys:String>
+    <sys:String x:Key="MipecPlanAutomaticTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Association automatique par diamètre</sys:String>
+    <sys:String x:Key="MipecStartPanelSimulation" xmlns:sys="clr-namespace:System;assembly=mscorlib">Démarrer la simulation de production</sys:String>
+    <sys:String x:Key="MipecPanelSimulationNeedsTools" xmlns:sys="clr-namespace:System;assembly=mscorlib">Choisissez un outil avec une position dans le magasin pour chaque opération.</sys:String>
+    <sys:String x:Key="MipecPanelSimulationUnavailable" xmlns:sys="clr-namespace:System;assembly=mscorlib">La simulation est indisponible. Terminez le déplacement ou déconnectez la machine.</sys:String>
+    <sys:String x:Key="MipecPanelSimulationNoGeometry" xmlns:sys="clr-namespace:System;assembly=mscorlib">Impossible de calculer la trajectoire de simulation pour une opération.</sys:String>
+    <sys:String x:Key="MipecPanelSimulationPreparing" xmlns:sys="clr-namespace:System;assembly=mscorlib">Préparation des trajectoires de simulation…</sys:String>
+    <sys:String x:Key="MipecPanelSimulationCompleted" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulation de production MIPEC terminée.</sys:String>
+    <sys:String x:Key="MipecPanelSimulationPosition" xmlns:sys="clr-namespace:System;assembly=mscorlib">MIPEC · T{0} · {1} · X {2:0.00} Y {3:0.00} Z {4:0.00} mm</sys:String>
+    <sys:String x:Key="MipecDrillDiameterMismatch" xmlns:sys="clr-namespace:System;assembly=mscorlib">Le diamètre de l’outil ({0:0.###} mm) diffère de celui du trou ({1:0.###} mm)</sys:String>
     <sys:String x:Key="MipecCopperTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Outil d’isolation du cuivre</sys:String>
     <sys:String x:Key="MipecOutlineTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Outil de contour</sys:String>
     <sys:String x:Key="MipecOrder" xmlns:sys="clr-namespace:System;assembly=mscorlib">Ordre</sys:String>

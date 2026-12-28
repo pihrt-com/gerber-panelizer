@@ -39,4 +39,12 @@ Přehrávání lze pozastavit, krokovat, vrátit na začátek nebo přerušit. V
 
 Tlačítko **Náhled výrobní úlohy** načte desky umístěné celé v pracovní ploše podle pravidel výrobního exportu. Přehled odděluje izolaci horní a spodní mědi, vrtání podle průměrů a frézování obrysu. Uvádí rozsah souřadnic v panelu po aplikaci posunu, rotace a zrcadlení. Rozsah vychází ze zdrojových bodů a nezahrnuje poloměr nástroje ani kompenzaci dráhy. Odhad vrtání používá tři logické pohyby na otvor, tedy přesun, zanoření a vytažení.
 
-Pro izolaci mědi a obrys vyberte nástroje z databáze. Pro vrtání se posuzuje shoda průměru do 0,001 mm a přiřazená pozice v zásobníku. Přehled označuje chybějící, nepřiřazené nebo více možných nástrojů. Typ a použitelnost navrženého vrtáku ověřte v databázi. Přehled zobrazuje sled vybraných nástrojů a počet varování ze zdrojové geometrie. Soubory s oblouky v Gerberu nebo drážkami v Excellonu vynechává a započítá upozornění. Krokové kódy MIPEC, kompenzované dráhy a skutečné parametry obrábění nejsou součástí tohoto výstupu.
+Ve sloupci **Číslo nástroje** vyberte nástroj pro každý řádek zvlášť. Horní a spodní měď mají vlastní výběr, stejně jako obrys a každá skupina otvorů. U vrtání je výchozí volba **Automaticky podle průměru**, která hledá shodu do 0,001 mm. Výběrem konkrétního nástroje můžete například použít stejný vrták pro otvory 0,8 a 1,0 mm. Náhled zachová jmenovité průměry z Excellonu a u rozdílné volby zobrazí upozornění. Typ a použitelnost zvoleného vrtáku ověřte v databázi. Volba `—` odebere nástroj z daného řádku.
+
+Přehled označuje chybějící, nepřiřazené nebo více možných nástrojů a přepočítá sled použitých nástrojů. Soubory s oblouky v Gerberu nebo drážkami v Excellonu vynechává a započítá upozornění. Krokové kódy MIPEC, kompenzované dráhy a skutečné parametry obrábění nejsou součástí tohoto výstupu.
+
+Až bude mít každý řádek vybraný nástroj s pozicí v zásobníku, stiskněte **Spustit simulaci výroby**. Aplikace se přepne na kartu **Panel** a zobrazí pohyb virtuálního nástroje po otvorech, izolačních drahách a obrysech. Ukazatel uvádí aktuální nástroj, operaci a souřadnice XYZ. Simulaci lze přímo v panelu pozastavit, obnovit nebo zastavit. Používá zjednodušené virtuální hloubky a rychlosti, takže její průběh slouží ke kontrole pořadí a pohybu v náhledu.
+
+## Ruční pohyb v simulátoru
+
+Krátký stisk směrového tlačítka posune osu o zvolený krok. Držení opakuje krok do uvolnění tlačítka nebo do dosažení povoleného rozsahu. **Návrat na nulu** zvedne Z nad pracovní nulu, plynule přesune X a Y k pracovní nule a nakonec spustí Z. Souřadnice se při tom průběžně mění. **STOP**, odpojení nebo simulovaná porucha návrat přeruší.

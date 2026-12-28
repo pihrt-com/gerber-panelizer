@@ -5,9 +5,13 @@ using GerberPanelizer.Core.Machines.Wegstr;
 using System.Reflection;
 using System.IO;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Threading;
 using GerberPanelizer.Core.Machines.Mipec;
+using GerberPanelizer.Core.Geometry;
+using GerberPanelizer.Core.Models;
+using GerberPanelizer.Core.Panelization;
 
 internal static class Program
 {
@@ -169,13 +173,29 @@ internal static class Program
             Execute("Connect");
             if (vm.SimulatorStatusVisibility != Visibility.Visible)
                 throw new Exception("Connected simulator must show its named status fields");
+            if (!Equals(ButtonFor("Connect").Content, LocalizationService.Instance["WegstrUsbConnected"]))
+                throw new Exception("MIPEC simulator did not show the shared USB connection label");
             if (vm.MagazinePositions[0].Occupancy != MipecOccupancy.Occupied ||
                 vm.MagazinePositions[11].Occupancy != MipecOccupancy.Empty)
                 throw new Exception("MIPEC magazine did not show occupied and empty positions");
             if (ButtonFor("Jog X +").IsEnabled) throw new Exception("Jog enabled before referencing");
             Execute("Reference");
+            var jogButtons = LogicalChildren(view).OfType<RepeatButton>().ToArray();
+            if (jogButtons.Length != 6 || jogButtons.Any(button => button.ClickMode != ClickMode.Press || button.Delay < button.Interval))
+                throw new Exception("All six MIPEC jog axes must repeat while pressed");
             Execute("Jog X +");
             if (vm.X != 1d.ToString("F3")) throw new Exception("Simulated jog did not update the coordinate");
+            Execute("Jog X +");
+            Execute("Jog Y +");
+            Execute("Jog Z -");
+            var beforeReturn = (vm.X, vm.Y, vm.Z);
+            Execute("GoToZero");
+            if ((vm.X, vm.Y, vm.Z) != beforeReturn || ButtonFor("Jog X +").IsEnabled || !ButtonFor("Stop").IsEnabled)
+                throw new Exception("MIPEC return must begin without teleporting and block competing moves");
+            WaitUntil(() => vm.Z != beforeReturn.Z);
+            WaitUntil(() => vm.Status == LocalizationService.Instance["WegstrStatusReturnedZero"]);
+            var zero = 0d.ToString("F3");
+            if ((vm.X, vm.Y, vm.Z) != (zero, zero, zero)) throw new Exception("MIPEC return did not reach XYZ work zero");
             magazine.SelectedIndex = 11;
             Render();
             if (vm.SelectedSlot != 11 || ButtonFor("Take").IsEnabled)
@@ -203,12 +223,50 @@ internal static class Program
             if (diagnosticWindow.Title != LocalizationService.Instance["MipecDiagnostics"])
                 throw new Exception("Offline diagnostics window failed to initialize");
             var planner = assembly.GetType("GerberPanelizer.App.MipecPlanWindow", throwOnError: true)!;
+            const string drill = "M48\nMETRIC,TZ,000.000\nT1C0.800\nT2C1.000\n%\nT1\nX2000Y1000\nT2\nX3000Y2000\nM30\n";
+            var bounds = new PcbBounds(0, 0, 10, 5);
+            var board = new ImportedBoard("mipec-smoke", "Test", [
+                new("drill.drl", "", ManufacturingLayerKind.Drill, FileFormat.Excellon, drill, bounds, []),
+            ], bounds);
             var planWindow = (Window)Activator.CreateInstance(planner, owner,
-                Array.Empty<GerberPanelizer.Core.Panelization.BoardPlacement>(), Array.Empty<MipecTool>())!;
+                new[] { new BoardPlacement(board, new PcbPoint(3, 5)) }, vm.Tools,
+                new Func<bool>(() => vm.CanStartPanelSimulation), new Func<MipecPanelSimulation, string?>(vm.StartPanelSimulation))!;
             if (planWindow.Title != LocalizationService.Instance["MipecPanelJobPreview"])
                 throw new Exception("Offline panel preview window failed to initialize");
             diagnosticWindow.Close();
-            planWindow.Close();
+            planWindow.Show();
+            var planGrid = LogicalChildren(planWindow).OfType<DataGrid>().Single();
+            WaitUntil(() => planGrid.Items.Count == 2);
+            var startSimulation = LogicalChildren(planWindow).OfType<Button>().Single(button =>
+                Equals(button.Content, LocalizationService.Instance["MipecStartPanelSimulation"]));
+            if (startSimulation.IsEnabled) throw new Exception("Panel simulation was available with an unassigned operation");
+            planGrid.UpdateLayout();
+            for (var index = 0; index < planGrid.Items.Count; index++)
+            {
+                var row = planGrid.Items[index];
+                var selector = VisualChildren(planGrid).OfType<ComboBox>().Single(box => ReferenceEquals(box.DataContext, row));
+                if (!selector.IsEnabled) throw new Exception("MIPEC preview tool selection is disabled");
+                selector.SetCurrentValue(Selector.SelectedItemProperty, selector.Items[2]);
+                Render();
+                var slot = row.GetType().GetProperty("Slot")?.GetValue(row);
+                if (!ReferenceEquals(row, planGrid.Items[index]) || !Equals(slot, "1"))
+                    throw new Exception($"MIPEC preview row {index + 1} has slot {slot} after selecting {selector.SelectedItem}.");
+            }
+            var mismatch = string.Format(LocalizationService.Instance["MipecDrillDiameterMismatch"], 0.8, 1.0);
+            var secondHole = planGrid.Items[1];
+            var check = secondHole.GetType().GetProperty("Check")?.GetValue(secondHole) as string;
+            if (check?.Contains(mismatch) != true) throw new Exception("Manual drill substitution did not warn about diameter");
+            if (!startSimulation.IsEnabled) throw new Exception("Panel simulation unavailable with all tools assigned");
+            startSimulation.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, startSimulation));
+            WaitUntil(() => vm.IsPanelSimulationOpen);
+            WaitUntil(() => vm.PanelFrame is { Position.X: > 0 });
+            vm.ActionCommand.Execute("Pause");
+            if (!vm.CanResumePanelSimulation) throw new Exception("Panel simulation pause is unavailable");
+            vm.ActionCommand.Execute("Start");
+            WaitUntil(() => !vm.IsPanelSimulationOpen);
+            if (vm.PanelFrame?.Position is not { X: 6, Y: 7 })
+                throw new Exception($"Panel simulation did not reach the second transformed drill hit: {vm.PanelFrame}");
+            vm.ActionCommand.Execute("Disconnect");
 
             var settings = new SettingsWindow(configuration);
             var tabs = LogicalChildren(settings).OfType<TabItem>().ToArray();
@@ -238,7 +296,7 @@ internal static class Program
                 view.Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
             }
 
-            Button ButtonFor(string parameter) => LogicalChildren(view).OfType<Button>()
+            ButtonBase ButtonFor(string parameter) => LogicalChildren(view).OfType<ButtonBase>()
                 .Single(button => Equals(button.CommandParameter, parameter));
 
             void CheckWrappedCaption(string parameter)

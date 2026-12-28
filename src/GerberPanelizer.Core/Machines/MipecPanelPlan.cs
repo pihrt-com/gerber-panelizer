@@ -8,10 +8,16 @@ namespace GerberPanelizer.Core.Machines.Mipec;
 
 public enum MipecOperationKind { CopperTop, CopperBottom, Drill, Outline }
 public enum MipecToolMatch { Assigned, Missing, Unassigned, Ambiguous }
+
+internal sealed record MipecContourSource(BoardPlacement Placement, GerberDocument Document, string Name);
 public sealed record MipecPlanOperation(MipecOperationKind Kind, int Elements, PcbBounds Bounds,
     double? Diameter, MipecTool? Tool = null, MipecToolMatch ToolMatch = MipecToolMatch.Missing)
 {
+    internal IReadOnlyList<MipecContourSource> Contours { get; init; } = [];
+    internal IReadOnlyList<PcbPoint> DrillPoints { get; init; } = [];
     public long? EstimatedMoves => Kind == MipecOperationKind.Drill ? 3L * Elements : null;
+    public bool HasDrillDiameterMismatch => Kind == MipecOperationKind.Drill && Diameter is double diameter &&
+        Tool is { } tool && !MipecPanelPlanner.DrillDiameterMatches(tool.Diameter, diameter);
 }
 public sealed record MipecPanelPlan(int Boards, IReadOnlyList<MipecPlanOperation> Operations, int SourceWarnings);
 
@@ -22,6 +28,8 @@ public static class MipecPanelPlanner
     private sealed class GeometryCount
     {
         public int Count { get; set; }
+        public List<MipecContourSource> Contours { get; } = [];
+        public List<PcbPoint> DrillPoints { get; } = [];
         public PcbBounds Bounds { get; private set; } = PcbBounds.Empty;
         public void Include(BoardPlacement placement, PcbPoint point) => Bounds = Bounds.Include(placement.TransformPoint(point));
     }
@@ -67,6 +75,7 @@ public static class MipecPanelPlanner
                     }
                     group.Count++;
                     group.Include(board, hit.Position);
+                    group.DrillPoints.Add(board.TransformPoint(hit.Position));
                 }
                 continue;
             }
@@ -96,6 +105,7 @@ public static class MipecPanelPlanner
                 gerberCache.Add(file, parsed);
             }
             warnings += Math.Max(file.Warnings.Count, parsed.Warnings.Count);
+            var before = geometry.Count;
             foreach (var operation in parsed.Operations)
             {
                 if (operation.Type == GerberOperationType.Move) continue;
@@ -110,6 +120,7 @@ public static class MipecPanelPlanner
                 if (operation.RegionPoints is { } points)
                     foreach (var point in points) geometry.Include(board, point);
             }
+            if (geometry.Count > before) geometry.Contours.Add(new(board, parsed, file.Name));
         }
 
         var rows = new List<MipecPlanOperation>();
@@ -123,7 +134,10 @@ public static class MipecPanelPlanner
 
         void Add(MipecOperationKind kind, GeometryCount group, double? diameter)
         {
-            if (group.Count > 0) rows.Add(new(kind, group.Count, group.Bounds, diameter));
+            if (group.Count > 0) rows.Add(new(kind, group.Count, group.Bounds, diameter)
+            {
+                Contours = group.Contours.AsReadOnly(), DrillPoints = group.DrillPoints.AsReadOnly(),
+            });
         }
     }
 
@@ -136,15 +150,17 @@ public static class MipecPanelPlanner
     }
 
     public static MipecPanelPlan AssignTools(MipecPanelPlan geometry, IReadOnlyList<MipecTool> tools,
-        int? copperTool, int? outlineTool)
+        int? copperTool = null, int? outlineTool = null, IReadOnlyDictionary<int, int?>? overrides = null)
     {
         return geometry with { Operations = geometry.Operations.Select(Assign).ToArray() };
 
-        MipecPlanOperation Assign(MipecPlanOperation operation)
+        MipecPlanOperation Assign(MipecPlanOperation operation, int index)
         {
-            var matching = tools.Where(tool => operation.Kind switch
+            int? selectedNumber = null;
+            var explicitlySelected = overrides is not null && overrides.TryGetValue(index, out selectedNumber);
+            var matching = tools.Where(tool => explicitlySelected ? tool.Number == selectedNumber : operation.Kind switch
             {
-                MipecOperationKind.Drill => operation.Diameter is double diameter && Math.Abs(tool.Diameter - diameter) <= 0.001,
+                MipecOperationKind.Drill => operation.Diameter is double diameter && DrillDiameterMatches(tool.Diameter, diameter),
                 MipecOperationKind.Outline => tool.Number == outlineTool,
                 _ => tool.Number == copperTool,
             }).ToArray();
@@ -162,4 +178,6 @@ public static class MipecPanelPlanner
             };
         }
     }
+
+    internal static bool DrillDiameterMatches(double tool, double nominal) => Math.Abs(tool - nominal) <= 0.001;
 }

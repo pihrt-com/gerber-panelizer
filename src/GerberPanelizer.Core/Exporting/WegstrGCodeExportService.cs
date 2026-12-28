@@ -64,10 +64,7 @@ public sealed class WegstrGCodeExportService
             {
                 EnsureLinearGerber(file);
                 var document = new GerberParser().Parse(file.Content);
-                var copper = BuildCopperPolygons(document, file.Name, warnings);
-                if (copper.Count == 0) continue;
-                var united = Clipper.Union(copper, [], FillRule.NonZero, GeometryPrecision);
-                var isolation = Clipper.InflatePaths(united, profile.IsolationOffsetMillimetres, JoinType.Round, EndType.Polygon, precision: GeometryPrecision, arcTolerance: GeometryTolerance);
+                var isolation = BuildIsolationGeometry(document, file.Name, profile.IsolationOffsetMillimetres, warnings);
                 foreach (var path in isolation.Where(path => path.Count >= 3))
                 {
                     machinePaths.Add(CloseAndTransform(path, placement, profile));
@@ -153,10 +150,7 @@ public sealed class WegstrGCodeExportService
             {
                 EnsureLinearGerber(file);
                 var document = new GerberParser().Parse(file.Content);
-                var loops = BuildClosedProfilePaths(document, file.Name, warnings);
-                if (loops.Count == 0) continue;
-                var normalized = Clipper.Union(loops, [], FillRule.EvenOdd, GeometryPrecision);
-                var compensated = Clipper.InflatePaths(normalized, profile.OutlineToolDiameterMillimetres / 2, JoinType.Round, EndType.Polygon, precision: GeometryPrecision, arcTolerance: GeometryTolerance);
+                var compensated = BuildOutlineGeometry(document, file.Name, profile.OutlineToolDiameterMillimetres / 2, warnings);
                 foreach (var path in compensated.Where(path => path.Count >= 3))
                 {
                     machinePaths.Add(CloseAndTransform(path, placement, profile));
@@ -175,6 +169,22 @@ public sealed class WegstrGCodeExportService
         WriteClosedPaths(program, OrderPaths(machinePaths), profile.OutlineDepthMillimetres, profile);
         program.Finish(profile.SafeZMillimetres);
         return program.ToString();
+    }
+
+    internal static PathsD BuildIsolationGeometry(GerberDocument document, string fileName, double offset, ICollection<string> warnings)
+    {
+        var copper = BuildCopperPolygons(document, fileName, warnings);
+        if (copper.Count == 0) return [];
+        var united = Clipper.Union(copper, [], FillRule.NonZero, GeometryPrecision);
+        return Clipper.InflatePaths(united, offset, JoinType.Round, EndType.Polygon, precision: GeometryPrecision, arcTolerance: GeometryTolerance);
+    }
+
+    internal static PathsD BuildOutlineGeometry(GerberDocument document, string fileName, double offset, ICollection<string> warnings)
+    {
+        var loops = BuildClosedProfilePaths(document, fileName, warnings);
+        if (loops.Count == 0) return [];
+        var normalized = Clipper.Union(loops, [], FillRule.EvenOdd, GeometryPrecision);
+        return Clipper.InflatePaths(normalized, offset, JoinType.Round, EndType.Polygon, precision: GeometryPrecision, arcTolerance: GeometryTolerance);
     }
 
     private static PathsD BuildCopperPolygons(GerberDocument document, string fileName, ICollection<string> warnings)
