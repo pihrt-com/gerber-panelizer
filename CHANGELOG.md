@@ -1,5 +1,9 @@
 # Change log
 
+## Unreleased
+
+- Add a COM port picker and a refresh button to the Direct MIPEC control tab, using the same workflow as Wegstr. The selected port is available in the UI while MIPEC machine actions run in the offline simulator.
+
 ## 0.3.12 - 2026-12-28
 
 - Add an offline MIPEC capture reader, paired status decoding, timed playback and diagnostics export, and a manufacturing-job preview based on the active panel.

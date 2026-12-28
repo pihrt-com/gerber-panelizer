@@ -76,7 +76,8 @@ internal static class Program
             new MipecToolLibrary([new MipecTool(1, "Smoke drill", "Drill", 0.8, 30, 0, "", 1)]).Save(path);
             var configuration = new AppSettings();
             var owner = new Window();
-            using var vm = new MipecViewModel(owner, () => configuration, path, () => []);
+            string[] portNames = ["COM9", "COM4"];
+            using var vm = new MipecViewModel(owner, () => configuration, path, () => [], () => portNames);
             var view = new MipecMachineView { DataContext = vm };
             foreach (var language in new[] { "cs", "en", "de", "fr" })
             {
@@ -86,6 +87,22 @@ internal static class Program
                 if (!Equals(connect.Content, LocalizationService.Instance["WegstrConnect"]))
                     throw new Exception($"Incorrect shared connect label in {language}");
             }
+
+            var portPicker = LogicalChildren(view).OfType<ComboBox>().Single(comboBox => ReferenceEquals(comboBox.ItemsSource, vm.Ports));
+            if (!portPicker.Items.Cast<string>().SequenceEqual(new[] { "COM4", "COM9" }) || !Equals(portPicker.SelectedItem, "COM4"))
+                throw new Exception("MIPEC port picker did not load the sorted COM list");
+            portPicker.SelectedItem = "COM9";
+            Execute("RefreshPorts");
+            if (vm.SelectedPort != "COM9" || !Equals(portPicker.SelectedItem, "COM9") || vm.Connected)
+                throw new Exception("Refreshing MIPEC ports did not retain the selection while offline");
+            portNames = ["COM4"];
+            Execute("RefreshPorts");
+            if (vm.SelectedPort != "COM4" || !Equals(portPicker.SelectedItem, "COM4"))
+                throw new Exception("MIPEC port picker did not replace an unavailable port");
+            portNames = [];
+            Execute("RefreshPorts");
+            if (vm.SelectedPort is not null || portPicker.HasItems)
+                throw new Exception("MIPEC port picker did not clear the selection when no ports were available");
 
             if (ButtonFor("Jog X +").IsEnabled) throw new Exception("Jog enabled while disconnected");
             if (!ButtonFor("PreviewPanel").IsEnabled || !ButtonFor("Diagnostics").IsEnabled)

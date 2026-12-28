@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
-using System.IO.Ports;
 using System.Windows;
 using System.Windows.Threading;
 using GerberPanelizer.Core.Exporting;
@@ -243,7 +242,7 @@ public sealed class WegstrMachineViewModel : ObservableObject, IAsyncDisposable
     {
         var previous = SelectedPort;
         Ports.Clear();
-        foreach (var name in SerialPort.GetPortNames().OrderBy(name => name, StringComparer.OrdinalIgnoreCase)) Ports.Add(name);
+        foreach (var name in ComPortDiscovery.GetNames().OrderBy(name => name, StringComparer.OrdinalIgnoreCase)) Ports.Add(name);
         SelectedPort = previous is not null && Ports.Contains(previous) ? previous : Ports.FirstOrDefault();
         Status = Ports.Count == 0 ? L("WegstrStatusNoPorts") : L("WegstrStatusPortsFound", Ports.Count);
     }

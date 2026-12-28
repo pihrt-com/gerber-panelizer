@@ -18,6 +18,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     private readonly Func<AppSettings> settings;
     private readonly DispatcherTimer timer;
     private readonly Func<IReadOnlyList<BoardPlacement>?>? panelForPreview;
+    private readonly Func<string[]> getPortNames;
     private readonly Queue<MipecSimulatorDiagnostic> diagnostics = new();
     private readonly Stopwatch diagnosticClock = Stopwatch.StartNew();
     private MipecState? lastState;
@@ -26,6 +27,8 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     private readonly string libraryPath;
     private MipecToolLibrary library = new([]);
     private MipecTool? selectedTool;
+    private IReadOnlyList<string> ports = [];
+    private string? selectedPort;
     private string? status;
     private int selectedSlot;
     private int stepIndex = 2;
@@ -34,11 +37,12 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     private static readonly double[] Steps = [0.01, 0.1, 1, 10];
 
     public MipecViewModel(Window owner, Func<AppSettings> settings, string? libraryPath = null,
-        Func<IReadOnlyList<BoardPlacement>?>? panelForPreview = null)
+        Func<IReadOnlyList<BoardPlacement>?>? panelForPreview = null, Func<string[]>? getPortNames = null)
     {
         this.owner = owner;
         this.settings = settings;
         this.panelForPreview = panelForPreview;
+        this.getPortNames = getPortNames ?? ComPortDiscovery.GetNames;
         this.libraryPath = libraryPath ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "GerberPanelizer", "mipec-tools.json");
         timer = new DispatcherTimer(DispatcherPriority.Background, owner.Dispatcher);
@@ -56,9 +60,25 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
             ShowFileError(exception);
         }
         simulator.LoadLibrary(library);
+        RefreshPorts();
     }
 
     public RelayCommand ActionCommand { get; }
+    public IReadOnlyList<string> Ports => ports;
+    public string? SelectedPort
+    {
+        get => selectedPort;
+        set => SetProperty(ref selectedPort, value);
+    }
+
+    private void RefreshPorts()
+    {
+        var previous = SelectedPort;
+        ports = getPortNames().OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToArray();
+        OnPropertyChanged(nameof(Ports));
+        SelectedPort = ports.FirstOrDefault(name => StringComparer.OrdinalIgnoreCase.Equals(name, previous)) ?? ports.FirstOrDefault();
+    }
+
     public IReadOnlyList<MipecTool> Tools => library.Tools;
     public MipecTool? SelectedTool
     {
@@ -119,7 +139,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
             "EditTool" or "DeleteTool" => !Connected && SelectedTool is not null,
             "ImportTools" => !Connected,
             "ExportTools" => libraryReadable,
-            "Diagnostics" => true,
+            "Diagnostics" or "RefreshPorts" => true,
             "PreviewPanel" => panelForPreview is not null,
             _ when key.StartsWith("Fault ", StringComparison.Ordinal) => Connected,
             _ => ParseAction(key, out var action, out var axis, out var delta) &&
@@ -145,6 +165,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
                 simulator.Connect();
                 break;
             case "Disconnect": simulator.Disconnect(); break;
+            case "RefreshPorts": RefreshPorts(); break;
             case "Coordinates": machineCoordinates = !machineCoordinates; break;
             case "Rapid": StepIndex = Steps.Length - 1; break;
             case "AddTool": EditTool(null); break;
