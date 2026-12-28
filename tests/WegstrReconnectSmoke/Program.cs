@@ -75,7 +75,8 @@ internal static class Program
         {
             new MipecToolLibrary([new MipecTool(1, "Smoke drill", "Drill", 0.8, 30, 0, "", 1)]).Save(path);
             var configuration = new AppSettings();
-            using var vm = new MipecViewModel(new Window(), () => configuration, path);
+            var owner = new Window();
+            using var vm = new MipecViewModel(owner, () => configuration, path, () => []);
             var view = new MipecMachineView { DataContext = vm };
             foreach (var language in new[] { "cs", "en", "de", "fr" })
             {
@@ -87,6 +88,8 @@ internal static class Program
             }
 
             if (ButtonFor("Jog X +").IsEnabled) throw new Exception("Jog enabled while disconnected");
+            if (!ButtonFor("PreviewPanel").IsEnabled || !ButtonFor("Diagnostics").IsEnabled)
+                throw new Exception("Offline MIPEC entry points should be available while disconnected");
             Execute("Connect");
             if (ButtonFor("Jog X +").IsEnabled) throw new Exception("Jog enabled before referencing");
             Execute("Reference");
@@ -101,11 +104,27 @@ internal static class Program
                 throw new Exception("Cover fault failed to block movement");
             Execute("Disconnect");
 
+            _ = new System.Windows.Interop.WindowInteropHelper(owner).EnsureHandle();
+            var assembly = typeof(MipecViewModel).Assembly;
+            var logEntry = assembly.GetType("GerberPanelizer.App.MipecSimulatorDiagnostic", throwOnError: true)!;
+            var diagnostics = assembly.GetType("GerberPanelizer.App.MipecDiagnosticsWindow", throwOnError: true)!;
+            var diagnosticWindow = (Window)Activator.CreateInstance(diagnostics, owner, Array.CreateInstance(logEntry, 0))!;
+            if (diagnosticWindow.Title != LocalizationService.Instance["MipecDiagnostics"])
+                throw new Exception("Offline diagnostics window failed to initialize");
+            var planner = assembly.GetType("GerberPanelizer.App.MipecPlanWindow", throwOnError: true)!;
+            var planWindow = (Window)Activator.CreateInstance(planner, owner,
+                Array.Empty<GerberPanelizer.Core.Panelization.BoardPlacement>(), Array.Empty<MipecTool>())!;
+            if (planWindow.Title != LocalizationService.Instance["MipecPanelJobPreview"])
+                throw new Exception("Offline panel preview window failed to initialize");
+            diagnosticWindow.Close();
+            planWindow.Close();
+
             var settings = new SettingsWindow(configuration);
             var tabs = LogicalChildren(settings).OfType<TabItem>().ToArray();
             if (tabs.Length != 3 || !Equals(tabs[1].Header, LocalizationService.Instance["WegstrMachine"]) ||
                 !Equals(tabs[2].Header, LocalizationService.Instance["MipecDirectTab"]))
                 throw new Exception("MIPEC settings tab is missing after Wegstr");
+            owner.Close();
             Console.WriteLine("MIPEC WPF bindings, four languages, simulator controls and settings passed.");
             return 0;
 

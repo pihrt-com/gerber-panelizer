@@ -79,7 +79,8 @@ public sealed class MainViewModel : ObservableObject
         OpenSettingsCommand = new(_ => OpenSettings(), _ => CanModifyPanel);
         CheckForUpdatesCommand = new(_ => CheckForUpdates(showCurrentResult: true), _ => !IsCheckingForUpdates);
         WegstrMachine = new WegstrMachineViewModel(owner, PrepareWegstrPrograms, () => new WegstrDirectSettings(settings.WegstrCalibrationX, settings.WegstrCalibrationY, settings.WegstrCalibrationZ, settings.WegstrSpeedPercent, settings.WegstrSafeZMm, settings.WegstrAutoLevelRasterMm, settings.WegstrAutoLevelSafeZMm, settings.WegstrAutoLevelZBacklashSteps), () => settings.WegstrSafetyNoticeAcknowledged, AcknowledgeWegstrSafetyNotice);
-        MipecMachine = new MipecViewModel(owner, () => settings);
+        MipecMachine = new MipecViewModel(owner, () => settings,
+            panelForPreview: () => TryGetPanelPlacements(out var placements) ? placements : null);
         WegstrMachine.PropertyChanged += OnWegstrMachinePropertyChanged;
         owner.Loaded += OnOwnerLoaded;
         AddStatus(StatusSeverity.Information, statusText, [L("DiagnosticsLogPath", AppLog.LogFilePath)]);

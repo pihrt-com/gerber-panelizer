@@ -59,6 +59,8 @@ Settings provide the interface language, named machine work-area presets, safety
 
 ## Documentation
 
+See the [offline MIPEC guide (Czech)](docs/cs/MIPEC_OFFLINE.md) for the passive capture format, diagnostics, and panel job preview.
+
 The **Direct MIPEC control** tab provides an offline simulator. Configure tools and magazine positions before connecting the simulator, then reference the axes, load a simulated tool, and prepare the demo job. The tool library is saved per Windows user and can be imported or exported as JSON. The MIPEC settings tab controls the simulation interval and default jog step. Simulated dimensions, coordinates, progress, and faults are independent of the physical machine.
 
 - [User guide](docs/en/USER_GUIDE.md)

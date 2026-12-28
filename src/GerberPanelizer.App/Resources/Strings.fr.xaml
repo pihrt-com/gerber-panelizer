@@ -403,4 +403,54 @@
     <sys:String x:Key="MipecBlockedCollet" xmlns:sys="clr-namespace:System;assembly=mscorlib">L’état de la pince interdit cette action.</sys:String>
     <sys:String x:Key="MipecBlockedSpindle" xmlns:sys="clr-namespace:System;assembly=mscorlib">Arrêtez d’abord la broche.</sys:String>
     <sys:String x:Key="MipecBlockedJob" xmlns:sys="clr-namespace:System;assembly=mscorlib">Préparez d’abord une tâche de démonstration.</sys:String>
+    <sys:String x:Key="MipecDiagnostics" xmlns:sys="clr-namespace:System;assembly=mscorlib">Diagnostic MIPEC</sys:String>
+    <sys:String x:Key="MipecOpenCapture" xmlns:sys="clr-namespace:System;assembly=mscorlib">Ouvrir une capture</sys:String>
+    <sys:String x:Key="MipecCaptureHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">La capture JSON Lines reprend les temps enregistrés. Sélectionnez une ligne pour voir les octets. L’export exclut les données brutes et les sélecteurs.</sys:String>
+    <sys:String x:Key="MipecCaptureStep" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enregistrement suivant</sys:String>
+    <sys:String x:Key="MipecCaptureRewind" xmlns:sys="clr-namespace:System;assembly=mscorlib">Retour au début</sys:String>
+    <sys:String x:Key="MipecCaptureInterrupt" xmlns:sys="clr-namespace:System;assembly=mscorlib">Interrompre la lecture</sys:String>
+    <sys:String x:Key="MipecExportDiagnostics" xmlns:sys="clr-namespace:System;assembly=mscorlib">Exporter le diagnostic sans données brutes</sys:String>
+    <sys:String x:Key="MipecColumnTime" xmlns:sys="clr-namespace:System;assembly=mscorlib">Temps (s)</sys:String>
+    <sys:String x:Key="MipecColumnDirection" xmlns:sys="clr-namespace:System;assembly=mscorlib">Sens</sys:String>
+    <sys:String x:Key="MipecColumnCommand" xmlns:sys="clr-namespace:System;assembly=mscorlib">Commande</sys:String>
+    <sys:String x:Key="MipecColumnSelector" xmlns:sys="clr-namespace:System;assembly=mscorlib">Sélecteur</sys:String>
+    <sys:String x:Key="MipecColumnLength" xmlns:sys="clr-namespace:System;assembly=mscorlib">Octets</sys:String>
+    <sys:String x:Key="MipecColumnHex" xmlns:sys="clr-namespace:System;assembly=mscorlib">Octets bruts (hex)</sys:String>
+    <sys:String x:Key="MipecColumnEvent" xmlns:sys="clr-namespace:System;assembly=mscorlib">Événement</sys:String>
+    <sys:String x:Key="MipecColumnVector" xmlns:sys="clr-namespace:System;assembly=mscorlib">Index du vecteur</sys:String>
+    <sys:String x:Key="MipecLeadingByte" xmlns:sys="clr-namespace:System;assembly=mscorlib">Octet initial</sys:String>
+    <sys:String x:Key="MipecCaptureError" xmlns:sys="clr-namespace:System;assembly=mscorlib">Impossible d’ouvrir ou d’enregistrer la capture.</sys:String>
+    <sys:String x:Key="MipecCaptureLineError" xmlns:sys="clr-namespace:System;assembly=mscorlib">Capture invalide à la ligne {0}.</sys:String>
+    <sys:String x:Key="MipecNoCapture" xmlns:sys="clr-namespace:System;assembly=mscorlib">Aucune capture chargée.</sys:String>
+    <sys:String x:Key="MipecSimulatorStateChanged" xmlns:sys="clr-namespace:System;assembly=mscorlib">État du simulateur modifié</sys:String>
+    <sys:String x:Key="MipecReplayRequest" xmlns:sys="clr-namespace:System;assembly=mscorlib">Requête</sys:String>
+    <sys:String x:Key="MipecReplayReply" xmlns:sys="clr-namespace:System;assembly=mscorlib">Réponse</sys:String>
+    <sys:String x:Key="MipecReplayGap" xmlns:sys="clr-namespace:System;assembly=mscorlib">Capture interrompue</sys:String>
+    <sys:String x:Key="MipecReplayInvalidFrame" xmlns:sys="clr-namespace:System;assembly=mscorlib">Trame ou longueur invalide</sys:String>
+    <sys:String x:Key="MipecReplayUnmatchedReply" xmlns:sys="clr-namespace:System;assembly=mscorlib">Réponse sans requête</sys:String>
+    <sys:String x:Key="MipecReplayMissingReply" xmlns:sys="clr-namespace:System;assembly=mscorlib">Requête d’état précédente sans réponse</sys:String>
+    <sys:String x:Key="MipecReplayFirstStatus" xmlns:sys="clr-namespace:System;assembly=mscorlib">Première réponse, seconde attendue</sys:String>
+    <sys:String x:Key="MipecReplayUnstableStatus" xmlns:sys="clr-namespace:System;assembly=mscorlib">Les octets d’état diffèrent</sys:String>
+    <sys:String x:Key="MipecReplayStableStatus" xmlns:sys="clr-namespace:System;assembly=mscorlib">Les deux réponses d’état concordent</sys:String>
+    <sys:String x:Key="MipecPanelJobPreview" xmlns:sys="clr-namespace:System;assembly=mscorlib">Aperçu de la tâche de fabrication</sys:String>
+    <sys:String x:Key="MipecPanelUnavailable" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vérifiez le placement des cartes et les détails dans le journal d’état.</sys:String>
+    <sys:String x:Key="MipecJobPreviewHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Plan d’opérations pour le panneau actuel. Les nombres comptent les éléments sources et les étendues utilisent leurs coordonnées sur le panneau. Choisissez les outils de cuivre et de contour. Pour le perçage, vérifiez le type d’outil associé par diamètre.</sys:String>
+    <sys:String x:Key="MipecCopperTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Outil d’isolation du cuivre</sys:String>
+    <sys:String x:Key="MipecOutlineTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Outil de contour</sys:String>
+    <sys:String x:Key="MipecOrder" xmlns:sys="clr-namespace:System;assembly=mscorlib">Ordre</sys:String>
+    <sys:String x:Key="MipecSourceElements" xmlns:sys="clr-namespace:System;assembly=mscorlib">Éléments sources</sys:String>
+    <sys:String x:Key="MipecPanelArea" xmlns:sys="clr-namespace:System;assembly=mscorlib">Étendue sur le panneau (mm)</sys:String>
+    <sys:String x:Key="MipecToolCheck" xmlns:sys="clr-namespace:System;assembly=mscorlib">Contrôle de l’outil</sys:String>
+    <sys:String x:Key="MipecPlanCopperTop" xmlns:sys="clr-namespace:System;assembly=mscorlib">Isolation du cuivre supérieur</sys:String>
+    <sys:String x:Key="MipecPlanCopperBottom" xmlns:sys="clr-namespace:System;assembly=mscorlib">Isolation du cuivre inférieur</sys:String>
+    <sys:String x:Key="MipecPlanDrill" xmlns:sys="clr-namespace:System;assembly=mscorlib">Perçage</sys:String>
+    <sys:String x:Key="MipecPlanOutline" xmlns:sys="clr-namespace:System;assembly=mscorlib">Fraisage du contour</sys:String>
+    <sys:String x:Key="MipecMatchAssigned" xmlns:sys="clr-namespace:System;assembly=mscorlib">Position attribuée</sys:String>
+    <sys:String x:Key="MipecMatchMissing" xmlns:sys="clr-namespace:System;assembly=mscorlib">Outil manquant</sys:String>
+    <sys:String x:Key="MipecMatchUnassigned" xmlns:sys="clr-namespace:System;assembly=mscorlib">Outil sans position</sys:String>
+    <sys:String x:Key="MipecMatchAmbiguous" xmlns:sys="clr-namespace:System;assembly=mscorlib">Plusieurs outils correspondants</sys:String>
+    <sys:String x:Key="MipecPlanSummary" xmlns:sys="clr-namespace:System;assembly=mscorlib">Cartes : {0} · Opérations : {1} · Avertissements source : {2} · Séquence d’outils : {3}</sys:String>
+    <sys:String x:Key="MipecPlanReadError" xmlns:sys="clr-namespace:System;assembly=mscorlib">Impossible de lire la géométrie du panneau.</sys:String>
+    <sys:String x:Key="MipecPlanReading" xmlns:sys="clr-namespace:System;assembly=mscorlib">Lecture de la géométrie du panneau…</sys:String>
+    <sys:String x:Key="MipecEstimatedMoves" xmlns:sys="clr-namespace:System;assembly=mscorlib">Mouvements de perçage estimés</sys:String>
 </ResourceDictionary>

@@ -403,4 +403,54 @@
     <sys:String x:Key="MipecBlockedCollet" xmlns:sys="clr-namespace:System;assembly=mscorlib">Stav kleštiny akci nedovoluje.</sys:String>
     <sys:String x:Key="MipecBlockedSpindle" xmlns:sys="clr-namespace:System;assembly=mscorlib">Nejprve vypněte vřeteno.</sys:String>
     <sys:String x:Key="MipecBlockedJob" xmlns:sys="clr-namespace:System;assembly=mscorlib">Nejprve připravte ukázkovou úlohu.</sys:String>
+    <sys:String x:Key="MipecDiagnostics" xmlns:sys="clr-namespace:System;assembly=mscorlib">Diagnostika MIPEC</sys:String>
+    <sys:String x:Key="MipecOpenCapture" xmlns:sys="clr-namespace:System;assembly=mscorlib">Otevřít záznam</sys:String>
+    <sys:String x:Key="MipecCaptureHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Záznam JSON Lines se přehrává v původním časování. Výběrem řádku zobrazíte bajty. Export vynechá surová data a selektory.</sys:String>
+    <sys:String x:Key="MipecCaptureStep" xmlns:sys="clr-namespace:System;assembly=mscorlib">Další záznam</sys:String>
+    <sys:String x:Key="MipecCaptureRewind" xmlns:sys="clr-namespace:System;assembly=mscorlib">Na začátek</sys:String>
+    <sys:String x:Key="MipecCaptureInterrupt" xmlns:sys="clr-namespace:System;assembly=mscorlib">Přerušit přehrávání</sys:String>
+    <sys:String x:Key="MipecExportDiagnostics" xmlns:sys="clr-namespace:System;assembly=mscorlib">Exportovat diagnostiku bez surových dat</sys:String>
+    <sys:String x:Key="MipecColumnTime" xmlns:sys="clr-namespace:System;assembly=mscorlib">Čas (s)</sys:String>
+    <sys:String x:Key="MipecColumnDirection" xmlns:sys="clr-namespace:System;assembly=mscorlib">Směr</sys:String>
+    <sys:String x:Key="MipecColumnCommand" xmlns:sys="clr-namespace:System;assembly=mscorlib">Příkaz</sys:String>
+    <sys:String x:Key="MipecColumnSelector" xmlns:sys="clr-namespace:System;assembly=mscorlib">Selektor</sys:String>
+    <sys:String x:Key="MipecColumnLength" xmlns:sys="clr-namespace:System;assembly=mscorlib">Bajtů</sys:String>
+    <sys:String x:Key="MipecColumnHex" xmlns:sys="clr-namespace:System;assembly=mscorlib">Surové bajty (hex)</sys:String>
+    <sys:String x:Key="MipecColumnEvent" xmlns:sys="clr-namespace:System;assembly=mscorlib">Událost</sys:String>
+    <sys:String x:Key="MipecColumnVector" xmlns:sys="clr-namespace:System;assembly=mscorlib">Index vektoru</sys:String>
+    <sys:String x:Key="MipecLeadingByte" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vedoucí bajt</sys:String>
+    <sys:String x:Key="MipecCaptureError" xmlns:sys="clr-namespace:System;assembly=mscorlib">Záznam se nepodařilo načíst nebo uložit.</sys:String>
+    <sys:String x:Key="MipecCaptureLineError" xmlns:sys="clr-namespace:System;assembly=mscorlib">Neplatný záznam na řádku {0}.</sys:String>
+    <sys:String x:Key="MipecNoCapture" xmlns:sys="clr-namespace:System;assembly=mscorlib">Záznam není načtený.</sys:String>
+    <sys:String x:Key="MipecSimulatorStateChanged" xmlns:sys="clr-namespace:System;assembly=mscorlib">Změna stavu simulátoru</sys:String>
+    <sys:String x:Key="MipecReplayRequest" xmlns:sys="clr-namespace:System;assembly=mscorlib">Požadavek</sys:String>
+    <sys:String x:Key="MipecReplayReply" xmlns:sys="clr-namespace:System;assembly=mscorlib">Odpověď</sys:String>
+    <sys:String x:Key="MipecReplayGap" xmlns:sys="clr-namespace:System;assembly=mscorlib">Přerušení záznamu</sys:String>
+    <sys:String x:Key="MipecReplayInvalidFrame" xmlns:sys="clr-namespace:System;assembly=mscorlib">Neplatný rámec nebo délka</sys:String>
+    <sys:String x:Key="MipecReplayUnmatchedReply" xmlns:sys="clr-namespace:System;assembly=mscorlib">Odpověď bez požadavku</sys:String>
+    <sys:String x:Key="MipecReplayMissingReply" xmlns:sys="clr-namespace:System;assembly=mscorlib">Předchozí dotaz na stav bez odpovědi</sys:String>
+    <sys:String x:Key="MipecReplayFirstStatus" xmlns:sys="clr-namespace:System;assembly=mscorlib">První odpověď, čeká se na druhou</sys:String>
+    <sys:String x:Key="MipecReplayUnstableStatus" xmlns:sys="clr-namespace:System;assembly=mscorlib">Neshoda stavových bajtů</sys:String>
+    <sys:String x:Key="MipecReplayStableStatus" xmlns:sys="clr-namespace:System;assembly=mscorlib">Dvojice stavových odpovědí souhlasí</sys:String>
+    <sys:String x:Key="MipecPanelJobPreview" xmlns:sys="clr-namespace:System;assembly=mscorlib">Náhled výrobní úlohy</sys:String>
+    <sys:String x:Key="MipecPanelUnavailable" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zkontrolujte umístění desek na panelu a podrobnosti ve stavovém výpisu.</sys:String>
+    <sys:String x:Key="MipecJobPreviewHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Plán operací pro aktuální panel. Počty vyjadřují prvky zdroje, rozsah vychází z jejich souřadnic v panelu. Pro měď a obrys vyberte nástroj. U vrtání ověřte typ nástroje přiřazeného podle průměru.</sys:String>
+    <sys:String x:Key="MipecCopperTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Nástroj pro izolaci mědi</sys:String>
+    <sys:String x:Key="MipecOutlineTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Nástroj pro obrys</sys:String>
+    <sys:String x:Key="MipecOrder" xmlns:sys="clr-namespace:System;assembly=mscorlib">Pořadí</sys:String>
+    <sys:String x:Key="MipecSourceElements" xmlns:sys="clr-namespace:System;assembly=mscorlib">Prvků zdroje</sys:String>
+    <sys:String x:Key="MipecPanelArea" xmlns:sys="clr-namespace:System;assembly=mscorlib">Rozsah v panelu (mm)</sys:String>
+    <sys:String x:Key="MipecToolCheck" xmlns:sys="clr-namespace:System;assembly=mscorlib">Kontrola nástroje</sys:String>
+    <sys:String x:Key="MipecPlanCopperTop" xmlns:sys="clr-namespace:System;assembly=mscorlib">Izolace horní mědi</sys:String>
+    <sys:String x:Key="MipecPlanCopperBottom" xmlns:sys="clr-namespace:System;assembly=mscorlib">Izolace spodní mědi</sys:String>
+    <sys:String x:Key="MipecPlanDrill" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vrtání</sys:String>
+    <sys:String x:Key="MipecPlanOutline" xmlns:sys="clr-namespace:System;assembly=mscorlib">Frézování obrysu</sys:String>
+    <sys:String x:Key="MipecMatchAssigned" xmlns:sys="clr-namespace:System;assembly=mscorlib">Přiřazen k pozici</sys:String>
+    <sys:String x:Key="MipecMatchMissing" xmlns:sys="clr-namespace:System;assembly=mscorlib">Chybí nástroj</sys:String>
+    <sys:String x:Key="MipecMatchUnassigned" xmlns:sys="clr-namespace:System;assembly=mscorlib">Nástroj bez pozice</sys:String>
+    <sys:String x:Key="MipecMatchAmbiguous" xmlns:sys="clr-namespace:System;assembly=mscorlib">Více možných nástrojů</sys:String>
+    <sys:String x:Key="MipecPlanSummary" xmlns:sys="clr-namespace:System;assembly=mscorlib">Desek: {0} · Operací: {1} · Upozornění zdrojů: {2} · Sled nástrojů: {3}</sys:String>
+    <sys:String x:Key="MipecPlanReadError" xmlns:sys="clr-namespace:System;assembly=mscorlib">Geometrii panelu se nepodařilo načíst.</sys:String>
+    <sys:String x:Key="MipecPlanReading" xmlns:sys="clr-namespace:System;assembly=mscorlib">Načítám geometrii panelu…</sys:String>
+    <sys:String x:Key="MipecEstimatedMoves" xmlns:sys="clr-namespace:System;assembly=mscorlib">Odhad pohybů vrtání</sys:String>
 </ResourceDictionary>

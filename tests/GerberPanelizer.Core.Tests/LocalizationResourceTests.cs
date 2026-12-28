@@ -57,6 +57,19 @@ public sealed class LocalizationResourceTests
     }
 
     [Fact]
+    public void MipecOfflineEventsAndOperationsHaveLabelsInEveryLanguage()
+    {
+        var keys = Enum.GetNames<MipecReplayEvent>().Select(value => $"MipecReplay{value}")
+            .Concat(Enum.GetNames<MipecOperationKind>().Select(value => $"MipecPlan{value}"))
+            .Concat(Enum.GetNames<MipecToolMatch>().Select(value => $"MipecMatch{value}"));
+        foreach (var language in Languages)
+        {
+            var resources = LoadResources(language);
+            Assert.All(keys, key => Assert.False(string.IsNullOrWhiteSpace(resources[key])));
+        }
+    }
+
+    [Fact]
     public void EveryStaticallyReferencedLocalizationKeyExists()
     {
         var expected = LoadResources("en").Keys.ToHashSet(StringComparer.Ordinal);

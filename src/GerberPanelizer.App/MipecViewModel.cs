@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
@@ -6,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Threading;
 using GerberPanelizer.Core.Formatting;
 using GerberPanelizer.Core.Machines.Mipec;
+using GerberPanelizer.Core.Panelization;
 using Microsoft.Win32;
 
 namespace GerberPanelizer.App;
@@ -15,6 +17,11 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     private readonly Window owner;
     private readonly Func<AppSettings> settings;
     private readonly DispatcherTimer timer;
+    private readonly Func<IReadOnlyList<BoardPlacement>?>? panelForPreview;
+    private readonly Queue<MipecSimulatorDiagnostic> diagnostics = new();
+    private readonly Stopwatch diagnosticClock = Stopwatch.StartNew();
+    private MipecState? lastState;
+    private string? lastBlock;
     private readonly MipecSimulator simulator = new();
     private readonly string libraryPath;
     private MipecToolLibrary library = new([]);
@@ -26,16 +33,18 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     private bool libraryReadable = true;
     private static readonly double[] Steps = [0.01, 0.1, 1, 10];
 
-    public MipecViewModel(Window owner, Func<AppSettings> settings, string? libraryPath = null)
+    public MipecViewModel(Window owner, Func<AppSettings> settings, string? libraryPath = null,
+        Func<IReadOnlyList<BoardPlacement>?>? panelForPreview = null)
     {
         this.owner = owner;
         this.settings = settings;
+        this.panelForPreview = panelForPreview;
         this.libraryPath = libraryPath ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "GerberPanelizer", "mipec-tools.json");
         timer = new DispatcherTimer(DispatcherPriority.Background, owner.Dispatcher);
         timer.Tick += (_, _) => Run(MipecAction.Advance);
         ActionCommand = new(Perform, CanPerform);
-        simulator.Changed += Refresh;
+        simulator.Changed += SimulatorChanged;
         LocalizationService.Instance.PropertyChanged += LanguageChanged;
         try
         {
@@ -110,6 +119,8 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
             "EditTool" or "DeleteTool" => !Connected && SelectedTool is not null,
             "ImportTools" => !Connected,
             "ExportTools" => libraryReadable,
+            "Diagnostics" => true,
+            "PreviewPanel" => panelForPreview is not null,
             _ when key.StartsWith("Fault ", StringComparison.Ordinal) => Connected,
             _ => ParseAction(key, out var action, out var axis, out var delta) &&
                 simulator.Check(action, axis, delta, SelectedSlot + 1) is null,
@@ -143,6 +154,13 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
                 break;
             case "ImportTools": ImportTools(); break;
             case "ExportTools": ExportTools(); break;
+            case "Diagnostics": new MipecDiagnosticsWindow(owner, diagnostics.ToArray()).ShowDialog(); break;
+            case "PreviewPanel":
+                if (panelForPreview?.Invoke() is { } placements)
+                    new MipecPlanWindow(owner, placements, Tools).ShowDialog();
+                else
+                    MessageBox.Show(owner, L("MipecPanelUnavailable"), L("MipecPanelJobPreview"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                break;
             default:
                 if (key.StartsWith("Fault ", StringComparison.Ordinal) && Enum.TryParse<MipecFault>(key[6..], out var fault))
                     simulator.ToggleFault(fault);
@@ -162,7 +180,24 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     private void Run(MipecAction action, string? axis = null, double delta = 0)
     {
         status = simulator.Execute(action, axis, delta, SelectedSlot + 1);
+        if (status is not null) AddDiagnostic(status);
         Refresh();
+    }
+
+    private void SimulatorChanged()
+    {
+        var block = simulator.Check(MipecAction.Jog, "X");
+        if (lastState != Snapshot.State) AddDiagnostic(null);
+        if (block is not null && block != lastBlock) AddDiagnostic(block);
+        lastState = Snapshot.State;
+        lastBlock = block;
+        Refresh();
+    }
+
+    private void AddDiagnostic(string? block)
+    {
+        if (diagnostics.Count >= 250) diagnostics.Dequeue();
+        diagnostics.Enqueue(new(diagnosticClock.Elapsed, Snapshot.State, block));
     }
 
     private void Refresh()

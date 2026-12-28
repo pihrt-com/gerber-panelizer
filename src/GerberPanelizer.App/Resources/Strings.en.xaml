@@ -403,4 +403,54 @@
     <sys:String x:Key="MipecBlockedCollet" xmlns:sys="clr-namespace:System;assembly=mscorlib">The collet state does not allow this action.</sys:String>
     <sys:String x:Key="MipecBlockedSpindle" xmlns:sys="clr-namespace:System;assembly=mscorlib">Stop the spindle first.</sys:String>
     <sys:String x:Key="MipecBlockedJob" xmlns:sys="clr-namespace:System;assembly=mscorlib">Prepare a demo job first.</sys:String>
+    <sys:String x:Key="MipecDiagnostics" xmlns:sys="clr-namespace:System;assembly=mscorlib">MIPEC diagnostics</sys:String>
+    <sys:String x:Key="MipecOpenCapture" xmlns:sys="clr-namespace:System;assembly=mscorlib">Open capture</sys:String>
+    <sys:String x:Key="MipecCaptureHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">The JSON Lines capture plays at recorded timing. Select a row to inspect bytes. Export omits raw data and selectors.</sys:String>
+    <sys:String x:Key="MipecCaptureStep" xmlns:sys="clr-namespace:System;assembly=mscorlib">Next record</sys:String>
+    <sys:String x:Key="MipecCaptureRewind" xmlns:sys="clr-namespace:System;assembly=mscorlib">Rewind</sys:String>
+    <sys:String x:Key="MipecCaptureInterrupt" xmlns:sys="clr-namespace:System;assembly=mscorlib">Interrupt playback</sys:String>
+    <sys:String x:Key="MipecExportDiagnostics" xmlns:sys="clr-namespace:System;assembly=mscorlib">Export diagnostics without raw data</sys:String>
+    <sys:String x:Key="MipecColumnTime" xmlns:sys="clr-namespace:System;assembly=mscorlib">Time (s)</sys:String>
+    <sys:String x:Key="MipecColumnDirection" xmlns:sys="clr-namespace:System;assembly=mscorlib">Direction</sys:String>
+    <sys:String x:Key="MipecColumnCommand" xmlns:sys="clr-namespace:System;assembly=mscorlib">Command</sys:String>
+    <sys:String x:Key="MipecColumnSelector" xmlns:sys="clr-namespace:System;assembly=mscorlib">Selector</sys:String>
+    <sys:String x:Key="MipecColumnLength" xmlns:sys="clr-namespace:System;assembly=mscorlib">Bytes</sys:String>
+    <sys:String x:Key="MipecColumnHex" xmlns:sys="clr-namespace:System;assembly=mscorlib">Raw bytes (hex)</sys:String>
+    <sys:String x:Key="MipecColumnEvent" xmlns:sys="clr-namespace:System;assembly=mscorlib">Event</sys:String>
+    <sys:String x:Key="MipecColumnVector" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vector index</sys:String>
+    <sys:String x:Key="MipecLeadingByte" xmlns:sys="clr-namespace:System;assembly=mscorlib">Leading byte</sys:String>
+    <sys:String x:Key="MipecCaptureError" xmlns:sys="clr-namespace:System;assembly=mscorlib">The capture could not be opened or saved.</sys:String>
+    <sys:String x:Key="MipecCaptureLineError" xmlns:sys="clr-namespace:System;assembly=mscorlib">Invalid capture at line {0}.</sys:String>
+    <sys:String x:Key="MipecNoCapture" xmlns:sys="clr-namespace:System;assembly=mscorlib">No capture is loaded.</sys:String>
+    <sys:String x:Key="MipecSimulatorStateChanged" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulator state changed</sys:String>
+    <sys:String x:Key="MipecReplayRequest" xmlns:sys="clr-namespace:System;assembly=mscorlib">Request</sys:String>
+    <sys:String x:Key="MipecReplayReply" xmlns:sys="clr-namespace:System;assembly=mscorlib">Reply</sys:String>
+    <sys:String x:Key="MipecReplayGap" xmlns:sys="clr-namespace:System;assembly=mscorlib">Capture interruption</sys:String>
+    <sys:String x:Key="MipecReplayInvalidFrame" xmlns:sys="clr-namespace:System;assembly=mscorlib">Invalid frame or length</sys:String>
+    <sys:String x:Key="MipecReplayUnmatchedReply" xmlns:sys="clr-namespace:System;assembly=mscorlib">Reply without a request</sys:String>
+    <sys:String x:Key="MipecReplayMissingReply" xmlns:sys="clr-namespace:System;assembly=mscorlib">Previous status request unanswered</sys:String>
+    <sys:String x:Key="MipecReplayFirstStatus" xmlns:sys="clr-namespace:System;assembly=mscorlib">First reply, waiting for the second</sys:String>
+    <sys:String x:Key="MipecReplayUnstableStatus" xmlns:sys="clr-namespace:System;assembly=mscorlib">Status bytes differ</sys:String>
+    <sys:String x:Key="MipecReplayStableStatus" xmlns:sys="clr-namespace:System;assembly=mscorlib">Paired status replies match</sys:String>
+    <sys:String x:Key="MipecPanelJobPreview" xmlns:sys="clr-namespace:System;assembly=mscorlib">Manufacturing job preview</sys:String>
+    <sys:String x:Key="MipecPanelUnavailable" xmlns:sys="clr-namespace:System;assembly=mscorlib">Check board placement on the panel and details in the status log.</sys:String>
+    <sys:String x:Key="MipecJobPreviewHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Operation plan for the current panel. Counts are source elements and extents use their panel coordinates. Select tools for copper and outline. For drilling, verify the type of the tool matched by diameter.</sys:String>
+    <sys:String x:Key="MipecCopperTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Copper isolation tool</sys:String>
+    <sys:String x:Key="MipecOutlineTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Outline tool</sys:String>
+    <sys:String x:Key="MipecOrder" xmlns:sys="clr-namespace:System;assembly=mscorlib">Order</sys:String>
+    <sys:String x:Key="MipecSourceElements" xmlns:sys="clr-namespace:System;assembly=mscorlib">Source elements</sys:String>
+    <sys:String x:Key="MipecPanelArea" xmlns:sys="clr-namespace:System;assembly=mscorlib">Panel extent (mm)</sys:String>
+    <sys:String x:Key="MipecToolCheck" xmlns:sys="clr-namespace:System;assembly=mscorlib">Tool check</sys:String>
+    <sys:String x:Key="MipecPlanCopperTop" xmlns:sys="clr-namespace:System;assembly=mscorlib">Top copper isolation</sys:String>
+    <sys:String x:Key="MipecPlanCopperBottom" xmlns:sys="clr-namespace:System;assembly=mscorlib">Bottom copper isolation</sys:String>
+    <sys:String x:Key="MipecPlanDrill" xmlns:sys="clr-namespace:System;assembly=mscorlib">Drilling</sys:String>
+    <sys:String x:Key="MipecPlanOutline" xmlns:sys="clr-namespace:System;assembly=mscorlib">Outline milling</sys:String>
+    <sys:String x:Key="MipecMatchAssigned" xmlns:sys="clr-namespace:System;assembly=mscorlib">Assigned to slot</sys:String>
+    <sys:String x:Key="MipecMatchMissing" xmlns:sys="clr-namespace:System;assembly=mscorlib">Tool missing</sys:String>
+    <sys:String x:Key="MipecMatchUnassigned" xmlns:sys="clr-namespace:System;assembly=mscorlib">Tool has no slot</sys:String>
+    <sys:String x:Key="MipecMatchAmbiguous" xmlns:sys="clr-namespace:System;assembly=mscorlib">Multiple matching tools</sys:String>
+    <sys:String x:Key="MipecPlanSummary" xmlns:sys="clr-namespace:System;assembly=mscorlib">Boards: {0} · Operations: {1} · Source warnings: {2} · Tool sequence: {3}</sys:String>
+    <sys:String x:Key="MipecPlanReadError" xmlns:sys="clr-namespace:System;assembly=mscorlib">The panel geometry could not be read.</sys:String>
+    <sys:String x:Key="MipecPlanReading" xmlns:sys="clr-namespace:System;assembly=mscorlib">Reading panel geometry…</sys:String>
+    <sys:String x:Key="MipecEstimatedMoves" xmlns:sys="clr-namespace:System;assembly=mscorlib">Estimated drill moves</sys:String>
 </ResourceDictionary>
