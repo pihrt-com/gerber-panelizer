@@ -128,6 +128,7 @@
     <sys:String x:Key="ExportWegstr" xmlns:sys="clr-namespace:System;assembly=mscorlib">Export Wegstr</sys:String>
     <sys:String x:Key="InvalidWegstrSettings" xmlns:sys="clr-namespace:System;assembly=mscorlib">Nastavení Wegstr není platné. Bezpečné Z a posuvy musí být kladné, hloubky záporné, otáčky 1-100000, nástroj 1-99, rastr měření 0,5-70 mm, bezpečné Z měření 0,1-40 mm a vůle Z 0-30 kroků.</sys:String>
     <sys:String x:Key="WegstrMachine" xmlns:sys="clr-namespace:System;assembly=mscorlib">Stroj Wegstr</sys:String>
+    <sys:String x:Key="MipecMachine" xmlns:sys="clr-namespace:System;assembly=mscorlib">Stroj MIPEC</sys:String>
     <sys:String x:Key="WegstrMachineHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Metrický G-code podle vzorků Wegstr. Osa Y je záporná od levého horního počátku; izolace mědi, vrtání a obrys jsou oddělené TXT programy.</sys:String>
     <sys:String x:Key="WegstrSafeZ" xmlns:sys="clr-namespace:System;assembly=mscorlib">Bezpečné Z (mm)</sys:String>
     <sys:String x:Key="WegstrSpindleRpm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Otáčky vřetena (ot./min)</sys:String>

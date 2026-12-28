@@ -173,9 +173,15 @@ internal static class Program
 
             var settings = new SettingsWindow(configuration);
             var tabs = LogicalChildren(settings).OfType<TabItem>().ToArray();
-            if (tabs.Length != 3 || !Equals(tabs[1].Header, LocalizationService.Instance["WegstrMachine"]) ||
-                !Equals(tabs[2].Header, LocalizationService.Instance["MipecDirectTab"]))
-                throw new Exception("MIPEC settings tab is missing after Wegstr");
+            foreach (var (language, machineLabel) in new[]
+                { ("cs", "Stroj MIPEC"), ("en", "MIPEC machine"), ("de", "MIPEC-Maschine"), ("fr", "Machine MIPEC") })
+            {
+                LocalizationService.Instance.SetLanguage(language);
+                Render();
+                if (tabs.Length != 3 || !Equals(tabs[1].Header, LocalizationService.Instance["WegstrMachine"]) ||
+                    !Equals(tabs[2].Header, machineLabel))
+                    throw new Exception($"Incorrect machine settings tabs in {language}");
+            }
             owner.Close();
             Console.WriteLine("MIPEC WPF bindings, four languages, simulated controls, settings, and mocked live connection passed.");
             return 0;

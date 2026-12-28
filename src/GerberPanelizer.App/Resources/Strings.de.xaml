@@ -86,6 +86,7 @@
     <sys:String x:Key="ExportWegstr" xmlns:sys="clr-namespace:System;assembly=mscorlib">Wegstr exportieren</sys:String>
     <sys:String x:Key="InvalidWegstrSettings" xmlns:sys="clr-namespace:System;assembly=mscorlib">Die Wegstr-Einstellungen sind ungültig. Sicherheits-Z und Vorschübe müssen positiv, Tiefen negativ, Drehzahl 1-100000, Werkzeug 1-99, Messraster 0,5-70 mm, Mess-Sicherheits-Z 0,1-40 mm und Z-Umkehrspiel 0-30 Schritte sein.</sys:String>
     <sys:String x:Key="WegstrMachine" xmlns:sys="clr-namespace:System;assembly=mscorlib">Wegstr-Maschine</sys:String>
+    <sys:String x:Key="MipecMachine" xmlns:sys="clr-namespace:System;assembly=mscorlib">MIPEC-Maschine</sys:String>
     <sys:String x:Key="WegstrMachineHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Metrischer G-Code nach den Wegstr-Beispielen. Y läuft vom Ursprung links oben negativ; Kupferisolation, Bohren und Konturschnitt sind getrennte TXT-Programme.</sys:String>
     <sys:String x:Key="WegstrSafeZ" xmlns:sys="clr-namespace:System;assembly=mscorlib">Sicherheits-Z (mm)</sys:String>
     <sys:String x:Key="WegstrSpindleRpm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Spindeldrehzahl (U/min)</sys:String>

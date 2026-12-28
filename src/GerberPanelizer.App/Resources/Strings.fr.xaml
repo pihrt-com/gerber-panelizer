@@ -86,6 +86,7 @@
     <sys:String x:Key="ExportWegstr" xmlns:sys="clr-namespace:System;assembly=mscorlib">Exporter Wegstr</sys:String>
     <sys:String x:Key="InvalidWegstrSettings" xmlns:sys="clr-namespace:System;assembly=mscorlib">Les paramètres Wegstr sont invalides. Z sûr et avances positifs, profondeurs négatives, vitesse 1-100000 tr/min, outil 1-99, pas de palpage 0,5-70 mm, Z sûr de palpage 0,1-40 mm et jeu Z 0-30 pas.</sys:String>
     <sys:String x:Key="WegstrMachine" xmlns:sys="clr-namespace:System;assembly=mscorlib">Machine Wegstr</sys:String>
+    <sys:String x:Key="MipecMachine" xmlns:sys="clr-namespace:System;assembly=mscorlib">Machine MIPEC</sys:String>
     <sys:String x:Key="WegstrMachineHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">G-code métrique conforme aux exemples Wegstr. Y est négatif depuis l’origine en haut à gauche ; isolation du cuivre, perçage et découpe sont des programmes TXT séparés.</sys:String>
     <sys:String x:Key="WegstrSafeZ" xmlns:sys="clr-namespace:System;assembly=mscorlib">Z de sécurité (mm)</sys:String>
     <sys:String x:Key="WegstrSpindleRpm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vitesse de broche (tr/min)</sys:String>

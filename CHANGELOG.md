@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Label the settings tab **MIPEC machine**, following the **Wegstr machine** tab.
 - Add a COM port picker and a refresh button to Direct MIPEC control. Connect opens the selected port and reads the controller state and vector index using paired `0x28` replies. Enable Simulator to run offline machine actions.
 
 ## 0.3.12 - 2026-12-28
