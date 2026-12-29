@@ -5,6 +5,7 @@ namespace GerberPanelizer.Core.Panelization;
 
 public sealed record PanelDefinition(PcbSize Size, double MarginMillimetres, double SpacingMillimetres)
 {
+    public IReadOnlyList<PanelPin> Pins { get; init; } = [];
     public PcbBounds UsableBounds => new(MarginMillimetres, MarginMillimetres, Size.Width - MarginMillimetres, Size.Height - MarginMillimetres);
 
     public void Validate()
@@ -12,6 +13,17 @@ public sealed record PanelDefinition(PcbSize Size, double MarginMillimetres, dou
         if (!Size.IsPositive) throw new ArgumentOutOfRangeException(nameof(Size), "Panel dimensions must be positive.");
         if (MarginMillimetres < 0 || SpacingMillimetres < 0) throw new ArgumentOutOfRangeException(nameof(MarginMillimetres), "Margins and spacing cannot be negative.");
         if (UsableBounds.Width <= 0 || UsableBounds.Height <= 0) throw new ArgumentException("Margins leave no usable panel area.");
+    }
+}
+
+public readonly record struct PanelPin(PcbPoint Center, double Radius)
+{
+    public bool Intersects(PcbBounds bounds)
+    {
+        if (bounds.IsEmpty) return false;
+        var dx = Center.X - Math.Clamp(Center.X, bounds.MinX, bounds.MaxX);
+        var dy = Center.Y - Math.Clamp(Center.Y, bounds.MinY, bounds.MaxY);
+        return dx * dx + dy * dy <= Radius * Radius;
     }
 }
 

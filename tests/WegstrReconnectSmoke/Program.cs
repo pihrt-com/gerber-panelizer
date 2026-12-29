@@ -103,11 +103,13 @@ internal static class Program
             var owner = new Window();
             string[] portNames = ["COM9", "COM4"];
             string? openedPort = null;
+            IProgress<MipecRecordedStatus>? liveProgress = null;
             var reply = new TaskCompletionSource<MipecRecordedStatus>(TaskCreationOptions.RunContinuationsAsynchronously);
             using var vm = new MipecViewModel(owner, () => configuration, path, () => [], () => portNames,
                 async (port, progress, token) =>
                 {
                     openedPort = port;
+                    liveProgress = progress;
                     progress.Report(await reply.Task.WaitAsync(token));
                     await Task.Delay(Timeout.Infinite, token);
                 });
@@ -158,19 +160,42 @@ internal static class Program
             Execute("Connect");
             if (openedPort != "COM9" || vm.Connected || portPicker.IsEnabled || vm.CanChangeMode)
                 throw new Exception("Live connection selected the wrong port or showed connected before a valid reply");
-            reply.SetResult(new(0, 4, MipecState.Idle, 17, new byte[52]));
+            var livePayload = new byte[52];
+            livePayload[0x2C] = 1;
+            livePayload[0x2E] = 1;
+            reply.SetResult(new(0, 4, MipecState.Idle, 17, livePayload));
             WaitUntil(() => vm.Connected);
             if (vm.SimulatorConnected || vm.State != LocalizationService.Instance["MipecStateIdle"] || !vm.LiveVectorIndex.Contains("17"))
                 throw new Exception("Live controller status was not shown separately from the simulator");
-            foreach (var action in new[] { "Reference", "Jog X +", "SpindleOn", "Take", "Start", "Stop" })
+            if (vm.Cover != LocalizationService.Instance["MipecCoverOpen"])
+                throw new Exception("Live cover was not decoded from the accepted sample");
+            foreach (var action in new[] { "Reference", "Reference Z", "Jog X +", "SpindleOn", "Lubricate", "Take", "Start", "Stop" })
                 if (ButtonFor(action).IsEnabled) throw new Exception($"Live read-only mode enabled {action}");
+            _ = new System.Windows.Interop.WindowInteropHelper(owner).EnsureHandle();
+            var assembly = typeof(MipecViewModel).Assembly;
+            var diagnostics = assembly.GetType("GerberPanelizer.App.MipecDiagnosticsWindow", throwOnError: true)!;
+            var log = typeof(MipecViewModel).GetField("diagnostics", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(vm);
+            var diagnosticWindow = (Window)Activator.CreateInstance(diagnostics, owner, log)!;
+            if (diagnosticWindow.Title != LocalizationService.Instance["MipecDiagnostics"])
+                throw new Exception("MIPEC diagnostics window failed to initialize");
+            var diagnosticGrid = LogicalChildren(diagnosticWindow).OfType<DataGrid>().Single();
+            var beforeDiagnostic = diagnosticGrid.Items.Count;
+            liveProgress!.Report(new(0, 9, MipecState.NoAir, 18, new byte[52]));
+            WaitUntil(() => diagnosticGrid.Items.Count > beforeDiagnostic);
+            var diagnosticRow = diagnosticGrid.Items[diagnosticGrid.Items.Count - 1];
+            var diagnosticEvent = (string)diagnosticRow.GetType().GetProperty("Event")!.GetValue(diagnosticRow)!;
+            if (!diagnosticEvent.Contains(LocalizationService.Instance["MipecStateNoAir"]) ||
+                vm.Cover != LocalizationService.Instance["MipecCoverUnconfirmed"])
+                throw new Exception("Live state transition or unconfirmed cover did not reach diagnostics");
+            diagnosticWindow.Close();
             if (vm.ControllerStatusVisibility != Visibility.Visible || vm.SimulatorStatusVisibility != Visibility.Collapsed)
                 throw new Exception("Live status showed undocumented simulator-only fields");
             vm.ApplySimulatorPreference(true);
             if (vm.UseSimulator) throw new Exception("Simulator preference changed an open session");
             Execute("Disconnect");
             WaitUntil(() => vm.CanChangeMode);
-            if (vm.Connected || vm.LiveVectorIndex.Length != 0) throw new Exception("Disconnect did not clear the live status");
+            if (vm.Connected || vm.LiveVectorIndex.Length != 0 || vm.Cover != LocalizationService.Instance["MipecCoverUnconfirmed"])
+                throw new Exception("Disconnect did not clear the live status");
             if (!vm.UseSimulator || vm.HardwareControlsVisibility != Visibility.Collapsed)
                 throw new Exception("The saved simulator mode was not applied after disconnecting");
             vm.UseSimulator = false;
@@ -200,7 +225,15 @@ internal static class Program
                 vm.MagazinePositions[11].Occupancy != MipecOccupancy.Empty)
                 throw new Exception("MIPEC magazine did not show occupied and empty positions");
             if (ButtonFor("Jog X +").IsEnabled) throw new Exception("Jog enabled before referencing");
+            Execute("Reference Z");
+            if (vm.ReferenceProgressVisibility != Visibility.Visible || ButtonFor("Jog X +").IsEnabled)
+                throw new Exception("Simulated Z reference did not show progress and block jog");
+            WaitUntil(() => vm.ReferenceProgressVisibility == Visibility.Collapsed);
+            if (ButtonFor("Jog X +").IsEnabled) throw new Exception("Z reference incorrectly enabled XYZ jog");
             Execute("Reference");
+            WaitUntil(() => ButtonFor("Jog X +").IsEnabled);
+            if (!vm.ReferenceResult.Contains(LocalizationService.Instance["MipecReferenceCompleted"]))
+                throw new Exception("Simulated all-axis reference did not report completion");
             var jogButtons = LogicalChildren(view).OfType<RepeatButton>().ToArray();
             if (jogButtons.Length != 6 || jogButtons.Any(button => button.ClickMode != ClickMode.Press || button.Delay < button.Interval))
                 throw new Exception("All six MIPEC jog axes must repeat while pressed");
@@ -239,33 +272,27 @@ internal static class Program
             if (jogStep.ActualWidth > 120 || vm.MagazinePositions[0].Kind != MipecToolKind.Drill)
                 throw new Exception("MIPEC step size or tool kind badge did not propagate");
 
-            _ = new System.Windows.Interop.WindowInteropHelper(owner).EnsureHandle();
-            var assembly = typeof(MipecViewModel).Assembly;
-            var logEntry = assembly.GetType("GerberPanelizer.App.MipecSimulatorDiagnostic", throwOnError: true)!;
-            var diagnostics = assembly.GetType("GerberPanelizer.App.MipecDiagnosticsWindow", throwOnError: true)!;
-            var diagnosticWindow = (Window)Activator.CreateInstance(diagnostics, owner, Array.CreateInstance(logEntry, 0))!;
-            if (diagnosticWindow.Title != LocalizationService.Instance["MipecDiagnostics"])
-                throw new Exception("Offline diagnostics window failed to initialize");
             var planner = assembly.GetType("GerberPanelizer.App.MipecPlanWindow", throwOnError: true)!;
             const string drill = "M48\nMETRIC,TZ,000.000\nT1C0.800\nT2C1.000\n%\nT1\nX2000Y1000\nT2\nX3000Y2000\nM30\n";
+            const string outline = "%MOMM*%\n%FSLAX34Y34*%\n%ADD10C,0.200*%\nD10*X0Y0D02*X100000Y0D01*X100000Y50000D01*X0Y50000D01*X0Y0D01*M02*";
             var bounds = new PcbBounds(0, 0, 10, 5);
             var board = new ImportedBoard("mipec-smoke", "Test", [
                 new("drill.drl", "", ManufacturingLayerKind.Drill, FileFormat.Excellon, drill, bounds, []),
+                new("outline.gko", "", ManufacturingLayerKind.Profile, FileFormat.Gerber, outline, bounds, []),
             ], bounds);
             var planWindow = (Window)Activator.CreateInstance(planner, owner,
                 new[] { new BoardPlacement(board, new PcbPoint(3, 5)) }, vm.Tools,
                 new Func<bool>(() => vm.CanStartPanelSimulation), new Func<MipecPanelSimulation, string?>(vm.StartPanelSimulation))!;
             if (planWindow.Title != LocalizationService.Instance["MipecPanelJobPreview"])
                 throw new Exception("Offline panel preview window failed to initialize");
-            diagnosticWindow.Close();
             planWindow.Show();
             var planGrid = LogicalChildren(planWindow).OfType<DataGrid>().Single();
-            WaitUntil(() => planGrid.Items.Count == 2);
+            WaitUntil(() => planGrid.Items.Count == 3);
             var startSimulation = LogicalChildren(planWindow).OfType<Button>().Single(button =>
                 Equals(button.Content, LocalizationService.Instance["MipecStartPanelSimulation"]));
             if (startSimulation.IsEnabled) throw new Exception("Panel simulation was available with an unassigned operation");
             planGrid.UpdateLayout();
-            for (var index = 0; index < planGrid.Items.Count; index++)
+            for (var index = 0; index < 2; index++)
             {
                 var row = planGrid.Items[index];
                 var selector = VisualChildren(planGrid).OfType<ComboBox>().Single(box => ReferenceEquals(box.DataContext, row));
@@ -280,7 +307,10 @@ internal static class Program
             var secondHole = planGrid.Items[1];
             var check = secondHole.GetType().GetProperty("Check")?.GetValue(secondHole) as string;
             if (check?.Contains(mismatch) != true) throw new Exception("Manual drill substitution did not warn about diameter");
-            if (!startSimulation.IsEnabled) throw new Exception("Panel simulation unavailable with all tools assigned");
+            var omitted = planGrid.Items[2];
+            if (!Equals(omitted.GetType().GetProperty("Check")?.GetValue(omitted), LocalizationService.Instance["MipecPlanSkipOperation"]))
+                throw new Exception("Outline was not explicitly marked as skipped");
+            if (!startSimulation.IsEnabled) throw new Exception("Skipped outline blocked the assigned drill operations");
             startSimulation.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, startSimulation));
             WaitUntil(() => vm.IsPanelSimulationOpen);
             WaitUntil(() => vm.PanelFrame is { Position.X: > 0 });
@@ -304,6 +334,25 @@ internal static class Program
             editor.Close();
 
             var settings = new SettingsWindow(configuration);
+            var presets = ((SettingsViewModel)settings.DataContext).WorkAreaPresets;
+            if (!presets.Any(p => p.Name == WorkAreaPreset.WegstrName && !p.IsEditable && p.WidthMm == 140 && p.HeightMm == 200) ||
+                !presets.Any(p => p.Name == WorkAreaPreset.MipecName && !p.IsEditable && p.WidthMm == 220 && p.HeightMm == 150) ||
+                !presets.Any(p => p.IsEditable))
+                throw new Exception("Fixed machine work areas or editable custom work areas are missing");
+            var fixturePreview = new PanelPreviewControl
+            {
+                PanelWidthMm = 220, PanelHeightMm = 150, WorkspaceWidthMm = 220, WorkspaceHeightMm = 150,
+                PanelPins = WorkAreaPreset.MipecPins,
+            };
+            fixturePreview.Measure(new Size(460, 320));
+            fixturePreview.Arrange(new Rect(0, 0, 460, 320));
+            var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(460, 320, 96, 96, PixelFormats.Pbgra32);
+            bitmap.Render(fixturePreview);
+            var pixels = new byte[460 * 320 * 4];
+            bitmap.CopyPixels(pixels, 460 * 4, 0);
+            var hasPinRed = Enumerable.Range(0, pixels.Length / 4)
+                .Any(index => pixels[4 * index] == 27 && pixels[4 * index + 1] == 27 && pixels[4 * index + 2] == 153);
+            if (!hasPinRed) throw new Exception("No fixture pin marker was rendered on the panel");
             var tabs = LogicalChildren(settings).OfType<TabItem>().ToArray();
             foreach (var (language, machineLabel) in new[]
                 { ("cs", "Stroj MIPEC"), ("en", "MIPEC machine"), ("de", "MIPEC-Maschine"), ("fr", "Machine MIPEC") })

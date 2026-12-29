@@ -177,6 +177,23 @@ public sealed class ParserAndPanelizationTests
     }
 
     [Fact]
+    public void PanelizerSkipsBothFixturePinsAndStagesAnOversizeBoard()
+    {
+        PanelPin[] pins = [new(new(5, 75), 2), new(new(215, 75), 2)];
+        var panel = new PanelDefinition(new(220, 150), 0, 0) { Pins = pins };
+        var board = CreateBoard("fits-between-pins", new PcbBounds(0, 0, 205, 80));
+        var oversize = CreateBoard("overlaps-pins-at-every-position", new PcbBounds(0, 0, 220, 80));
+        var result = new ShelfPanelizer().Arrange([oversize, board], panel);
+        Assert.Equal(oversize, Assert.Single(result.UnplacedBoards));
+        var placement = Assert.Single(result.Placements);
+        Assert.Equal(board, placement.Board);
+        Assert.InRange(placement.Bounds.MinX, 7.0000001, 7.001);
+        Assert.All(pins, pin => Assert.False(pin.Intersects(placement.Bounds)));
+        Assert.True(pins[0].Intersects(new(7, 74, 10, 76)));
+        Assert.False(pins[0].Intersects(new(7, 76, 10, 79)));
+    }
+
+    [Fact]
     public void BoardStagingLayout_PlacesImportedBoardsToTheRightOfThePanel()
     {
         var boards = new[]

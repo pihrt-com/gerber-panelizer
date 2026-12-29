@@ -373,7 +373,15 @@
     <sys:String x:Key="MipecStateEmergency" xmlns:sys="clr-namespace:System;assembly=mscorlib">Nouzové zastavení</sys:String>
     <sys:String x:Key="MipecStateNotReferenced" xmlns:sys="clr-namespace:System;assembly=mscorlib">Bez reference</sys:String>
     <sys:String x:Key="MipecStateReferencing" xmlns:sys="clr-namespace:System;assembly=mscorlib">Referování</sys:String>
-    <sys:String x:Key="MipecStateIdle" xmlns:sys="clr-namespace:System;assembly=mscorlib">Připraveno</sys:String>
+    <sys:String x:Key="MipecStateIdle" xmlns:sys="clr-namespace:System;assembly=mscorlib">Řadič v klidu</sys:String>
+    <sys:String x:Key="MipecCoverUnconfirmed" xmlns:sys="clr-namespace:System;assembly=mscorlib">Stav krytu nepotvrzený</sys:String>
+    <sys:String x:Key="MipecCoverOpen" xmlns:sys="clr-namespace:System;assembly=mscorlib">Kryt otevřený</sys:String>
+    <sys:String x:Key="MipecOutput1" xmlns:sys="clr-namespace:System;assembly=mscorlib">Výstup 1</sys:String>
+    <sys:String x:Key="MipecOutput2" xmlns:sys="clr-namespace:System;assembly=mscorlib">Výstup 2</sys:String>
+    <sys:String x:Key="MipecLiveSource" xmlns:sys="clr-namespace:System;assembly=mscorlib">Živé čtení</sys:String>
+    <sys:String x:Key="MipecReferenceCompleted" xmlns:sys="clr-namespace:System;assembly=mscorlib">Referování dokončeno</sys:String>
+    <sys:String x:Key="MipecReferenceStopped" xmlns:sys="clr-namespace:System;assembly=mscorlib">Referování zastaveno</sys:String>
+    <sys:String x:Key="MipecReferenceInterrupted" xmlns:sys="clr-namespace:System;assembly=mscorlib">Referování přerušeno</sys:String>
     <sys:String x:Key="MipecStateActive" xmlns:sys="clr-namespace:System;assembly=mscorlib">Probíhá úloha</sys:String>
     <sys:String x:Key="MipecStateBraking" xmlns:sys="clr-namespace:System;assembly=mscorlib">Brzdění</sys:String>
     <sys:String x:Key="MipecStatePause" xmlns:sys="clr-namespace:System;assembly=mscorlib">Pozastaveno</sys:String>
@@ -452,12 +460,24 @@
     <sys:String x:Key="MipecReplayStableStatus" xmlns:sys="clr-namespace:System;assembly=mscorlib">Dvojice stavových odpovědí souhlasí</sys:String>
     <sys:String x:Key="MipecPanelJobPreview" xmlns:sys="clr-namespace:System;assembly=mscorlib">Náhled výrobní úlohy</sys:String>
     <sys:String x:Key="MipecPanelUnavailable" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zkontrolujte umístění desek na panelu a podrobnosti ve stavovém výpisu.</sys:String>
-    <sys:String x:Key="MipecJobPreviewHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vyberte nástroj v každém řádku náhledu. Stejný nástroj lze použít ve více řádcích. U vrtání se zobrazí upozornění na rozdíl průměrů.</sys:String>
+    <sys:String x:Key="MipecJobPreviewHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">U každé operace vyberte nástroj nebo možnost Vynechat. Jeden nástroj lze použít ve více řádcích. U vrtání se zobrazí rozdíl průměrů.</sys:String>
     <sys:String x:Key="MipecReturningToZero" xmlns:sys="clr-namespace:System;assembly=mscorlib">Návrat na pracovní nulu probíhá.</sys:String>
     <sys:String x:Key="MipecReturnZeroStopped" xmlns:sys="clr-namespace:System;assembly=mscorlib">Návrat na pracovní nulu byl zastaven.</sys:String>
     <sys:String x:Key="MipecPlanAutomaticTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Automaticky podle průměru</sys:String>
     <sys:String x:Key="MipecStartPanelSimulation" xmlns:sys="clr-namespace:System;assembly=mscorlib">Spustit simulaci výroby</sys:String>
-    <sys:String x:Key="MipecPanelSimulationNeedsTools" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vyberte nástroj s pozicí v zásobníku pro každou operaci.</sys:String>
+    <sys:String x:Key="MipecPanelSimulationNeedsTools" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vyberte nástroj s pozicí v zásobníku pro každou zahrnutou operaci.</sys:String>
+    <sys:String x:Key="MipecPlanSkipOperation" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vynechat</sys:String>
+    <sys:String x:Key="MipecPlanNothingSelected" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vyberte alespoň jednu operaci s nástrojem.</sys:String>
+    <sys:String x:Key="PanelPinLegend" xmlns:sys="clr-namespace:System;assembly=mscorlib">Upínací kolíky Ø4 mm</sys:String>
+    <sys:String x:Key="PanelPinCollision" xmlns:sys="clr-namespace:System;assembly=mscorlib">Deska zasahuje do oblasti upínacího kolíku MIPEC.</sys:String>
+    <sys:String x:Key="MipecLubricate" xmlns:sys="clr-namespace:System;assembly=mscorlib">Promazat ložiska vřetena</sys:String>
+    <sys:String x:Key="MipecLubricationConfirmTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Je v simulované kleštině vložen nástroj T{0}?</sys:String>
+    <sys:String x:Key="MipecLubricationLoadTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulovaná kleština je prázdná. Převzít ze zásobníku nástroj T{0}?</sys:String>
+    <sys:String x:Key="MipecLubricationConfirmStart" xmlns:sys="clr-namespace:System;assembly=mscorlib">Spustit simulované promazání s nástrojem T{0}?</sys:String>
+    <sys:String x:Key="MipecLubricationNoTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">V simulovaném zásobníku není žádný dostupný nástroj.</sys:String>
+    <sys:String x:Key="MipecLubricationRunning" xmlns:sys="clr-namespace:System;assembly=mscorlib">Probíhá simulované promazání.</sys:String>
+    <sys:String x:Key="MipecLubricationCompleted" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulované promazání dokončeno.</sys:String>
+    <sys:String x:Key="MipecLubricationInterrupted" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulované promazání přerušeno.</sys:String>
     <sys:String x:Key="MipecPanelSimulationUnavailable" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulaci teď nelze spustit. Ukončete probíhající pohyb nebo odpojte stroj.</sys:String>
     <sys:String x:Key="MipecPanelSimulationNoGeometry" xmlns:sys="clr-namespace:System;assembly=mscorlib">Pro jednu z operací se nepodařilo sestavit simulační dráhu.</sys:String>
     <sys:String x:Key="MipecPanelSimulationPreparing" xmlns:sys="clr-namespace:System;assembly=mscorlib">Připravuji simulační dráhy…</sys:String>

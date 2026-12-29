@@ -29,30 +29,60 @@ public sealed class ShelfPanelizer
                 continue;
             }
 
-            var candidate = candidates.FirstOrDefault(item => cursorX + item.Bounds.Width <= usable.MaxX && cursorY + item.Bounds.Height <= usable.MaxY);
-            if (candidate is null)
+            var placement = FindPosition(cursorX, cursorY);
+            if (placement is null && shelfHeight > 0)
             {
                 cursorX = usable.MinX;
                 cursorY += shelfHeight + panel.SpacingMillimetres;
                 shelfHeight = 0;
-                candidate = candidates.FirstOrDefault(item => cursorY + item.Bounds.Height <= usable.MaxY);
+                placement = FindPosition(cursorX, cursorY);
             }
 
-            if (candidate is null)
+            if (placement is null)
+            {
+                foreach (var y in panel.Pins.Select(pin => pin.Center.Y + pin.Radius + PinGap()).Where(y => y > cursorY).Order())
+                {
+                    placement = FindPosition(usable.MinX, y);
+                    if (placement is null) continue;
+                    cursorY = y;
+                    break;
+                }
+            }
+
+            if (placement is null)
             {
                 unplaced.Add(board);
                 continue;
             }
-
-            var offset = new PcbPoint(cursorX - candidate.Bounds.MinX, cursorY - candidate.Bounds.MinY);
-            var placement = candidate with { Offset = offset };
             placements.Add(placement);
-            cursorX += placement.Bounds.Width + panel.SpacingMillimetres;
+            cursorX = placement.Bounds.MaxX + panel.SpacingMillimetres;
             shelfHeight = Math.Max(shelfHeight, placement.Bounds.Height);
+
+            BoardPlacement? FindPosition(double startX, double y)
+            {
+                foreach (var candidate in candidates)
+                {
+                    var bounds = candidate.Bounds;
+                    if (y + bounds.Height > usable.MaxY) continue;
+                    var x = startX;
+                    while (x + bounds.Width <= usable.MaxX)
+                    {
+                        var rectangle = new PcbBounds(x, y, x + bounds.Width, y + bounds.Height);
+                        var nextX = panel.Pins.Where(pin => pin.Intersects(rectangle))
+                            .Select(pin => pin.Center.X + pin.Radius + PinGap()).DefaultIfEmpty(x).Max();
+                        if (nextX <= x)
+                            return candidate with { Offset = new PcbPoint(x - bounds.MinX, y - bounds.MinY) };
+                        x = nextX;
+                    }
+                }
+                return null;
+            }
         }
 
         var used = placements.Aggregate(PcbBounds.Empty, (current, placement) => current.Include(placement.Bounds));
         return new PanelizationResult(placements, unplaced, used);
+
+        double PinGap() => Math.Max(panel.SpacingMillimetres, 0.000001);
     }
 
     private static BoardPlacement CreateCandidate(ImportedBoard board, double rotationDegrees) => new(board, new PcbPoint(0, 0), rotationDegrees);

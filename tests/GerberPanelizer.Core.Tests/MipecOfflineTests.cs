@@ -106,10 +106,33 @@ public sealed class MipecOfflineTests
         Assert.False(MipecStatusParser.TryParsePair(first[..^1], first, out _));
     }
 
+    [Theory]
+    [InlineData(0, 0x80, null, false, false)]
+    [InlineData(1, 0x81, true, true, false)]
+    [InlineData(2, 0x82, null, false, true)]
+    [InlineData(255, 0x83, null, true, true)]
+    public void ReadsOnlyConfirmedCoverValueAndTwoOutputBits(int cover, int outputs, bool? open, bool output1, bool output2)
+    {
+        var reply = Reply(4, 17);
+        reply[0x28 + 1] = 0xFF;
+        reply[0x2C + 1] = (byte)outputs;
+        reply[0x2D + 1] = 0x00;
+        reply[0x2E + 1] = (byte)cover;
+        Assert.True(MipecStatusParser.TryParsePair(reply, reply, out var status));
+        Assert.Equal(open, status!.CoverOpen);
+        Assert.Equal((byte)outputs, status.OutputBitmap);
+        Assert.Equal(output1, status.Output1);
+        Assert.Equal(output2, status.Output2);
+        Assert.Equal(MipecState.Idle, status.State);
+    }
+
     [Fact]
     public void ReplayCorrelatesStatusRequestsAndHandlesGapsWithoutReusingOldState()
     {
-        var data = Convert.ToHexString(Reply(4, 17));
+        var response = Reply(4, 17);
+        response[0x2C + 1] = 2;
+        response[0x2E + 1] = 1;
+        var data = Convert.ToHexString(response);
         var input = string.Join('\n',
             """{"ms":0,"direction":"TX","hex":"53 59 4E 01 28"}""",
             $$"""{"ms":30,"direction":"RX","hex":"{{data}}"}""",
@@ -127,6 +150,9 @@ public sealed class MipecOfflineTests
         replay.Step();
         Assert.Equal(MipecReplayEvent.StableStatus, replay.Step()!.Event);
         Assert.Equal(17u, replay.CurrentStatus!.VectorIndex);
+        Assert.True(replay.CurrentStatus.CoverOpen);
+        Assert.False(replay.CurrentStatus.Output1);
+        Assert.True(replay.CurrentStatus.Output2);
         Assert.Equal(MipecReplayEvent.Gap, replay.Step()!.Event);
         Assert.Null(replay.CurrentStatus);
         Assert.Equal(MipecReplayEvent.UnmatchedReply, replay.Step()!.Event);

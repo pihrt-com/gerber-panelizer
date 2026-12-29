@@ -7,6 +7,7 @@ public enum MipecSpindleTool { Unknown, Empty, Loaded, Changing, Error }
 public enum MipecFault { Cover, Air, Reference, Emergency }
 public readonly record struct MipecPosition(double X, double Y, double Z);
 public sealed record MipecSlot(int Position, MipecTool? Assignment, MipecOccupancy Occupancy);
+public sealed record MipecReferenceRun(bool ZOnly, double Progress, string? ResultKey);
 public sealed record MipecSnapshot(bool Connected, MipecState State, bool? Referenced, bool? CoverClosed,
     bool? AirAvailable, bool? ColletClosed, bool SpindleOn, MipecSpindleTool ToolState,
     int? ToolNumber, MipecPosition Position, MipecPosition Origin, int Progress, int Total);
@@ -66,7 +67,15 @@ public sealed class MipecSimulator
     private MipecToolLibrary library = new([]);
     private MipecPanelPlayback? panelPlayback;
     private TimeSpan panelTimeStep;
+    private MipecPosition referenceStart;
+    private const int ReferenceTickCount = 10;
+    private int referenceTick;
+    private int lubricationTicksRemaining;
     public MipecSnapshot Snapshot { get; private set; } = Offline();
+    public MipecReferenceRun? ReferenceRun { get; private set; }
+    public bool IsReferencing => ReferenceRun is { ResultKey: null };
+    public bool IsLubricating => lubricationTicksRemaining > 0;
+    public string? LubricationStatusKey { get; private set; }
     public bool IsReturningToZero => returnWaypoints.Count > 0;
     public bool IsPanelSimulationOpen => panelPlayback is not null && Snapshot.State is MipecState.Active or MipecState.Pause;
     public MipecPanelFrame? PanelFrame => panelPlayback?.Frame;
@@ -95,6 +104,8 @@ public sealed class MipecSimulator
         if (Snapshot.Connected) return;
         faults.Clear();
         missingTools.Clear();
+        ReferenceRun = null;
+        LubricationStatusKey = null;
         Publish(Offline() with { Connected = true, State = MipecState.Initializing });
         Publish(Snapshot with { State = MipecState.NotReferenced, Referenced = false, CoverClosed = true,
             AirAvailable = true, ColletClosed = true, ToolState = MipecSpindleTool.Empty });
@@ -102,6 +113,8 @@ public sealed class MipecSimulator
 
     public void Disconnect()
     {
+        AbortReference("MipecBlockedConnection");
+        StopLubrication();
         returnWaypoints.Clear();
         panelPlayback = null;
         Publish(Offline());
@@ -115,13 +128,23 @@ public sealed class MipecSimulator
         returnWaypoints.Clear();
         panelPlayback = null;
         var active = faults.Add(fault);
+        StopLubrication();
         if (!active) faults.Remove(fault);
+        var interruptedReference = IsReferencing;
+        if (interruptedReference)
+            AbortReference(fault switch
+            {
+                MipecFault.Cover => "MipecBlockedCover",
+                MipecFault.Air => "MipecBlockedAir",
+                MipecFault.Reference => "MipecBlockedReference",
+                _ => "MipecStateEmergency",
+            });
         var state = faults.Contains(MipecFault.Emergency) ? MipecState.Emergency :
             faults.Contains(MipecFault.Air) ? MipecState.NoAir : MipecState.Waiting;
         Publish(Snapshot with
         {
             State = state, CoverClosed = !faults.Contains(MipecFault.Cover), AirAvailable = !faults.Contains(MipecFault.Air),
-            Referenced = active && fault is MipecFault.Reference or MipecFault.Emergency ? false : Snapshot.Referenced,
+            Referenced = interruptedReference || active && fault is MipecFault.Reference or MipecFault.Emergency ? false : Snapshot.Referenced,
             ColletClosed = true, SpindleOn = false, Total = 0, Progress = 0,
             ToolState = active && fault == MipecFault.Emergency ? MipecSpindleTool.Error : Snapshot.ToolState,
         });
@@ -129,6 +152,8 @@ public sealed class MipecSimulator
 
     public string? Check(MipecAction action, string? axis = null, double delta = 0, int slot = 0)
     {
+        if (IsReferencing) return action == MipecAction.Stop ? null : "MipecBlockedState";
+        if (IsLubricating) return action is MipecAction.Stop or MipecAction.SpindleOff ? null : "MipecBlockedState";
         if (IsReturningToZero)
         {
             if (action == MipecAction.Stop) return null;
@@ -162,17 +187,18 @@ public sealed class MipecSimulator
 
     public string? Execute(MipecAction action, string? axis = null, double delta = 0, int slot = 0)
     {
+        if (action == MipecAction.Reference)
+        {
+            var referenceError = StartReference(axis);
+            if (referenceError is null && IsReferencing) CompleteReference();
+            return referenceError;
+        }
+
         var reason = Check(action, axis, delta, slot);
         if (reason is not null) return reason;
         var state = Snapshot;
         switch (action)
         {
-            case MipecAction.Reference:
-                Publish(state with { State = MipecState.Referencing });
-                // A Z-only reference moves Z to its simulated origin without granting XYZ readiness.
-                Publish(state with { State = axis == "Z" && state.Referenced != true ? MipecState.NotReferenced : MipecState.Idle,
-                    Referenced = axis != "Z" || state.Referenced == true, Position = Target(action, axis, 0), Origin = default });
-                break;
             case MipecAction.Jog:
                 Publish(state with { Position = Target(action, axis, delta) });
                 break;
@@ -184,6 +210,7 @@ public sealed class MipecSimulator
                 break;
             case MipecAction.SpindleOn:
             case MipecAction.SpindleOff:
+                StopLubrication();
                 Publish(state with { SpindleOn = action == MipecAction.SpindleOn });
                 break;
             case MipecAction.Open:
@@ -219,10 +246,14 @@ public sealed class MipecSimulator
                 Publish(state with { State = MipecState.Pause, SpindleOn = false });
                 break;
             case MipecAction.Stop:
+                StopLubrication();
+                var stoppedReference = IsReferencing;
+                AbortReference("MipecReferenceStopped");
                 returnWaypoints.Clear();
                 panelPlayback = null;
                 Publish(state with { State = MipecState.Braking, SpindleOn = false });
-                Publish(state with { State = state.Referenced == true ? MipecState.Idle : MipecState.NotReferenced,
+                Publish(state with { State = !stoppedReference && state.Referenced == true ? MipecState.Idle : MipecState.NotReferenced,
+                    Referenced = stoppedReference ? false : state.Referenced,
                     SpindleOn = false, Progress = 0, Total = 0 });
                 break;
             case MipecAction.Recover:
@@ -233,6 +264,75 @@ public sealed class MipecSimulator
                 break;
         }
         return null;
+    }
+
+    public string? StartReference(string? axis)
+    {
+        if (axis is not (null or "Z")) return "MipecBlockedState";
+        var reason = Check(MipecAction.Reference, axis);
+        if (reason is not null) return reason;
+        referenceStart = Snapshot.Position;
+        referenceTick = 0;
+        ReferenceRun = new(axis == "Z", 0, null);
+        Publish(Snapshot with { State = MipecState.Referencing });
+        return null;
+    }
+
+    public void AdvanceReference()
+    {
+        if (ReferenceRun is not { ResultKey: null } run) return;
+        if (++referenceTick == ReferenceTickCount)
+        {
+            CompleteReference();
+            return;
+        }
+
+        var progress = (double)referenceTick / ReferenceTickCount;
+        var position = referenceStart with { Z = referenceStart.Z * (1 - progress) };
+        if (!run.ZOnly)
+            position = position with { X = referenceStart.X * (1 - progress), Y = referenceStart.Y * (1 - progress) };
+        ReferenceRun = run with { Progress = progress };
+        Publish(Snapshot with { Position = position });
+    }
+
+    private void CompleteReference()
+    {
+        var run = ReferenceRun!;
+        var referenced = !run.ZOnly || Snapshot.Referenced == true;
+        var axis = run.ZOnly ? "Z" : null;
+        ReferenceRun = run with { Progress = 1, ResultKey = "MipecReferenceCompleted" };
+        Publish(Snapshot with { State = referenced ? MipecState.Idle : MipecState.NotReferenced, Referenced = referenced,
+            Position = Coordinate(Snapshot.Position, default, axis), Origin = Coordinate(Snapshot.Origin, default, axis) });
+    }
+
+    private void AbortReference(string reason)
+    {
+        if (ReferenceRun is { ResultKey: null } run) ReferenceRun = run with { ResultKey = reason };
+    }
+
+    public string? StartLubrication()
+    {
+        var reason = Check(MipecAction.SpindleOn);
+        if (reason is not null) return reason;
+        if (Snapshot.SpindleOn) return "MipecBlockedSpindle";
+        lubricationTicksRemaining = 30;
+        LubricationStatusKey = "MipecLubricationRunning";
+        Publish(Snapshot with { SpindleOn = true });
+        return null;
+    }
+
+    public void AdvanceLubrication()
+    {
+        if (!IsLubricating || --lubricationTicksRemaining > 0) return;
+        LubricationStatusKey = "MipecLubricationCompleted";
+        Publish(Snapshot with { SpindleOn = false });
+    }
+
+    private void StopLubrication()
+    {
+        if (!IsLubricating) return;
+        lubricationTicksRemaining = 0;
+        LubricationStatusKey = "MipecLubricationInterrupted";
     }
 
     public string? PreparePanelSimulation(MipecPanelSimulation plan, int simulationIntervalMs = DefaultSimulationIntervalMs)

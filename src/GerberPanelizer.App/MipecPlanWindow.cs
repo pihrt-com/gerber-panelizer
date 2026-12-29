@@ -34,11 +34,12 @@ internal sealed class MipecPlanWindow : Window
         }
         public string Slot => slot;
         public string Check => check;
+        public bool IsSkipped => !Selection.Automatic && Selection.Number is null;
 
         public void Update(MipecPlanOperation result)
         {
             SetProperty(ref slot, result.Tool?.Slot?.ToString() ?? "—", nameof(Slot));
-            var text = L($"MipecMatch{result.ToolMatch}");
+            var text = L(IsSkipped ? "MipecPlanSkipOperation" : $"MipecMatch{result.ToolMatch}");
             if (selection.Automatic && result.Tool is { } tool)
                 text = $"T{tool.Number} · {text}";
             if (result.HasDrillDiameterMismatch)
@@ -63,7 +64,7 @@ internal sealed class MipecPlanWindow : Window
         DockPanel.SetDock(top, Dock.Top);
         panel.Children.Add(top);
         top.Children.Add(new TextBlock { Text = L("MipecJobPreviewHint"), TextWrapping = TextWrapping.Wrap });
-        var noTool = new ToolChoice(null, "—");
+        var noTool = new ToolChoice(null, L("MipecPlanSkipOperation"));
         var autoTool = new ToolChoice(null, L("MipecPlanAutomaticTool"), Automatic: true);
         ToolChoice[] manualChoices = [noTool, .. tools.Select(tool => new ToolChoice(tool.Number, $"T{tool.Number} · {tool.Name} · {tool.Diameter:0.###} mm"))];
         ToolChoice[] drillChoices = [autoTool, .. manualChoices];
@@ -166,20 +167,22 @@ internal sealed class MipecPlanWindow : Window
             var overrides = rows.Where(row => !row.Selection.Automatic)
                 .ToDictionary(row => row.Number - 1, row => row.Selection.Number);
             var plan = MipecPanelPlanner.AssignTools(geometry, tools, overrides: overrides);
-            selectedPlan = plan;
             for (var index = 0; index < rows.Length; index++) rows[index].Update(plan.Operations[index]);
+            var included = plan with { Operations = plan.Operations.Where((_, index) => !rows[index].IsSkipped).ToArray() };
+            selectedPlan = included;
             var sequence = new List<string>();
             int? previous = null;
-            foreach (var operation in plan.Operations)
+            foreach (var operation in included.Operations)
             {
                 int? number = operation.ToolMatch == MipecToolMatch.Assigned ? operation.Tool?.Number : null;
                 if (number != previous || sequence.Count == 0) sequence.Add(number is int tool ? $"T{tool}" : "—");
                 previous = number;
             }
             summary.Text = string.Format(L("MipecPlanSummary"), plan.Boards,
-                plan.Operations.Count, plan.SourceWarnings, string.Join(" → ", sequence));
-            start.IsEnabled = MipecPanelSimulation.CanBuild(plan) && canStartSimulation();
-            simulationStatus.Text = !MipecPanelSimulation.CanBuild(plan) ? L("MipecPanelSimulationNeedsTools")
+                included.Operations.Count, plan.SourceWarnings, string.Join(" → ", sequence));
+            start.IsEnabled = MipecPanelSimulation.CanBuild(included) && canStartSimulation();
+            simulationStatus.Text = included.Operations.Count == 0 ? L("MipecPlanNothingSelected") :
+                !MipecPanelSimulation.CanBuild(included) ? L("MipecPanelSimulationNeedsTools")
                 : !start.IsEnabled ? L("MipecPanelSimulationUnavailable") : string.Empty;
         }
     }

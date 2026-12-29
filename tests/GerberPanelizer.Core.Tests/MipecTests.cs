@@ -96,6 +96,91 @@ public sealed class MipecTests
         Assert.Equal(MipecSimulator.Travel, simulator.Snapshot.Position.X);
     }
 
+    [Fact]
+    public void ZReferencePreservesXyPositionAndWorkOriginAndAllAxesCanThenReference()
+    {
+        var simulator = new MipecSimulator();
+        simulator.Connect();
+        Assert.Null(simulator.StartReference("Z"));
+        for (var tick = 0; tick < 10; tick++) simulator.AdvanceReference();
+        Assert.Equal(MipecState.NotReferenced, simulator.Snapshot.State);
+        Assert.False(simulator.Snapshot.Referenced);
+        Assert.Null(simulator.Execute(MipecAction.Reference));
+        Assert.Null(simulator.Execute(MipecAction.Jog, "X", 3));
+        Assert.Null(simulator.Execute(MipecAction.Zero, "X"));
+        Assert.Null(simulator.Execute(MipecAction.Jog, "Y", 5));
+        Assert.Null(simulator.Execute(MipecAction.Zero, "Y"));
+        Assert.Null(simulator.Execute(MipecAction.Jog, "Z", -10));
+        Assert.Null(simulator.StartReference("Z"));
+        Assert.Equal(MipecState.Referencing, simulator.Snapshot.State);
+        Assert.Equal(new MipecPosition(3, 5, -10), simulator.Snapshot.Position);
+        Assert.NotNull(simulator.Execute(MipecAction.Jog, "X", 1));
+        simulator.AdvanceReference();
+        Assert.InRange(simulator.Snapshot.Position.Z, -9.99, -0.01);
+        Assert.InRange(simulator.ReferenceRun!.Progress, 0.01, 0.99);
+        for (var tick = 0; tick < 10; tick++) simulator.AdvanceReference();
+        Assert.Equal(new MipecPosition(3, 5, 0), simulator.Snapshot.Position);
+        Assert.Equal(new MipecPosition(3, 5, 0), simulator.Snapshot.Origin);
+        Assert.Equal("MipecReferenceCompleted", simulator.ReferenceRun!.ResultKey);
+        Assert.False(simulator.IsReferencing);
+
+        Assert.Null(simulator.StartReference(null));
+        Assert.True(simulator.IsReferencing);
+        for (var tick = 0; tick < 10; tick++) simulator.AdvanceReference();
+        Assert.Equal(default, simulator.Snapshot.Position);
+        Assert.Equal(default, simulator.Snapshot.Origin);
+        Assert.True(simulator.Snapshot.Referenced);
+        Assert.Equal(MipecState.Idle, simulator.Snapshot.State);
+    }
+
+    [Theory]
+    [InlineData(false, "MipecLubricationCompleted")]
+    [InlineData(true, "MipecLubricationInterrupted")]
+    public void LubricationRequiresAVirtualToolAndStopsAtCompletionOrFault(bool fault, string result)
+    {
+        var simulator = new MipecSimulator();
+        simulator.LoadLibrary(new([Tool(1, 1)]));
+        simulator.Connect();
+        Assert.Null(simulator.Execute(MipecAction.Reference));
+        Assert.Equal("MipecBlockedTool", simulator.StartLubrication());
+        Assert.Null(simulator.Execute(MipecAction.Take, slot: 1));
+        Assert.Null(simulator.StartLubrication());
+        Assert.True(simulator.IsLubricating);
+        Assert.True(simulator.Snapshot.SpindleOn);
+        Assert.NotNull(simulator.Execute(MipecAction.Jog, "Z", 1));
+        if (fault) simulator.ToggleFault(MipecFault.Cover);
+        for (var tick = 0; tick < 30; tick++) simulator.AdvanceLubrication();
+        Assert.False(simulator.IsLubricating);
+        Assert.False(simulator.Snapshot.SpindleOn);
+        Assert.Equal(1, simulator.Snapshot.ToolNumber);
+        Assert.Equal(result, simulator.LubricationStatusKey);
+    }
+
+    [Theory]
+    [InlineData(MipecFault.Cover, "MipecBlockedCover")]
+    [InlineData(MipecFault.Air, "MipecBlockedAir")]
+    [InlineData(MipecFault.Emergency, "MipecStateEmergency")]
+    [InlineData(MipecFault.Reference, "MipecBlockedReference")]
+    [InlineData(null, "MipecBlockedConnection")]
+    [InlineData(null, "MipecReferenceStopped")]
+    public void FaultStopOrDisconnectInterruptsSimulatedReference(MipecFault? fault, string result)
+    {
+        var simulator = new MipecSimulator();
+        simulator.Connect();
+        Assert.Null(simulator.StartReference(null));
+        simulator.AdvanceReference();
+        if (fault is { } injected) simulator.ToggleFault(injected);
+        else if (result == "MipecBlockedConnection") simulator.Disconnect();
+        else Assert.Null(simulator.Execute(MipecAction.Stop));
+        Assert.False(simulator.IsReferencing);
+        Assert.Equal(result, simulator.ReferenceRun!.ResultKey);
+        Assert.InRange(simulator.ReferenceRun.Progress, 0.01, 0.99);
+        var stopped = simulator.Snapshot;
+        for (var tick = 0; tick < 10; tick++) simulator.AdvanceReference();
+        Assert.Equal(stopped, simulator.Snapshot);
+        Assert.NotEqual(true, stopped.Referenced);
+    }
+
     [Theory]
     [InlineData("complete")]
     [InlineData("stop")]

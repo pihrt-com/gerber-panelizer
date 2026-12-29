@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.IO;
+using GerberPanelizer.Core.Panelization;
 
 namespace GerberPanelizer.App;
 
@@ -53,9 +54,14 @@ public sealed class AppSettings
 
 public sealed class WorkAreaPreset
 {
+    public const string WegstrName = "Wegstr CNC";
+    public const string MipecName = "MIPEC 4MILL300ATC";
+    public static IReadOnlyList<PanelPin> MipecPins { get; } = Array.AsReadOnly<PanelPin>(
+        [new(new(5, 75), 2), new(new(215, 75), 2)]);
     public string Name { get; set; } = string.Empty;
     public double WidthMm { get; set; }
     public double HeightMm { get; set; }
+    public bool IsBuiltIn { get; set; }
 }
 
 public static class AppSettingsService
@@ -94,25 +100,43 @@ public static class AppSettingsService
 
     public static void NormalizeWorkAreaPresets(AppSettings settings)
     {
-        var uniqueNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        settings.WorkAreaPresets = (settings.WorkAreaPresets ?? [])
+        WorkAreaPreset[] builtIns =
+        [
+            new() { Name = WorkAreaPreset.WegstrName, WidthMm = 140, HeightMm = 200, IsBuiltIn = true },
+            new() { Name = WorkAreaPreset.MipecName, WidthMm = 220, HeightMm = 150, IsBuiltIn = true },
+        ];
+        var reserved = builtIns.Select(preset => preset.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var customs = (settings.WorkAreaPresets ?? [])
             .Where(preset => !string.IsNullOrWhiteSpace(preset.Name) && preset.WidthMm > 0 && preset.HeightMm > 0)
-            .Select(preset => new WorkAreaPreset { Name = preset.Name.Trim(), WidthMm = preset.WidthMm, HeightMm = preset.HeightMm })
-            .Where(preset => uniqueNames.Add(preset.Name))
-            .ToList();
-
-        if (settings.WorkAreaPresets.Count == 0)
+            .Where(preset => !preset.IsBuiltIn || !reserved.Contains(preset.Name.Trim()))
+            .GroupBy(preset => preset.Name.Trim(), StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.First()).ToList();
+        var names = customs.Select(preset => preset.Name.Trim()).Concat(reserved).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var activeName = settings.ActiveWorkAreaPresetName;
+        var selectedBuiltIn = (settings.WorkAreaPresets ?? []).Any(preset => preset.IsBuiltIn &&
+            string.Equals(preset.Name, activeName, StringComparison.OrdinalIgnoreCase));
+        settings.WorkAreaPresets = [.. builtIns];
+        foreach (var preset in customs)
         {
-            settings.WorkAreaPresets.Add(new WorkAreaPreset
+            var original = preset.Name.Trim();
+            var name = original;
+            if (reserved.Contains(original))
+                for (var suffix = 2; !names.Add(name = $"{original} ({suffix})"); suffix++) { }
+            if (!selectedBuiltIn && string.Equals(original, activeName, StringComparison.OrdinalIgnoreCase))
+                activeName = name;
+            settings.WorkAreaPresets.Add(new() { Name = name, WidthMm = preset.WidthMm, HeightMm = preset.HeightMm });
+        }
+
+        if (customs.Count == 0 && (activeName is null || !reserved.Contains(activeName)))
+            settings.WorkAreaPresets.Add(new()
             {
                 Name = "Default work area",
                 WidthMm = settings.WorkAreaWidthMm > 0 ? settings.WorkAreaWidthMm : 200,
                 HeightMm = settings.WorkAreaHeightMm > 0 ? settings.WorkAreaHeightMm : 130,
             });
-        }
-
-        var activePreset = settings.WorkAreaPresets.FirstOrDefault(preset => string.Equals(preset.Name, settings.ActiveWorkAreaPresetName, StringComparison.OrdinalIgnoreCase))
-            ?? settings.WorkAreaPresets.First();
+        var activePreset = settings.WorkAreaPresets.FirstOrDefault(preset =>
+            string.Equals(preset.Name, activeName, StringComparison.OrdinalIgnoreCase))
+            ?? settings.WorkAreaPresets.FirstOrDefault(preset => !preset.IsBuiltIn) ?? builtIns[0];
         settings.ActiveWorkAreaPresetName = activePreset.Name;
         settings.WorkAreaWidthMm = activePreset.WidthMm;
         settings.WorkAreaHeightMm = activePreset.HeightMm;

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
@@ -11,15 +12,17 @@ using Microsoft.Win32;
 
 namespace GerberPanelizer.App;
 
-internal sealed record MipecSimulatorDiagnostic(TimeSpan Time, MipecState State, string? BlockKey);
+internal sealed record MipecSessionDiagnostic(TimeSpan Time, MipecState? State, string EventKey,
+    bool IsLive = false, MipecRecordedStatus? Sample = null, MipecState? PreviousState = null);
 
 internal sealed class MipecDiagnosticsWindow : Window
 {
     private sealed record DiagnosticRow(string Time, string Direction, string? Command, string? Selector,
-        int? Length, string? Hex, string Event, string? State, uint? Vector, string? Leading = null);
+        int? Length, string? Hex, string Event, string? State, uint? Vector, string? Leading = null,
+        string? Cover = null, string? Output1 = null, string? Output2 = null);
 
     private readonly ObservableCollection<DiagnosticRow> rows = [];
-    private readonly IReadOnlyList<MipecSimulatorDiagnostic> simulatorLog;
+    private readonly ObservableCollection<MipecSessionDiagnostic> sessionLog;
     private readonly DispatcherTimer timer;
     private readonly Button play;
     private readonly Button pause;
@@ -34,9 +37,9 @@ internal sealed class MipecDiagnosticsWindow : Window
     private readonly Stopwatch delayClock = new();
     private TimeSpan? remaining;
 
-    public MipecDiagnosticsWindow(Window owner, IReadOnlyList<MipecSimulatorDiagnostic> simulatorLog)
+    public MipecDiagnosticsWindow(Window owner, ObservableCollection<MipecSessionDiagnostic> sessionLog)
     {
-        this.simulatorLog = simulatorLog;
+        this.sessionLog = sessionLog;
         Owner = owner;
         Title = L("MipecDiagnostics");
         Width = 1080;
@@ -86,13 +89,20 @@ internal sealed class MipecDiagnosticsWindow : Window
             ("MipecColumnLength", nameof(DiagnosticRow.Length)), ("MipecLeadingByte", nameof(DiagnosticRow.Leading)),
             ("MipecColumnEvent", nameof(DiagnosticRow.Event)),
             ("MipecControllerState", nameof(DiagnosticRow.State)), ("MipecColumnVector", nameof(DiagnosticRow.Vector)),
+            ("MipecCover", nameof(DiagnosticRow.Cover)), ("MipecOutput1", nameof(DiagnosticRow.Output1)),
+            ("MipecOutput2", nameof(DiagnosticRow.Output2)),
         })
             grid.Columns.Add(new DataGridTextColumn { Header = L(key), Binding = new Binding(property) });
         panel.Children.Add(grid);
         timer = new DispatcherTimer(DispatcherPriority.Background, Dispatcher);
         timer.Tick += (_, _) => { timer.Stop(); Advance(); if (playing) Schedule(); };
-        Closed += (_, _) => timer.Stop();
-        RestoreSimulatorRows();
+        sessionLog.CollectionChanged += SessionChanged;
+        Closed += (_, _) =>
+        {
+            timer.Stop();
+            sessionLog.CollectionChanged -= SessionChanged;
+        };
+        RestoreSessionRows();
         Refresh();
 
         Button Add(string key, Action action)
@@ -158,13 +168,10 @@ internal sealed class MipecDiagnosticsWindow : Window
         delayClock.Stop();
         if (replay?.Step() is not { } entry) return;
         var time = TimeSpan.FromMilliseconds(entry.Record.Milliseconds);
-        var state = entry.Status is { } recorded ? L($"MipecState{recorded.State}") + $" (0x{recorded.StateCode:X2})" : null;
-        var message = L($"MipecReplay{entry.Event}");
-        if (entry.PreviousState is { } from && entry.Status is { } to && from != to.State)
-            message += $" · {L($"MipecState{from}")} → {L($"MipecState{to.State}")}";
-        var row = new DiagnosticRow(FormatTime(time), entry.Record.Direction.ToString().ToUpperInvariant(),
+        var row = WithSample(new(FormatTime(time), entry.Record.Direction.ToString().ToUpperInvariant(),
             Hex(entry.Command), Hex(entry.Selector), entry.Record.Data.Length,
-            Convert.ToHexString(entry.Record.Data.Span), message, state, entry.Status?.VectorIndex, Hex(entry.Status?.LeadingByte));
+            Convert.ToHexString(entry.Record.Data.Span), L($"MipecReplay{entry.Event}"), null, null),
+            entry.Status, entry.PreviousState);
         rows.Add(row);
         grid.SelectedItem = row;
         grid.ScrollIntoView(row);
@@ -176,7 +183,7 @@ internal sealed class MipecDiagnosticsWindow : Window
         StopPlaying();
         replay?.Rewind();
         remaining = null;
-        RestoreSimulatorRows();
+        RestoreSessionRows();
         Refresh();
     }
 
@@ -190,12 +197,50 @@ internal sealed class MipecDiagnosticsWindow : Window
         Refresh();
     }
 
-    private void RestoreSimulatorRows()
+    private void RestoreSessionRows()
     {
         rows.Clear();
-        foreach (var entry in simulatorLog)
-            rows.Add(new(FormatTime(entry.Time), L("WegstrSimulatorLabel"), null, null, null, null,
-                L(entry.BlockKey ?? "MipecSimulatorStateChanged"), L($"MipecState{entry.State}"), null));
+        foreach (var entry in sessionLog) rows.Add(SessionRow(entry));
+    }
+
+    private void SessionChanged(object? sender, NotifyCollectionChangedEventArgs args)
+    {
+        if (args.Action == NotifyCollectionChangedAction.Remove)
+            rows.RemoveAt(args.OldStartingIndex);
+        if (args is { Action: NotifyCollectionChangedAction.Add, NewItems: not null })
+        {
+            var row = SessionRow((MipecSessionDiagnostic)args.NewItems[0]!);
+            rows.Insert(args.NewStartingIndex, row);
+            if (replay is null) grid.ScrollIntoView(row);
+        }
+        Refresh();
+    }
+
+    private static DiagnosticRow SessionRow(MipecSessionDiagnostic entry)
+    {
+        var sample = entry.Sample;
+        return WithSample(new(FormatTime(entry.Time),
+            L(entry.IsLive ? "MipecLiveSource" : "WegstrSimulatorLabel"),
+            sample is null ? null : Hex(MipecStatusParser.Command), null,
+            sample is null ? null : MipecStatusParser.ReplyLength,
+            sample is null ? null : Convert.ToHexString(sample.Payload.Span),
+            L(entry.EventKey), entry.State is { } state ? L($"MipecState{state}") : null, null),
+            sample, entry.PreviousState);
+    }
+
+    private static DiagnosticRow WithSample(DiagnosticRow row, MipecRecordedStatus? sample, MipecState? previous)
+    {
+        if (sample is null) return row;
+        var state = L($"MipecState{sample.State}");
+        return row with
+        {
+            Event = previous is { } from && from != sample.State
+                ? $"{row.Event} · {L($"MipecState{from}")} → {state}" : row.Event,
+            State = $"{state} (0x{sample.StateCode:X2})", Vector = sample.VectorIndex, Leading = Hex(sample.LeadingByte),
+            Cover = L(MipecViewModel.CoverStatusKey(sample)),
+            Output1 = L(sample.Output1 ? "MipecYes" : "MipecNo"),
+            Output2 = L(sample.Output2 ? "MipecYes" : "MipecNo"),
+        };
     }
 
     private void Refresh()
@@ -206,7 +251,8 @@ internal sealed class MipecDiagnosticsWindow : Window
         interrupt.IsEnabled = replay is not null;
         export.IsEnabled = rows.Count != 0;
         var state = replay?.CurrentStatus is { } value
-            ? $"{L($"MipecState{value.State}")} · {value.VectorIndex:N0}" : L("MipecUnknown");
+            ? $"{L($"MipecState{value.State}")} · {value.VectorIndex:N0} · {L(MipecViewModel.CoverStatusKey(value))}"
+            : L("MipecUnknown");
         position.Text = replay is null ? L("MipecNoCapture") : $"{replay.Position:N0} / {replay.Count:N0}   ·   {state}";
     }
 
@@ -217,7 +263,11 @@ internal sealed class MipecDiagnosticsWindow : Window
         if (picker.ShowDialog(this) != true) return;
         try
         {
-            var redacted = rows.Select(row => new { row.Time, row.Direction, row.Command, row.Length, row.Event, row.State, row.Vector });
+            var redacted = rows.Select(row => new
+            {
+                row.Time, row.Direction, row.Command, row.Length, row.Event, row.State, row.Vector,
+                row.Cover, row.Output1, row.Output2,
+            });
             File.WriteAllText(picker.FileName, JsonSerializer.Serialize(redacted, new JsonSerializerOptions { WriteIndented = true }));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

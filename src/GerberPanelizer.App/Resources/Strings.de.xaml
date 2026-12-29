@@ -373,7 +373,15 @@
     <sys:String x:Key="MipecStateEmergency" xmlns:sys="clr-namespace:System;assembly=mscorlib">Not-Aus</sys:String>
     <sys:String x:Key="MipecStateNotReferenced" xmlns:sys="clr-namespace:System;assembly=mscorlib">Nicht referenziert</sys:String>
     <sys:String x:Key="MipecStateReferencing" xmlns:sys="clr-namespace:System;assembly=mscorlib">Referenzfahrt</sys:String>
-    <sys:String x:Key="MipecStateIdle" xmlns:sys="clr-namespace:System;assembly=mscorlib">Bereit</sys:String>
+    <sys:String x:Key="MipecStateIdle" xmlns:sys="clr-namespace:System;assembly=mscorlib">Steuerung im Leerlauf</sys:String>
+    <sys:String x:Key="MipecCoverUnconfirmed" xmlns:sys="clr-namespace:System;assembly=mscorlib">Haubenzustand unbestätigt</sys:String>
+    <sys:String x:Key="MipecCoverOpen" xmlns:sys="clr-namespace:System;assembly=mscorlib">Haube offen</sys:String>
+    <sys:String x:Key="MipecOutput1" xmlns:sys="clr-namespace:System;assembly=mscorlib">Ausgang 1</sys:String>
+    <sys:String x:Key="MipecOutput2" xmlns:sys="clr-namespace:System;assembly=mscorlib">Ausgang 2</sys:String>
+    <sys:String x:Key="MipecLiveSource" xmlns:sys="clr-namespace:System;assembly=mscorlib">Live-Abfrage</sys:String>
+    <sys:String x:Key="MipecReferenceCompleted" xmlns:sys="clr-namespace:System;assembly=mscorlib">Referenzfahrt abgeschlossen</sys:String>
+    <sys:String x:Key="MipecReferenceStopped" xmlns:sys="clr-namespace:System;assembly=mscorlib">Referenzfahrt gestoppt</sys:String>
+    <sys:String x:Key="MipecReferenceInterrupted" xmlns:sys="clr-namespace:System;assembly=mscorlib">Referenzfahrt unterbrochen</sys:String>
     <sys:String x:Key="MipecStateActive" xmlns:sys="clr-namespace:System;assembly=mscorlib">Auftrag läuft</sys:String>
     <sys:String x:Key="MipecStateBraking" xmlns:sys="clr-namespace:System;assembly=mscorlib">Bremsen</sys:String>
     <sys:String x:Key="MipecStatePause" xmlns:sys="clr-namespace:System;assembly=mscorlib">Pausiert</sys:String>
@@ -452,12 +460,24 @@
     <sys:String x:Key="MipecReplayStableStatus" xmlns:sys="clr-namespace:System;assembly=mscorlib">Statusantworten stimmen überein</sys:String>
     <sys:String x:Key="MipecPanelJobPreview" xmlns:sys="clr-namespace:System;assembly=mscorlib">Fertigungsauftragsvorschau</sys:String>
     <sys:String x:Key="MipecPanelUnavailable" xmlns:sys="clr-namespace:System;assembly=mscorlib">Platinenpositionen auf dem Panel und Details im Statusprotokoll prüfen.</sys:String>
-    <sys:String x:Key="MipecJobPreviewHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Wählen Sie in jeder Zeile ein Werkzeug. Dasselbe Werkzeug kann in mehreren Zeilen verwendet werden. Beim Bohren wird bei unterschiedlichen Durchmessern eine Warnung angezeigt.</sys:String>
+    <sys:String x:Key="MipecJobPreviewHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Wählen Sie pro Vorgang ein Werkzeug oder Überspringen. Ein Werkzeug kann in mehreren Zeilen verwendet werden. Beim Bohren werden Durchmesserabweichungen angezeigt.</sys:String>
     <sys:String x:Key="MipecReturningToZero" xmlns:sys="clr-namespace:System;assembly=mscorlib">Rückfahrt zum Werkstücknullpunkt läuft.</sys:String>
     <sys:String x:Key="MipecReturnZeroStopped" xmlns:sys="clr-namespace:System;assembly=mscorlib">Rückfahrt zum Werkstücknullpunkt gestoppt.</sys:String>
     <sys:String x:Key="MipecPlanAutomaticTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Automatisch nach Durchmesser</sys:String>
     <sys:String x:Key="MipecStartPanelSimulation" xmlns:sys="clr-namespace:System;assembly=mscorlib">Fertigungssimulation starten</sys:String>
-    <sys:String x:Key="MipecPanelSimulationNeedsTools" xmlns:sys="clr-namespace:System;assembly=mscorlib">Wählen Sie für jeden Vorgang ein Werkzeug mit Magazinposition.</sys:String>
+    <sys:String x:Key="MipecPanelSimulationNeedsTools" xmlns:sys="clr-namespace:System;assembly=mscorlib">Wählen Sie für jeden eingeschlossenen Vorgang ein Werkzeug mit Magazinposition.</sys:String>
+    <sys:String x:Key="MipecPlanSkipOperation" xmlns:sys="clr-namespace:System;assembly=mscorlib">Überspringen</sys:String>
+    <sys:String x:Key="MipecPlanNothingSelected" xmlns:sys="clr-namespace:System;assembly=mscorlib">Wählen Sie mindestens einen Vorgang mit Werkzeug.</sys:String>
+    <sys:String x:Key="PanelPinLegend" xmlns:sys="clr-namespace:System;assembly=mscorlib">Fixierstifte Ø4 mm</sys:String>
+    <sys:String x:Key="PanelPinCollision" xmlns:sys="clr-namespace:System;assembly=mscorlib">Eine Platine überlappt einen MIPEC-Fixierstift.</sys:String>
+    <sys:String x:Key="MipecLubricate" xmlns:sys="clr-namespace:System;assembly=mscorlib">Spindellager schmieren</sys:String>
+    <sys:String x:Key="MipecLubricationConfirmTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Befindet sich Werkzeug T{0} in der simulierten Spannzange?</sys:String>
+    <sys:String x:Key="MipecLubricationLoadTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Die simulierte Spannzange ist leer. Werkzeug T{0} aus dem Magazin aufnehmen?</sys:String>
+    <sys:String x:Key="MipecLubricationConfirmStart" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulierte Schmierung mit Werkzeug T{0} starten?</sys:String>
+    <sys:String x:Key="MipecLubricationNoTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Im simulierten Magazin ist kein Werkzeug verfügbar.</sys:String>
+    <sys:String x:Key="MipecLubricationRunning" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulierte Schmierung läuft.</sys:String>
+    <sys:String x:Key="MipecLubricationCompleted" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulierte Schmierung abgeschlossen.</sys:String>
+    <sys:String x:Key="MipecLubricationInterrupted" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulierte Schmierung unterbrochen.</sys:String>
     <sys:String x:Key="MipecPanelSimulationUnavailable" xmlns:sys="clr-namespace:System;assembly=mscorlib">Die Simulation ist nicht verfügbar. Beenden Sie die Bewegung oder trennen Sie die Maschine.</sys:String>
     <sys:String x:Key="MipecPanelSimulationNoGeometry" xmlns:sys="clr-namespace:System;assembly=mscorlib">Für einen Vorgang konnte kein Simulationspfad erstellt werden.</sys:String>
     <sys:String x:Key="MipecPanelSimulationPreparing" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulationspfade werden vorbereitet…</sys:String>

@@ -132,6 +132,9 @@ public sealed class MainViewModel : ObservableObject
     public string WorkAreaCaption => $"{settings.WorkAreaWidthMm:0.##} × {settings.WorkAreaHeightMm:0.##} mm";
     public double WorkAreaWidthMm => settings.WorkAreaWidthMm;
     public double WorkAreaHeightMm => settings.WorkAreaHeightMm;
+    public IReadOnlyList<PanelPin> PanelPins => SelectedWorkAreaPreset is { IsBuiltIn: true, Name: WorkAreaPreset.MipecName }
+        ? WorkAreaPreset.MipecPins : [];
+    public Visibility PanelPinsVisibility => PanelPins.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     public WorkAreaPresetChoice? SelectedWorkAreaPreset
     {
         get => selectedWorkAreaPreset;
@@ -146,6 +149,8 @@ public sealed class MainViewModel : ObservableObject
             OnPropertyChanged(nameof(WorkAreaCaption));
             OnPropertyChanged(nameof(WorkAreaWidthMm));
             OnPropertyChanged(nameof(WorkAreaHeightMm));
+            OnPropertyChanged(nameof(PanelPins));
+            OnPropertyChanged(nameof(PanelPinsVisibility));
             OnPropertyChanged(nameof(MachinePositionYMillimetres));
             OnPropertyChanged(nameof(MachinePositionCaption));
             if (Boards.Count == 0) ClearPanelization(); else StageAllBoards();
@@ -167,6 +172,8 @@ public sealed class MainViewModel : ObservableObject
     public bool ShowMachinePosition => WegstrMachine.IsRunning || MipecMachine.IsPanelSimulationOpen;
     public Visibility MachinePositionVisibility => ShowMachinePosition ? Visibility.Visible : Visibility.Collapsed;
     public Visibility MipecPanelSimulationVisibility => MipecMachine.IsPanelSimulationOpen ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility WegstrPanelSimulationVisibility => WegstrMachine.UseSimulator && WegstrMachine.IsRunning
+        ? Visibility.Visible : Visibility.Collapsed;
     public bool CanUseWegstrTab => !MipecMachine.IsPanelSimulationOpen;
     public bool CanModifyPanel => !WegstrMachine.IsRunning && !WegstrMachine.IsManualMoving && !MipecMachine.IsPanelSimulationOpen;
     public string ManufacturingSide
@@ -227,6 +234,7 @@ public sealed class MainViewModel : ObservableObject
             }
             OnPropertyChanged(nameof(MachinePositionVisibility));
             OnPropertyChanged(nameof(ShowMachinePosition));
+            OnPropertyChanged(nameof(WegstrPanelSimulationVisibility));
         }
         if (eventArgs.PropertyName is nameof(WegstrMachineViewModel.IsRunning) or nameof(WegstrMachineViewModel.IsManualMoving))
         {
@@ -377,6 +385,7 @@ public sealed class MainViewModel : ObservableObject
             ManufacturingSide = ManufacturingSide,
             WorkAreaWidthMm = settings.WorkAreaWidthMm,
             WorkAreaHeightMm = settings.WorkAreaHeightMm,
+            BuiltInWorkArea = SelectedWorkAreaPreset is { IsBuiltIn: true } preset ? preset.Name : null,
             Boards = Boards.Select(board => new PanelProjectBoard { InstanceId = board.InstanceId, DisplayName = board.Name, IsIncluded = board.IsIncluded, SourcePaths = board.SourcePaths.Select(source => Path.GetRelativePath(directory, source)).ToList() }).ToList(),
             Placements = (panelization?.Placements ?? []).Select(placement => new PanelProjectPlacement { BoardInstanceId = placement.Board.Id, OffsetX = placement.Offset.X, OffsetY = placement.Offset.Y, RotationDegrees = placement.RotationDegrees, MirrorMode = placement.MirrorMode.ToString() }).ToList(),
         };
@@ -436,13 +445,23 @@ public sealed class MainViewModel : ObservableObject
         if (project.WorkAreaWidthMm <= 0 || project.WorkAreaHeightMm <= 0) return;
         settings.WorkAreaWidthMm = project.WorkAreaWidthMm;
         settings.WorkAreaHeightMm = project.WorkAreaHeightMm;
-        var matchingPreset = settings.WorkAreaPresets.FirstOrDefault(preset => Math.Abs(preset.WidthMm - project.WorkAreaWidthMm) < .000001 && Math.Abs(preset.HeightMm - project.WorkAreaHeightMm) < .000001);
+        var matchingPreset = project.BuiltInWorkArea is { } machine
+            ? settings.WorkAreaPresets.FirstOrDefault(preset => preset.IsBuiltIn && preset.Name == machine)
+            : settings.WorkAreaPresets.FirstOrDefault(preset => !preset.IsBuiltIn &&
+                Math.Abs(preset.WidthMm - project.WorkAreaWidthMm) < .000001 && Math.Abs(preset.HeightMm - project.WorkAreaHeightMm) < .000001);
+        if (matchingPreset is { IsBuiltIn: true })
+        {
+            settings.WorkAreaWidthMm = matchingPreset.WidthMm;
+            settings.WorkAreaHeightMm = matchingPreset.HeightMm;
+        }
         settings.ActiveWorkAreaPresetName = matchingPreset?.Name;
         selectedWorkAreaPreset = matchingPreset is null ? null : WorkAreaPresets.FirstOrDefault(preset => string.Equals(preset.Name, matchingPreset.Name, StringComparison.OrdinalIgnoreCase));
         OnPropertyChanged(nameof(SelectedWorkAreaPreset));
         OnPropertyChanged(nameof(WorkAreaCaption));
         OnPropertyChanged(nameof(WorkAreaWidthMm));
         OnPropertyChanged(nameof(WorkAreaHeightMm));
+        OnPropertyChanged(nameof(PanelPins));
+        OnPropertyChanged(nameof(PanelPinsVisibility));
     }
 
     private void DeleteBoard(ImportedBoardItemViewModel? board)
@@ -497,6 +516,11 @@ public sealed class MainViewModel : ObservableObject
         var before = panelization.Placements.ToDictionary(placement => placement.Board.Id, placement => placement.Offset, StringComparer.OrdinalIgnoreCase);
         var offsets = moves.ToDictionary(move => move.Placement.Board.Id, move => move.RequestedOffset, StringComparer.OrdinalIgnoreCase);
         var placements = panelization.Placements.Select(placement => offsets.TryGetValue(placement.Board.Id, out var offset) ? placement with { Offset = offset } : placement).ToList();
+        if (placements.Any(placement => offsets.ContainsKey(placement.Board.Id) && IntersectsPin(placement)))
+        {
+            AddStatus(StatusSeverity.Warning, L("PanelPinCollision"));
+            return;
+        }
         var after = placements.ToDictionary(placement => placement.Board.Id, placement => placement.Offset, StringComparer.OrdinalIgnoreCase);
         if (before.All(pair => after.TryGetValue(pair.Key, out var offset) && offset.Equals(pair.Value))) return;
         panelMoveHistory.Record(new PanelMoveHistoryEntry(before, after));
@@ -554,7 +578,8 @@ public sealed class MainViewModel : ObservableObject
         try
         {
             var panelSize = new PcbSize(settings.WorkAreaWidthMm, settings.WorkAreaHeightMm);
-            var arranged = panelizer.Arrange(selected, new(panelSize, settings.SafetyMarginMm, settings.BoardSpacingMm), settings.AllowRotation);
+            var arranged = panelizer.Arrange(selected, new(panelSize, settings.SafetyMarginMm, settings.BoardSpacingMm) { Pins = PanelPins },
+                settings.AllowRotation);
             var mirrorMode = GetCurrentMirrorMode();
             var placed = arranged.Placements.Select(placement => placement with { MirrorMode = mirrorMode }).ToList();
             var staged = stagingLayout.Arrange(arranged.UnplacedBoards, panelSize, settings.BoardSpacingMm, mirrorMode);
@@ -623,9 +648,17 @@ public sealed class MainViewModel : ObservableObject
         var panelSize = new PcbSize(settings.WorkAreaWidthMm, settings.WorkAreaHeightMm);
         var crossing = panelization.Placements.Count(placement => PanelPlacementRules.Classify(placement, panelSize) == PanelPlacementState.CrossingBoundary);
         if (crossing > 0) { AddStatus(StatusSeverity.Warning, L("StatusBoardsCrossPanelBoundary", crossing)); return false; }
+        if (panelization.Placements.Any(IntersectsPin)) { AddStatus(StatusSeverity.Warning, L("PanelPinCollision")); return false; }
         placements = panelization.Placements.Where(placement => PanelPlacementRules.Classify(placement, panelSize) == PanelPlacementState.Inside).ToList();
         if (placements.Count == 0) { AddStatus(StatusSeverity.Warning, L("StatusNoBoardsOnPanel")); return false; }
         return true;
+    }
+
+    private bool IntersectsPin(BoardPlacement placement)
+    {
+        if (PanelPins is not { Count: > 0 } pins) return false;
+        var bounds = placement.Bounds;
+        return pins.Any(pin => pin.Intersects(bounds));
     }
 
     private void Export()
@@ -877,9 +910,11 @@ public sealed class MainViewModel : ObservableObject
     {
         AppSettingsService.NormalizeWorkAreaPresets(settings);
         WorkAreaPresets.Clear();
-        foreach (var preset in settings.WorkAreaPresets) WorkAreaPresets.Add(new WorkAreaPresetChoice(preset.Name, preset.WidthMm, preset.HeightMm));
+        foreach (var preset in settings.WorkAreaPresets) WorkAreaPresets.Add(new WorkAreaPresetChoice(preset.Name, preset.WidthMm, preset.HeightMm, preset.IsBuiltIn));
         selectedWorkAreaPreset = WorkAreaPresets.FirstOrDefault(preset => string.Equals(preset.Name, settings.ActiveWorkAreaPresetName, StringComparison.OrdinalIgnoreCase));
         OnPropertyChanged(nameof(SelectedWorkAreaPreset));
+        OnPropertyChanged(nameof(PanelPins));
+        OnPropertyChanged(nameof(PanelPinsVisibility));
     }
 
     private void ApplyLayerColors()
@@ -943,11 +978,12 @@ public sealed class LayerItemViewModel : ObservableObject
 }
 public sealed class WorkAreaPresetChoice : ObservableObject
 {
-    public WorkAreaPresetChoice(string name, double widthMm, double heightMm)
+    public WorkAreaPresetChoice(string name, double widthMm, double heightMm, bool isBuiltIn)
     {
         Name = name;
         WidthMm = widthMm;
         HeightMm = heightMm;
+        IsBuiltIn = isBuiltIn;
         LocalizationService.Instance.PropertyChanged += (_, args) =>
         {
             if (args.PropertyName is "Item[]" or nameof(LocalizationService.Language)) OnPropertyChanged(nameof(DisplayName));
@@ -957,6 +993,7 @@ public sealed class WorkAreaPresetChoice : ObservableObject
     public string Name { get; }
     public double WidthMm { get; }
     public double HeightMm { get; }
+    public bool IsBuiltIn { get; }
     public string DisplayName => $"{LocalizationService.Instance.LocalizeWorkAreaName(Name)} ({WidthMm:0.##} × {HeightMm:0.##} mm)";
 }
 public sealed class ImportedBoardItemViewModel : ObservableObject

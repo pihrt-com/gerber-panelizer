@@ -36,7 +36,14 @@ public static class MipecFrameCodec
 }
 
 public sealed record MipecRecordedStatus(byte LeadingByte, byte StateCode, MipecState State, uint VectorIndex,
-    ReadOnlyMemory<byte> Payload);
+    ReadOnlyMemory<byte> Payload)
+{
+    public bool? CoverOpen => Payload.Length == MipecStatusParser.ReplyLength - 1 &&
+        Payload.Span[0x2E] == 1 ? true : null;
+    public byte OutputBitmap => Payload.Length > 0x2C ? Payload.Span[0x2C] : (byte)0;
+    public bool Output1 => (OutputBitmap & 0x01) != 0;
+    public bool Output2 => (OutputBitmap & 0x02) != 0;
+}
 
 public static class MipecStatusParser
 {

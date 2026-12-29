@@ -10,6 +10,7 @@ public sealed class PanelProject
     public string ManufacturingSide { get; set; } = "Both";
     public double WorkAreaWidthMm { get; set; }
     public double WorkAreaHeightMm { get; set; }
+    public string? BuiltInWorkArea { get; set; }
     public List<PanelProjectBoard> Boards { get; set; } = [];
     public List<PanelProjectPlacement> Placements { get; set; } = [];
 }

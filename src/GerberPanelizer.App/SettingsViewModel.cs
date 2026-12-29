@@ -92,7 +92,8 @@ public sealed class SettingsViewModel : ObservableObject
         SaveCommand = new RelayCommand(_ => Save());
         PickColorCommand = new RelayCommand(color => PickColor(color as LayerColorSettingViewModel));
         AddWorkAreaPresetCommand = new RelayCommand(_ => AddWorkAreaPreset());
-        RemoveWorkAreaPresetCommand = new RelayCommand(preset => RemoveWorkAreaPreset(preset as WorkAreaPresetSettingViewModel), _ => WorkAreaPresets.Count > 1);
+        RemoveWorkAreaPresetCommand = new RelayCommand(preset => RemoveWorkAreaPreset(preset as WorkAreaPresetSettingViewModel),
+            preset => preset is WorkAreaPresetSettingViewModel { IsEditable: true });
         ExportSettingsCommand = new RelayCommand(_ => ExportSettings());
         ImportSettingsCommand = new RelayCommand(_ => ImportSettings());
     }
@@ -230,7 +231,8 @@ public sealed class SettingsViewModel : ObservableObject
         foreach (var preset in settings.WorkAreaPresets)
         {
             var localizedName = LocalizationService.Instance.LocalizeWorkAreaName(preset.Name);
-            WorkAreaPresets.Add(new WorkAreaPresetSettingViewModel(new WorkAreaPreset { Name = localizedName, WidthMm = preset.WidthMm, HeightMm = preset.HeightMm }));
+            WorkAreaPresets.Add(new WorkAreaPresetSettingViewModel(new WorkAreaPreset
+            { Name = localizedName, WidthMm = preset.WidthMm, HeightMm = preset.HeightMm, IsBuiltIn = preset.IsBuiltIn }));
         }
         SelectedWorkAreaPreset = activeIndex >= 0 && activeIndex < WorkAreaPresets.Count ? WorkAreaPresets[activeIndex] : WorkAreaPresets.FirstOrDefault();
         RemoveWorkAreaPresetCommand?.RaiseCanExecuteChanged();
@@ -250,7 +252,7 @@ public sealed class SettingsViewModel : ObservableObject
 
     private void RemoveWorkAreaPreset(WorkAreaPresetSettingViewModel? preset)
     {
-        if (preset is null || WorkAreaPresets.Count <= 1) return;
+        if (preset is not { IsEditable: true }) return;
         var index = WorkAreaPresets.IndexOf(preset);
         WorkAreaPresets.Remove(preset);
         if (ReferenceEquals(SelectedWorkAreaPreset, preset)) SelectedWorkAreaPreset = WorkAreaPresets[Math.Min(index, WorkAreaPresets.Count - 1)];
@@ -327,13 +329,15 @@ public sealed class WorkAreaPresetSettingViewModel : ObservableObject
         name = preset.Name;
         widthMm = preset.WidthMm;
         heightMm = preset.HeightMm;
+        IsEditable = !preset.IsBuiltIn;
     }
 
     public string Name { get => name; set { if (SetProperty(ref name, value)) OnPropertyChanged(nameof(IsValid)); } }
     public double WidthMm { get => widthMm; set { if (SetProperty(ref widthMm, value)) OnPropertyChanged(nameof(IsValid)); } }
     public double HeightMm { get => heightMm; set { if (SetProperty(ref heightMm, value)) OnPropertyChanged(nameof(IsValid)); } }
     public bool IsValid => !string.IsNullOrWhiteSpace(Name) && WidthMm > 0 && HeightMm > 0;
-    public WorkAreaPreset ToSettings() => new() { Name = Name.Trim(), WidthMm = WidthMm, HeightMm = HeightMm };
+    public bool IsEditable { get; }
+    public WorkAreaPreset ToSettings() => new() { Name = Name.Trim(), WidthMm = WidthMm, HeightMm = HeightMm, IsBuiltIn = !IsEditable };
 }
 
 public sealed class LayerColorSettingViewModel : ObservableObject

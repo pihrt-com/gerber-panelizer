@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Diagnostics;
 using System.IO;
@@ -25,10 +26,11 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     private readonly Func<bool>? panelSimulationAvailable;
     private readonly Func<string[]> getPortNames;
     private readonly Func<string, IProgress<MipecRecordedStatus>, CancellationToken, Task> monitorMachine;
-    private readonly Queue<MipecSimulatorDiagnostic> diagnostics = new();
+    private readonly ObservableCollection<MipecSessionDiagnostic> diagnostics = [];
     private readonly Stopwatch diagnosticClock = Stopwatch.StartNew();
     private MipecState? lastState;
     private string? lastBlock;
+    private MipecReferenceRun? lastReference;
     private readonly MipecSimulator simulator = new();
     private readonly string libraryPath;
     private MipecToolLibrary library = new([]);
@@ -66,7 +68,12 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         elapsedTimer = new DispatcherTimer(DispatcherPriority.Background, owner.Dispatcher) { Interval = TimeSpan.FromSeconds(1) };
         elapsedTimer.Tick += (_, _) => OnPropertyChanged(nameof(ElapsedTime));
         returnTimer = new DispatcherTimer(DispatcherPriority.Background, owner.Dispatcher) { Interval = TimeSpan.FromMilliseconds(40) };
-        returnTimer.Tick += (_, _) => AdvanceReturnToZero();
+        returnTimer.Tick += (_, _) =>
+        {
+            if (simulator.IsReferencing) simulator.AdvanceReference();
+            else if (simulator.IsLubricating) simulator.AdvanceLubrication();
+            else AdvanceReturnToZero();
+        };
         ActionCommand = new(Perform, CanPerform);
         simulator.Changed += SimulatorChanged;
         LocalizationService.Instance.PropertyChanged += LanguageChanged;
@@ -88,7 +95,8 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     public bool IsPanelSimulationOpen => simulator.IsPanelSimulationOpen;
     public MipecPanelFrame? PanelFrame => simulator.PanelFrame;
     public bool CanStartPanelSimulation => !disposed && libraryReadable && machineSession is null &&
-        !simulator.IsReturningToZero && Snapshot.State is MipecState.Unknown or MipecState.NotReferenced or MipecState.Idle &&
+        !simulator.IsReturningToZero && !simulator.IsLubricating &&
+        Snapshot.State is MipecState.Unknown or MipecState.NotReferenced or MipecState.Idle &&
         (panelSimulationAvailable?.Invoke() ?? true);
     public bool CanPausePanelSimulation => IsPanelSimulationOpen && Snapshot.State == MipecState.Active;
     public bool CanResumePanelSimulation => IsPanelSimulationOpen && Snapshot.State == MipecState.Pause;
@@ -164,7 +172,31 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         : L($"MipecState{(UseSimulator ? Snapshot.State : liveStatus?.State ?? MipecState.Unknown)}");
     public string LiveVectorIndex => liveStatus is { } sample
         ? string.Format(CultureInfo.CurrentCulture, L("MipecLiveVectorIndex"), sample.VectorIndex) : string.Empty;
-    public string Cover => Flag(Snapshot.CoverClosed);
+    public string Cover => SimulatorConnected ? Flag(Snapshot.CoverClosed) : L(CoverStatusKey(liveStatus));
+    internal static string CoverStatusKey(MipecRecordedStatus? sample) =>
+        sample?.CoverOpen == true ? "MipecCoverOpen" : "MipecCoverUnconfirmed";
+    public Visibility ReferenceResultVisibility => UseSimulator && simulator.ReferenceRun is not null
+        ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility ReferenceProgressVisibility => simulator.IsReferencing ? Visibility.Visible : Visibility.Collapsed;
+    public double ReferenceProgress => (simulator.ReferenceRun?.Progress ?? 0) * 100;
+    public string ReferenceResult
+    {
+        get
+        {
+            if (simulator.ReferenceRun is not { } run) return string.Empty;
+            var scope = L(run.ZOnly ? "MipecReferenceZ" : "MipecReferenceAll");
+            var result = run.ResultKey switch
+            {
+                null => $"{L("MipecStateReferencing")} · {ReferenceProgress:N0}%",
+                "MipecReferenceCompleted" or "MipecReferenceStopped" => L(run.ResultKey),
+                _ => $"{L("MipecReferenceInterrupted")} · {L(run.ResultKey)}",
+            };
+            return $"{scope} · {result}";
+        }
+    }
+    public string LubricationStatus => simulator.LubricationStatusKey is { } key ? L(key) : string.Empty;
+    public Visibility LubricationStatusVisibility => UseSimulator && simulator.LubricationStatusKey is not null
+        ? Visibility.Visible : Visibility.Collapsed;
     public string Air => Flag(Snapshot.AirAvailable);
     public string Referenced => Flag(Snapshot.Referenced);
     public string Collet => Snapshot.ColletClosed switch { true => L("MipecColletClosed"), false => L("MipecColletOpen"), null => L("MipecUnknown") };
@@ -210,8 +242,10 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
             "Diagnostics" => true,
             "RefreshPorts" => CanSelectPort,
             "PreviewPanel" => panelForPreview is not null,
+            "Lubricate" => UseSimulator && SimulatorConnected && !Snapshot.SpindleOn &&
+                simulator.Check(MipecAction.Jog, "Z") is null,
             _ when key.StartsWith("Fault ", StringComparison.Ordinal) => SimulatorConnected,
-            _ => SimulatorConnected && ParseAction(key, out var action, out var axis, out var delta) &&
+            _ => UseSimulator && SimulatorConnected && ParseAction(key, out var action, out var axis, out var delta) &&
                 (action != MipecAction.GoToZero || Snapshot.Position != Snapshot.Origin) &&
                 simulator.Check(action, axis, delta, SelectedSlot + 1) is null,
         };
@@ -244,6 +278,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
             case "Disconnect": simulator.Disconnect(); break;
             case "RefreshPorts": RefreshPorts(); break;
             case "Coordinates": machineCoordinates = !machineCoordinates; break;
+            case "Lubricate": LubricateSpindle(); break;
             case "Rapid": StepIndex = Steps.Length - 1; break;
             case "AddTool": EditTool(null); break;
             case "EditTool": EditTool(SelectedTool); break;
@@ -252,7 +287,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
                 break;
             case "ImportTools": ImportTools(); break;
             case "ExportTools": ExportTools(); break;
-            case "Diagnostics": new MipecDiagnosticsWindow(owner, diagnostics.ToArray()).ShowDialog(); break;
+            case "Diagnostics": new MipecDiagnosticsWindow(owner, diagnostics).ShowDialog(); break;
             case "PreviewPanel":
                 if (panelForPreview?.Invoke() is { } placements)
                     new MipecPlanWindow(owner, placements, Tools, () => CanStartPanelSimulation, StartPanelSimulation).ShowDialog();
@@ -282,6 +317,43 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         return simulator.Execute(MipecAction.Start);
     }
 
+    private void LubricateSpindle()
+    {
+        var title = L("MipecLubricate");
+        if (Snapshot.ToolNumber is int current)
+        {
+            if (!ConfirmStep("MipecLubricationConfirmTool", current)) return;
+        }
+        else
+        {
+            var candidate = simulator.Slots.FirstOrDefault(slot => slot.Occupancy == MipecOccupancy.Occupied);
+            if (candidate?.Assignment is not { } tool)
+            {
+                MessageBox.Show(owner, L("MipecLubricationNoTool"), title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            if (!ConfirmStep("MipecLubricationLoadTool", tool.Number)) return;
+            if (simulator.Execute(MipecAction.Take, slot: candidate.Position) is { } error)
+            {
+                ReportError(error);
+                return;
+            }
+        }
+
+        if (Snapshot.ToolNumber is int loaded && ConfirmStep("MipecLubricationConfirmStart", loaded) &&
+            simulator.StartLubrication() is { } reason)
+            ReportError(reason);
+
+        bool ConfirmStep(string key, int number) => MessageBox.Show(owner, string.Format(L(key), number), title,
+            MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
+
+        void ReportError(string reason)
+        {
+            AddDiagnostic(reason);
+            MessageBox.Show(owner, L(reason), title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
     private async Task MonitorMachineAsync(string port)
     {
         using var session = new CancellationTokenSource();
@@ -291,6 +363,11 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         var progress = new Progress<MipecRecordedStatus>(sample =>
         {
             if (disposed || !ReferenceEquals(machineSession, session) || session.IsCancellationRequested) return;
+            if (liveStatus is not { } previous || previous.StateCode != sample.StateCode ||
+                previous.CoverOpen != sample.CoverOpen || previous.OutputBitmap != sample.OutputBitmap)
+                AppendDiagnostic(new(diagnosticClock.Elapsed, sample.State,
+                    liveStatus is null ? "MipecLiveConnected" : "MipecReplayStableStatus",
+                    IsLive: true, Sample: sample, PreviousState: liveStatus?.State));
             liveStatus = sample;
             status = "MipecLiveConnected";
             Refresh();
@@ -315,7 +392,11 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         {
             liveStatus = null;
             machineSession = null;
-            if (!disposed) Refresh();
+            if (!disposed)
+            {
+                AppendDiagnostic(new(diagnosticClock.Elapsed, null, status ?? "MipecLiveDisconnected", IsLive: true));
+                Refresh();
+            }
         }
     }
 
@@ -331,7 +412,8 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     {
         var stopsReturn = action == MipecAction.Stop && simulator.IsReturningToZero;
         var wasPanelSimulating = simulator.IsPanelSimulationOpen;
-        status = simulator.Execute(action, axis, delta, SelectedSlot + 1);
+        status = action == MipecAction.Reference ? simulator.StartReference(axis) :
+            simulator.Execute(action, axis, delta, SelectedSlot + 1);
         if (status is not null) AddDiagnostic(status);
         else if (stopsReturn) status = "MipecReturnZeroStopped";
         else if (wasPanelSimulating && action == MipecAction.Advance && !simulator.IsPanelSimulationOpen)
@@ -354,6 +436,9 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         var block = simulator.Check(MipecAction.Jog, "X");
         if (lastState != Snapshot.State) AddDiagnostic(null);
         if (block is not null && block != lastBlock) AddDiagnostic(block);
+        if (simulator.ReferenceRun is { ResultKey: not null } run && run != lastReference)
+            AddDiagnostic(run.ResultKey);
+        lastReference = simulator.ReferenceRun;
         lastState = Snapshot.State;
         lastBlock = block;
         if (Snapshot.Total > 0) progress = Snapshot.Progress * 100d / Snapshot.Total;
@@ -371,10 +456,13 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         PanelSimulationChanged?.Invoke();
     }
 
-    private void AddDiagnostic(string? block)
+    private void AddDiagnostic(string? block) => AppendDiagnostic(new(
+        diagnosticClock.Elapsed, Snapshot.State, block ?? "MipecSimulatorStateChanged"));
+
+    private void AppendDiagnostic(MipecSessionDiagnostic entry)
     {
-        if (diagnostics.Count >= 250) diagnostics.Dequeue();
-        diagnostics.Enqueue(new(diagnosticClock.Elapsed, Snapshot.State, block));
+        if (diagnostics.Count >= 250) diagnostics.RemoveAt(0);
+        diagnostics.Add(entry);
     }
 
     private void Refresh()
@@ -387,7 +475,14 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         }
         if (Snapshot.State == MipecState.Active) timer.Start();
         else timer.Stop();
-        if (simulator.IsReturningToZero) returnTimer.Start();
+        if (simulator.IsReturningToZero || simulator.IsReferencing || simulator.IsLubricating)
+        {
+            var interval = TimeSpan.FromMilliseconds(simulator.IsReferencing
+                ? Math.Clamp(settings().MipecSimulationTickMs, 20, 2000)
+                : simulator.IsLubricating ? MipecSimulator.DefaultSimulationIntervalMs : MipecSimulator.PanelTickMilliseconds);
+            if (returnTimer.Interval != interval) returnTimer.Interval = interval;
+            returnTimer.Start();
+        }
         else returnTimer.Stop();
         foreach (var slot in simulator.Slots)
             MagazinePositions[slot.Position - 1].Update(slot);

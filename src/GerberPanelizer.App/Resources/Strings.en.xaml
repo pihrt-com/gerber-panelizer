@@ -374,6 +374,14 @@
     <sys:String x:Key="MipecStateNotReferenced" xmlns:sys="clr-namespace:System;assembly=mscorlib">Not referenced</sys:String>
     <sys:String x:Key="MipecStateReferencing" xmlns:sys="clr-namespace:System;assembly=mscorlib">Referencing</sys:String>
     <sys:String x:Key="MipecStateIdle" xmlns:sys="clr-namespace:System;assembly=mscorlib">Idle</sys:String>
+    <sys:String x:Key="MipecCoverUnconfirmed" xmlns:sys="clr-namespace:System;assembly=mscorlib">Cover state unconfirmed</sys:String>
+    <sys:String x:Key="MipecCoverOpen" xmlns:sys="clr-namespace:System;assembly=mscorlib">Cover open</sys:String>
+    <sys:String x:Key="MipecOutput1" xmlns:sys="clr-namespace:System;assembly=mscorlib">Output 1</sys:String>
+    <sys:String x:Key="MipecOutput2" xmlns:sys="clr-namespace:System;assembly=mscorlib">Output 2</sys:String>
+    <sys:String x:Key="MipecLiveSource" xmlns:sys="clr-namespace:System;assembly=mscorlib">Live monitoring</sys:String>
+    <sys:String x:Key="MipecReferenceCompleted" xmlns:sys="clr-namespace:System;assembly=mscorlib">Homing completed</sys:String>
+    <sys:String x:Key="MipecReferenceStopped" xmlns:sys="clr-namespace:System;assembly=mscorlib">Homing stopped</sys:String>
+    <sys:String x:Key="MipecReferenceInterrupted" xmlns:sys="clr-namespace:System;assembly=mscorlib">Homing interrupted</sys:String>
     <sys:String x:Key="MipecStateActive" xmlns:sys="clr-namespace:System;assembly=mscorlib">Active</sys:String>
     <sys:String x:Key="MipecStateBraking" xmlns:sys="clr-namespace:System;assembly=mscorlib">Braking</sys:String>
     <sys:String x:Key="MipecStatePause" xmlns:sys="clr-namespace:System;assembly=mscorlib">Paused</sys:String>
@@ -452,12 +460,24 @@
     <sys:String x:Key="MipecReplayStableStatus" xmlns:sys="clr-namespace:System;assembly=mscorlib">Paired status replies match</sys:String>
     <sys:String x:Key="MipecPanelJobPreview" xmlns:sys="clr-namespace:System;assembly=mscorlib">Manufacturing job preview</sys:String>
     <sys:String x:Key="MipecPanelUnavailable" xmlns:sys="clr-namespace:System;assembly=mscorlib">Check board placement on the panel and details in the status log.</sys:String>
-    <sys:String x:Key="MipecJobPreviewHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Select a tool in each row. You can use the same tool in several rows. Drilling shows a warning when the diameters differ.</sys:String>
+    <sys:String x:Key="MipecJobPreviewHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Select a tool or Skip for each operation. The same tool can be used in several rows. Drilling shows a warning when the diameters differ.</sys:String>
     <sys:String x:Key="MipecReturningToZero" xmlns:sys="clr-namespace:System;assembly=mscorlib">Returning to work zero.</sys:String>
     <sys:String x:Key="MipecReturnZeroStopped" xmlns:sys="clr-namespace:System;assembly=mscorlib">Return to work zero stopped.</sys:String>
     <sys:String x:Key="MipecPlanAutomaticTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Match diameter automatically</sys:String>
     <sys:String x:Key="MipecStartPanelSimulation" xmlns:sys="clr-namespace:System;assembly=mscorlib">Start production simulation</sys:String>
-    <sys:String x:Key="MipecPanelSimulationNeedsTools" xmlns:sys="clr-namespace:System;assembly=mscorlib">Select a tool with a magazine position for every operation.</sys:String>
+    <sys:String x:Key="MipecPanelSimulationNeedsTools" xmlns:sys="clr-namespace:System;assembly=mscorlib">Select a tool with a magazine position for every included operation.</sys:String>
+    <sys:String x:Key="MipecPlanSkipOperation" xmlns:sys="clr-namespace:System;assembly=mscorlib">Skip</sys:String>
+    <sys:String x:Key="MipecPlanNothingSelected" xmlns:sys="clr-namespace:System;assembly=mscorlib">Select at least one operation with a tool.</sys:String>
+    <sys:String x:Key="PanelPinLegend" xmlns:sys="clr-namespace:System;assembly=mscorlib">Fixture pins Ø4 mm</sys:String>
+    <sys:String x:Key="PanelPinCollision" xmlns:sys="clr-namespace:System;assembly=mscorlib">A board overlaps a MIPEC fixture pin.</sys:String>
+    <sys:String x:Key="MipecLubricate" xmlns:sys="clr-namespace:System;assembly=mscorlib">Lubricate the spindle bearings</sys:String>
+    <sys:String x:Key="MipecLubricationConfirmTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Is tool T{0} in the simulated collet?</sys:String>
+    <sys:String x:Key="MipecLubricationLoadTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">The simulated collet is empty. Load tool T{0} from the magazine?</sys:String>
+    <sys:String x:Key="MipecLubricationConfirmStart" xmlns:sys="clr-namespace:System;assembly=mscorlib">Start simulated lubrication with tool T{0}?</sys:String>
+    <sys:String x:Key="MipecLubricationNoTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">No tool is available in the simulated magazine.</sys:String>
+    <sys:String x:Key="MipecLubricationRunning" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulated lubrication in progress.</sys:String>
+    <sys:String x:Key="MipecLubricationCompleted" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulated lubrication completed.</sys:String>
+    <sys:String x:Key="MipecLubricationInterrupted" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulated lubrication interrupted.</sys:String>
     <sys:String x:Key="MipecPanelSimulationUnavailable" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulation is unavailable. Finish any movement or disconnect the machine.</sys:String>
     <sys:String x:Key="MipecPanelSimulationNoGeometry" xmlns:sys="clr-namespace:System;assembly=mscorlib">A simulation path could not be built for an operation.</sys:String>
     <sys:String x:Key="MipecPanelSimulationPreparing" xmlns:sys="clr-namespace:System;assembly=mscorlib">Preparing simulation paths…</sys:String>

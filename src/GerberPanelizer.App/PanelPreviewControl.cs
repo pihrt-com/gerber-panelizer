@@ -18,6 +18,9 @@ public sealed class PanelPreviewControl : FrameworkElement
     public static readonly DependencyProperty LayersProperty = DependencyProperty.Register(nameof(Layers), typeof(IEnumerable<LayerItemViewModel>), typeof(PanelPreviewControl), new FrameworkPropertyMetadata(null, OnLayersChanged));
     public static readonly DependencyProperty PanelWidthMmProperty = RegisterStaticVisualProperty(nameof(PanelWidthMm), 200d);
     public static readonly DependencyProperty PanelHeightMmProperty = RegisterStaticVisualProperty(nameof(PanelHeightMm), 130d);
+    public static readonly DependencyProperty PanelPinsProperty = DependencyProperty.Register(nameof(PanelPins),
+        typeof(IReadOnlyList<PanelPin>), typeof(PanelPreviewControl),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, OnStaticVisualPropertyChanged));
     public static readonly DependencyProperty WorkspaceWidthMmProperty = RegisterStaticVisualProperty(nameof(WorkspaceWidthMm), 200d);
     public static readonly DependencyProperty WorkspaceHeightMmProperty = RegisterStaticVisualProperty(nameof(WorkspaceHeightMm), 130d);
     public static readonly DependencyProperty StagingAreaLabelProperty = RegisterStaticVisualProperty(nameof(StagingAreaLabel), string.Empty);
@@ -65,6 +68,7 @@ public sealed class PanelPreviewControl : FrameworkElement
     public IEnumerable<LayerItemViewModel>? Layers { get => (IEnumerable<LayerItemViewModel>?)GetValue(LayersProperty); set => SetValue(LayersProperty, value); }
     public double PanelWidthMm { get => (double)GetValue(PanelWidthMmProperty); set => SetValue(PanelWidthMmProperty, value); }
     public double PanelHeightMm { get => (double)GetValue(PanelHeightMmProperty); set => SetValue(PanelHeightMmProperty, value); }
+    public IReadOnlyList<PanelPin>? PanelPins { get => (IReadOnlyList<PanelPin>?)GetValue(PanelPinsProperty); set => SetValue(PanelPinsProperty, value); }
     public double WorkspaceWidthMm { get => (double)GetValue(WorkspaceWidthMmProperty); set => SetValue(WorkspaceWidthMmProperty, value); }
     public double WorkspaceHeightMm { get => (double)GetValue(WorkspaceHeightMmProperty); set => SetValue(WorkspaceHeightMmProperty, value); }
     public string StagingAreaLabel { get => (string)GetValue(StagingAreaLabelProperty); set => SetValue(StagingAreaLabelProperty, value); }
@@ -480,10 +484,27 @@ public sealed class PanelPreviewControl : FrameworkElement
             DrawPanelSubstrate(context);
             foreach (var placement in Placements ?? Enumerable.Empty<BoardPlacement>()) DrawBoard(context, GetEffectivePlacement(placement));
             foreach (var selected in GetSelectedPlacements()) DrawSelection(context, GetEffectivePlacement(selected).Bounds);
+            DrawPanelPins(context);
         }
         if (group.CanFreeze) group.Freeze();
         staticDrawing = group;
         staticDrawingDirty = false;
+    }
+
+    private void DrawPanelPins(DrawingContext context)
+    {
+        if (PanelPins is not { Count: > 0 } pins) return;
+        var pinFill = new SolidColorBrush(Color.FromArgb(120, 239, 68, 68));
+        var pinOutline = new Pen(new SolidColorBrush(Color.FromRgb(153, 27, 27)), 2);
+        foreach (var pin in pins)
+        {
+            var center = ToScreen(pin.Center);
+            var edge = ToScreen(pin.Center.Translate(pin.Radius, 0));
+            var radius = Math.Abs(edge.X - center.X);
+            context.DrawEllipse(pinFill, pinOutline, center, radius, radius);
+            context.DrawLine(pinOutline, new Point(center.X - radius, center.Y), new Point(center.X + radius, center.Y));
+            context.DrawLine(pinOutline, new Point(center.X, center.Y - radius), new Point(center.X, center.Y + radius));
+        }
     }
 
     private void OpenBoardContextMenu(BoardPlacement placement)
