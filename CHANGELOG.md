@@ -1,6 +1,6 @@
 # Change log
 
-## Unreleased
+## 0.3.18 - 2026-12-29
 
 - Add operator-confirmed spindle tool records and a local rack calibration editor to MIPEC live setup. Keep machine commands disabled in the status-only connection.
 - Add a passive USBPcap recorder script and TrackMaker capture procedure.
