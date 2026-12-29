@@ -596,4 +596,24 @@
     <sys:String x:Key="MachineSettingHintWegstrAutoLevelSafeZMm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Geben Sie die sichere Z-Höhe zwischen Messpunkten in mm ein.</sys:String>
     <sys:String x:Key="MachineSettingHintWegstrAutoLevelZBacklashSteps" xmlns:sys="clr-namespace:System;assembly=mscorlib">Geben Sie den Z-Spielausgleich in Maschinenschritten ein.</sys:String>
     <sys:String x:Key="MachineSettingHintMipecSimulationTickMs" xmlns:sys="clr-namespace:System;assembly=mscorlib">Geben Sie das Aktualisierungsintervall der Simulation in Millisekunden ein.</sys:String>
+    <sys:String x:Key="MipecLiveToolConfirmed" xmlns:sys="clr-namespace:System;assembly=mscorlib">Spindelwerkzeug T{0} · vom Bediener bestätigt</sys:String>
+    <sys:String x:Key="MipecLiveToolUnknown" xmlns:sys="clr-namespace:System;assembly=mscorlib">Spindelwerkzeug · unbekannt</sys:String>
+    <sys:String x:Key="MipecLiveConfirmTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Eingespanntes Werkzeug bestätigen</sys:String>
+    <sys:String x:Key="MipecLiveConfirmHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Wählen Sie ein Werkzeug in der Bibliothek und verbinden Sie die Steuerung im Ruhezustand. Prüfen Sie vor der Bestätigung das tatsächliche Werkzeug.</sys:String>
+    <sys:String x:Key="MipecLiveToolPrompt" xmlns:sys="clr-namespace:System;assembly=mscorlib">Haben Sie geprüft, dass T{0} ({1}) in der Spindel eingesetzt und gespannt ist? Die Bestätigung erfasst Ihre Prüfung in Panelizer.</sys:String>
+    <sys:String x:Key="MipecLiveToolStateChanged" xmlns:sys="clr-namespace:System;assembly=mscorlib">Der Maschinenzustand hat sich während der Bestätigung geändert oder ist veraltet. Prüfen Sie das Werkzeug und bestätigen Sie erneut.</sys:String>
+    <sys:String x:Key="MipecLiveClearTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Werkzeugbestätigung löschen</sys:String>
+    <sys:String x:Key="MipecLiveClearHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Setzt das erfasste Spindelwerkzeug auf unbekannt.</sys:String>
+    <sys:String x:Key="MipecLiveCalibration" xmlns:sys="clr-namespace:System;assembly=mscorlib">Magazinkalibrierung</sys:String>
+    <sys:String x:Key="MipecLiveCalibrationHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Geben Sie Maschinen-X, Y, Aufnahme-Z und Ablage-Z je Station in Millimetern aus der Messung oder aus TrackMaker ein. Lassen Sie unkalibrierte Zeilen leer. Die Werte werden für diese MIPEC-Konfiguration lokal gespeichert.</sys:String>
+    <sys:String x:Key="MipecLiveCalibrationSaveHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Bearbeitet und speichert gemessene Magazinkoordinaten lokal.</sys:String>
+    <sys:String x:Key="MipecLivePickupZ" xmlns:sys="clr-namespace:System;assembly=mscorlib">Aufnahme-Z (mm)</sys:String>
+    <sys:String x:Key="MipecLiveDropZ" xmlns:sys="clr-namespace:System;assembly=mscorlib">Ablage-Z (mm)</sys:String>
+    <sys:String x:Key="MipecLiveCalibrationX" xmlns:sys="clr-namespace:System;assembly=mscorlib">Geben Sie die Maschinenkoordinate X dieses Platzes in mm ein.</sys:String>
+    <sys:String x:Key="MipecLiveCalibrationY" xmlns:sys="clr-namespace:System;assembly=mscorlib">Geben Sie die Maschinenkoordinate Y dieses Platzes in mm ein.</sys:String>
+    <sys:String x:Key="MipecLiveCalibrationPickup" xmlns:sys="clr-namespace:System;assembly=mscorlib">Geben Sie die Maschinenkoordinate Z für die Werkzeugaufnahme in mm ein.</sys:String>
+    <sys:String x:Key="MipecLiveCalibrationDrop" xmlns:sys="clr-namespace:System;assembly=mscorlib">Geben Sie die Maschinenkoordinate Z für die Werkzeugablage in mm ein.</sys:String>
+    <sys:String x:Key="MipecLiveCalibrationInvalid" xmlns:sys="clr-namespace:System;assembly=mscorlib">Geben Sie alle vier Koordinaten für Platz {0} ein oder lassen Sie die Zeile leer.</sys:String>
+    <sys:String x:Key="MipecLiveCalibrationDuplicate" xmlns:sys="clr-namespace:System;assembly=mscorlib">Jeder Magazinplatz benötigt eine eigene XY-Position.</sys:String>
+    <sys:String x:Key="MipecLiveCalibrationFileError" xmlns:sys="clr-namespace:System;assembly=mscorlib">Die lokale Magazinkalibrierung konnte nicht gelesen oder gespeichert werden.</sys:String>
 </ResourceDictionary>

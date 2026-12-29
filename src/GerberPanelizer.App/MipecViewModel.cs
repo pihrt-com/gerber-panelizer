@@ -21,6 +21,8 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     private readonly DispatcherTimer timer;
     private readonly DispatcherTimer returnTimer;
     private readonly DispatcherTimer elapsedTimer;
+    private readonly DispatcherTimer liveEvidenceTimer;
+    private readonly MipecLiveToolEvidence liveTool = new();
     private readonly Stopwatch jobClock = new();
     private double progress;
     private readonly Func<IReadOnlyList<BoardPlacement>?>? panelForPreview;
@@ -38,6 +40,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     private MipecReferenceRun? lastReference;
     private readonly MipecSimulator simulator = new();
     private readonly string libraryPath;
+    private readonly string calibrationPath;
     private MipecToolLibrary library = new([]);
     private MipecTool? selectedTool;
     private IReadOnlyList<string> ports = [];
@@ -73,6 +76,12 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         this.monitorMachine = monitorMachine ?? MipecStatusConnection.MonitorAsync;
         this.libraryPath = libraryPath ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "GerberPanelizer", "mipec-tools.json");
+        calibrationPath = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(this.libraryPath))!, "mipec-rack-calibration.json");
+        liveEvidenceTimer = new DispatcherTimer(DispatcherPriority.Background, owner.Dispatcher) { Interval = TimeSpan.FromMilliseconds(250) };
+        liveEvidenceTimer.Tick += (_, _) =>
+        {
+            if (liveTool.Expire(diagnosticClock.Elapsed)) Refresh();
+        };
         timer = new DispatcherTimer(DispatcherPriority.Background, owner.Dispatcher) { Interval = TimeSpan.FromMilliseconds(MipecSimulator.PanelTickMilliseconds) };
         timer.Tick += (_, _) => Run(MipecAction.Advance);
         elapsedTimer = new DispatcherTimer(DispatcherPriority.Background, owner.Dispatcher) { Interval = TimeSpan.FromSeconds(1) };
@@ -179,6 +188,9 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     public bool Connected => SimulatorConnected || liveStatus is not null;
     public string ConnectionButtonText => L(Connected ? "WegstrUsbConnected" : "WegstrConnect");
     public string ConnectedLabel => Flag(Connected);
+    public string LiveToolLabel => liveTool.ToolNumber is int number && liveTool.CanConfirm(diagnosticClock.Elapsed)
+        ? string.Format(CultureInfo.CurrentCulture, L("MipecLiveToolConfirmed"), number)
+        : L("MipecLiveToolUnknown");
     private MipecSnapshot Snapshot => simulator.Snapshot;
     public string State => simulator.IsReturningToZero ? L("MipecReturningToZero")
         : L($"MipecState{(UseSimulator ? Snapshot.State : liveStatus?.State ?? MipecState.Unknown)}");
@@ -252,6 +264,9 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
             "ImportTools" => CanChangeMode,
             "ExportTools" => libraryReadable,
             "Diagnostics" => true,
+            "LiveConfirmTool" => !UseSimulator && SelectedTool is not null && liveTool.CanConfirm(diagnosticClock.Elapsed),
+            "LiveClearTool" => !UseSimulator && liveTool.ToolNumber.HasValue,
+            "LiveCalibration" => !UseSimulator,
             "RefreshPorts" => CanSelectPort,
             "PreviewPanel" => panelForPreview is not null,
             "SpindleOn" => UseSimulator && SimulatorConnected &&
@@ -290,6 +305,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
                 break;
             case "Disconnect" when machineSession is not null:
                 liveStatus = null;
+                liveTool.Reset();
                 status = "MipecLiveDisconnecting";
                 machineSession.Cancel();
                 break;
@@ -309,6 +325,9 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
             case "ImportTools": ImportTools(); break;
             case "ExportTools": ExportTools(); break;
             case "Diagnostics": new MipecDiagnosticsWindow(owner, diagnostics).ShowDialog(); break;
+            case "LiveConfirmTool": ConfirmLiveTool(); break;
+            case "LiveClearTool": liveTool.Clear(); break;
+            case "LiveCalibration": EditLiveCalibration(); break;
             case "PreviewPanel":
                 if (validateMachine?.Invoke() == false) break;
                 if (panelForPreview?.Invoke() is { } placements)
@@ -381,10 +400,44 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         MessageBox.Show(owner, L(reason), title, MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
+    private void ConfirmLiveTool()
+    {
+        if (SelectedTool is not { } tool) return;
+        var revision = liveTool.Revision;
+        var confirmation = string.Format(CultureInfo.CurrentCulture, L("MipecLiveToolPrompt"), tool.Number, tool.Name);
+        if (MessageBox.Show(owner, confirmation, L("MipecLiveConfirmTool"), MessageBoxButton.YesNo,
+            MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        if (!liveTool.Confirm(tool.Number, revision, diagnosticClock.Elapsed))
+            MessageBox.Show(owner, L("MipecLiveToolStateChanged"), L("MipecLiveConfirmTool"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+
+    private void EditLiveCalibration()
+    {
+        try
+        {
+            MipecMagazineCalibration calibration;
+            try { calibration = MipecMagazineCalibration.Load(calibrationPath); }
+            catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+            {
+                calibration = new([]);
+            }
+            new MipecCalibrationWindow(owner, calibration, calibrationPath).ShowDialog();
+        }
+        catch (Exception exception) when (IsFileError(exception))
+        {
+            AppLog.Warning("MIPEC rack calibration could not be opened.", exception);
+            MessageBox.Show(owner, L("MipecLiveCalibrationFileError"), L("MipecLiveCalibration"),
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
     private async Task MonitorMachineAsync(string port)
     {
         using var session = new CancellationTokenSource();
         machineSession = session;
+        liveTool.Reset();
+        liveEvidenceTimer.Start();
         status = "MipecLiveConnecting";
         Refresh();
         var progress = new Progress<MipecRecordedStatus>(sample =>
@@ -396,6 +449,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
                     liveStatus is null ? "MipecLiveConnected" : "MipecReplayStableStatus",
                     IsLive: true, Sample: sample, PreviousState: liveStatus?.State));
             liveStatus = sample;
+            liveTool.Observe(sample, diagnosticClock.Elapsed);
             status = "MipecLiveConnected";
             Refresh();
         });
@@ -418,6 +472,8 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         finally
         {
             liveStatus = null;
+            liveTool.Reset();
+            liveEvidenceTimer.Stop();
             machineSession = null;
             releaseMachine?.Invoke();
             if (!disposed)
@@ -598,6 +654,8 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         timer.Stop();
         returnTimer.Stop();
         elapsedTimer.Stop();
+        liveEvidenceTimer.Stop();
+        liveTool.Reset();
         jobClock.Stop();
         LocalizationService.Instance.PropertyChanged -= LanguageChanged;
     }

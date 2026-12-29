@@ -596,4 +596,24 @@
     <sys:String x:Key="MachineSettingHintWegstrAutoLevelSafeZMm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte bezpečnou výšku Z mezi body sondování v mm.</sys:String>
     <sys:String x:Key="MachineSettingHintWegstrAutoLevelZBacklashSteps" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte korekci vůle osy Z v krocích stroje.</sys:String>
     <sys:String x:Key="MachineSettingHintMipecSimulationTickMs" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte interval obnovy simulace v milisekundách.</sys:String>
+    <sys:String x:Key="MipecLiveToolConfirmed" xmlns:sys="clr-namespace:System;assembly=mscorlib">Nástroj T{0} ve vřetenu · potvrzeno obsluhou</sys:String>
+    <sys:String x:Key="MipecLiveToolUnknown" xmlns:sys="clr-namespace:System;assembly=mscorlib">Nástroj ve vřetenu · neznámý</sys:String>
+    <sys:String x:Key="MipecLiveConfirmTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Potvrdit upnutý nástroj</sys:String>
+    <sys:String x:Key="MipecLiveConfirmHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vyberte nástroj v knihovně a připojte řadič v klidu. Potvrďte až po kontrole skutečného nástroje.</sys:String>
+    <sys:String x:Key="MipecLiveToolPrompt" xmlns:sys="clr-namespace:System;assembly=mscorlib">Ověřili jste, že je ve vřetenu vložený a upnutý nástroj T{0} ({1})? Potvrzením zapíšete kontrolu do Panelizeru.</sys:String>
+    <sys:String x:Key="MipecLiveToolStateChanged" xmlns:sys="clr-namespace:System;assembly=mscorlib">Stav stroje se během potvrzování změnil nebo přestal být aktuální. Zkontrolujte nástroj a potvrďte znovu.</sys:String>
+    <sys:String x:Key="MipecLiveClearTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zrušit potvrzení nástroje</sys:String>
+    <sys:String x:Key="MipecLiveClearHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Nastaví evidovaný nástroj ve vřetenu na neznámý.</sys:String>
+    <sys:String x:Key="MipecLiveCalibration" xmlns:sys="clr-namespace:System;assembly=mscorlib">Kalibrace zásobníku</sys:String>
+    <sys:String x:Key="MipecLiveCalibrationHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte strojní X, Y, Z převzetí a Z odložení v milimetrech podle měření nebo TrackMakeru. Nezkalibrované řádky ponechte prázdné. Hodnoty se uloží místně pro tuto sestavu MIPEC.</sys:String>
+    <sys:String x:Key="MipecLiveCalibrationSaveHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Umožní upravit a místně uložit naměřené souřadnice zásobníku.</sys:String>
+    <sys:String x:Key="MipecLivePickupZ" xmlns:sys="clr-namespace:System;assembly=mscorlib">Z převzetí (mm)</sys:String>
+    <sys:String x:Key="MipecLiveDropZ" xmlns:sys="clr-namespace:System;assembly=mscorlib">Z odložení (mm)</sys:String>
+    <sys:String x:Key="MipecLiveCalibrationX" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte strojní souřadnici X této pozice v mm.</sys:String>
+    <sys:String x:Key="MipecLiveCalibrationY" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte strojní souřadnici Y této pozice v mm.</sys:String>
+    <sys:String x:Key="MipecLiveCalibrationPickup" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte strojní souřadnici Z pro převzetí nástroje v mm.</sys:String>
+    <sys:String x:Key="MipecLiveCalibrationDrop" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte strojní souřadnici Z pro odložení nástroje v mm.</sys:String>
+    <sys:String x:Key="MipecLiveCalibrationInvalid" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte všechny čtyři souřadnice pozice {0}, nebo nechte celý řádek prázdný.</sys:String>
+    <sys:String x:Key="MipecLiveCalibrationDuplicate" xmlns:sys="clr-namespace:System;assembly=mscorlib">Každá pozice zásobníku musí mít vlastní souřadnice XY.</sys:String>
+    <sys:String x:Key="MipecLiveCalibrationFileError" xmlns:sys="clr-namespace:System;assembly=mscorlib">Místní soubor kalibrace zásobníku nelze načíst nebo uložit.</sys:String>
 </ResourceDictionary>

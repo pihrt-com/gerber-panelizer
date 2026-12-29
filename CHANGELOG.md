@@ -1,5 +1,10 @@
 # Change log
 
+## Unreleased
+
+- Add operator-confirmed spindle tool records and a local rack calibration editor to MIPEC live setup. Keep machine commands disabled in the status-only connection.
+- Add a passive USBPcap recorder script and TrackMaker capture procedure.
+
 ## 0.3.17 - 2026-12-29
 
 - Reserve direct control and simulation for one machine at a time until it disconnects. Highlight the active Wegstr or MIPEC session on its tab and in the panel preview.

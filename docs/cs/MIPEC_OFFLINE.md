@@ -19,6 +19,24 @@ U tohoto příkladu má nástroj číslo `T7` a přiřazenou pozici `3`. Pozici 
 
 Tlačítko **Import nástrojů** otevře výběr souboru JSON s databází Gerber Panelizeru. Import nahradí celou databázi, proto si původní seznam v případě potřeby uložte přes **Exportovat nástroje**. Náhled ověřuje průměr a přiřazení pozice. Volný text v poli Typ sám neurčuje použití nástroje a uložená délka ani korekce se v aktuálním živém režimu neposílají stroji.
 
+## Příprava skutečného stroje MIPEC
+
+V kartě **Přímé řízení MIPEC** vypněte simulátor, vyberte port COM a navázejte spojení. Panelizer odesílá pouze stavový dotaz. Pojezdy, referování, příkazy vřetena a kleštiny, výměna nástroje, výroba i softwarový STOP zůstávají pro živé připojení zablokované.
+
+Vyberte skutečně upnutý nástroj v knihovně a stiskněte **Potvrdit upnutý nástroj**. K potvrzení musí řadič hlásit klid. Panelizer označí číslo nástroje jako potvrzené obsluhou. Potvrzení zanikne při odpojení, zastaralém vzorku, ohlášeném otevření krytu, změně indexu vektorů, změně výstupů, přechodu z klidu nebo ručním zrušení. Po připojení je stav nástroje vždy neznámý.
+
+V **Kalibraci zásobníku** můžete zadat strojní X, Y, Z převzetí a Z odložení pro každou z 12 stanic v milimetrech podle měření nebo zobrazení v TrackMakeru. Celý řádek může zůstat prázdný. Panelizer odmítne neúplné a nečíselné souřadnice nebo dvě stanice se stejnou polohou XY. Kalibrace se ukládá do samostatného souboru `%LOCALAPPDATA%\GerberPanelizer\mipec-rack-calibration.json`. Automatické načtení živých souřadnic ze stroje vyžaduje ověření měřítka, znamének os a počátku.
+
+## Pasivní záznam TrackMakeru
+
+Pro USB připojení je připraven skript `tools/Capture-MipecTrackMaker.ps1`. Potřebuje Wireshark s USBPcap a přístup k USB záznamu. Skript spouští pouze `dumpcap` na zvoleném USBPcap rozhraní. Stavové dotazy během záznamu odesílá TrackMaker. Před záznamem odpojte Panelizer od COM, aby port mohl používat TrackMaker.
+
+1. Pomocí `pwsh -File .\tools\Capture-MipecTrackMaker.ps1 -List` zjistěte číslo USBPcap rozhraní, pod kterým je připojený řadič MIPEC.
+2. Spusťte krátký záznam, například `pwsh -File .\tools\Capture-MipecTrackMaker.ps1 -Interface 1 -Operation status -Seconds 30 -OutputDirectory C:\MIPEC\captures`. Číslo rozhraní a složku upravte podle počítače.
+3. První soubor pořiďte při připojení a v klidu. Další záznamy oddělte podle operací, které běžně obsluhujete v TrackMakeru. Skript podporuje štítky `reference`, `jog-stop`, `collet`, `pickup-return` a `spindle`. K souboru připojte stručný popis akce, viditelné reakce stroje a případné chyby. Zaznamenávejte pouze úkony, které máte na stroji bezpečně ověřené.
+4. Uchovejte původní `.pcapng` včetně USB paketů a jejich časů. Záznam sběrnice může obsahovat provoz dalších zařízení na stejném řadiči USB. Při další analýze nejprve vyberte přenosy MIPEC podle jeho adresy a endpointů. USB přenos může obsahovat část sériové zprávy nebo více zpráv. Přehrávač Panelizeru používá až rozdělené zprávy v JSON Lines podle následující části.
+
+
 ## Přehrávání pasivního záznamu
 
 Na kartě **Přímé řízení MIPEC** otevřete **Diagnostika MIPEC**. Přehrávač pracuje s připraveným souborem JSON Lines v UTF-8. Každý řádek popisuje celý rámec TX, celou odpověď RX nebo přerušení. Pole `ms` obsahuje nezáporný celočíselný čas v milisekundách od začátku záznamu. Časy musí být vzestupné nebo shodné. Pole `hex` obsahuje dvojice šestnáctkových číslic, případně oddělené mezerou. U TX lze volitelným booleanem `selector` určit, zda za příkazem následuje selektor. Pro doložené typy `0x32` a `0x3C` se selektor předpokládá. Tvar neznámých příkazů se neodhaduje.
@@ -61,4 +79,4 @@ Krátký stisk směrového tlačítka posune osu o zvolený krok. Držení opaku
 
 Ruční **Zapnout vřeteno** při prázdné simulované kleštině nabídne převzetí prvního dostupného nástroje. Vřeteno se zapne až po potvrzeném převzetí a zavření kleštiny. Prázdný zásobník nebo odmítnutí ponechá vřeteno vypnuté. Simulace výrobní úlohy používá nástroj přiřazený právě přehrávané operaci. Před výměnou vřeteno vypne a pokračuje až po vložení správného nástroje.
 
-Při simulaci výrobní úlohy je nad panelem očíslovaný virtuální zásobník. Převzetí nástroje probíhá přejezdem nad pozici s vypnutým vřetenem, otevřením kleštiny, sjezdem, upnutím a zdvihem. Pokud sousední operace používají stejný nástroj, simulace ho ponechá v kleštině. Při výměně i po poslední operaci vypne vřeteno, přejede k přiřazené pozici, sjede a uvolní nástroj. Před přejezdem na další pozici zvedne Z. Průběh ukáže 100 % po vrácení posledního nástroje, zdvihu a zavření prázdné kleštiny. Znázorněné souřadnice zásobníku slouží pouze k animaci.
+Při simulaci výrobní úlohy je pod panelem očíslovaný virtuální zásobník. Převzetí nástroje probíhá přejezdem nad pozici s vypnutým vřetenem, otevřením kleštiny, sjezdem, upnutím a zdvihem. Pokud sousední operace používají stejný nástroj, simulace ho ponechá v kleštině. Při výměně i po poslední operaci vypne vřeteno, přejede k přiřazené pozici, sjede a uvolní nástroj. Před přejezdem na další pozici zvedne Z. Průběh ukáže 100 % po vrácení posledního nástroje, zdvihu a zavření prázdné kleštiny. Znázorněné souřadnice zásobníku slouží pouze k animaci.

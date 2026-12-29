@@ -228,7 +228,19 @@ internal static class Program
                 throw new Exception("Live controller status was not shown separately from the simulator");
             if (vm.Cover != LocalizationService.Instance["MipecCoverOpen"])
                 throw new Exception("Live cover was not decoded from the accepted sample");
-            foreach (var action in new[] { "Reference", "Reference Z", "Jog X +", "SpindleOn", "Lubricate", "Take", "Start", "Stop" })
+            if (!ButtonFor("LiveCalibration").IsEnabled)
+                throw new Exception("Rack calibration is unavailable in live mode");
+            if (ButtonFor("LiveConfirmTool").IsEnabled || ButtonFor("LiveClearTool").IsEnabled)
+                throw new Exception("Live tool evidence was available without a selected tool");
+            vm.SelectedTool = vm.Tools.Single();
+            if (ButtonFor("LiveConfirmTool").IsEnabled)
+                throw new Exception("Live tool confirmation was enabled with an open cover");
+            var subsequentPayload = (byte[])livePayload.Clone();
+            subsequentPayload[0x2E] = 0;
+            liveProgress!.Report(new(0, 4, MipecState.Idle, 17, subsequentPayload));
+            WaitUntil(() => ButtonFor("LiveConfirmTool").IsEnabled);
+            foreach (var action in new[] { "Reference", "Reference Z", "Jog X +", "SpindleOn", "SpindleOff",
+                "Open", "Close", "Lubricate", "Take", "Return", "Change", "Start", "Stop" })
                 if (ButtonFor(action).IsEnabled) throw new Exception($"Live read-only mode enabled {action}");
             _ = new System.Windows.Interop.WindowInteropHelper(owner).EnsureHandle();
             var assembly = typeof(MipecViewModel).Assembly;
@@ -246,6 +258,8 @@ internal static class Program
             if (!diagnosticEvent.Contains(LocalizationService.Instance["MipecStateNoAir"]) ||
                 vm.Cover != LocalizationService.Instance["MipecCoverUnconfirmed"])
                 throw new Exception("Live state transition or unconfirmed cover did not reach diagnostics");
+            if (ButtonFor("LiveConfirmTool").IsEnabled)
+                throw new Exception("Live tool confirmation was enabled after the controller reported No air");
             diagnosticWindow.Close();
             if (vm.ControllerStatusVisibility != Visibility.Visible || vm.SimulatorStatusVisibility != Visibility.Collapsed)
                 throw new Exception("Live status showed undocumented simulator-only fields");
