@@ -156,6 +156,29 @@ public sealed class MipecTests
         Assert.Equal(result, simulator.LubricationStatusKey);
     }
 
+    [Fact]
+    public void SpindleRequiresALoadedToolAndAClosedCollet()
+    {
+        var simulator = new MipecSimulator();
+        simulator.LoadLibrary(new([Tool(1, 1)]));
+        simulator.Connect();
+        Assert.Null(simulator.Execute(MipecAction.Reference));
+        Assert.Equal("MipecBlockedTool", simulator.Execute(MipecAction.SpindleOn));
+        Assert.False(simulator.Snapshot.SpindleOn);
+        Assert.Null(simulator.Execute(MipecAction.Take, slot: 1));
+        Assert.Null(simulator.Execute(MipecAction.Open));
+        Assert.Equal("MipecBlockedCollet", simulator.Execute(MipecAction.SpindleOn));
+        Assert.Null(simulator.Execute(MipecAction.Close));
+        Assert.Null(simulator.Execute(MipecAction.SpindleOn));
+        Assert.True(simulator.Snapshot.SpindleOn);
+        Assert.NotNull(simulator.Execute(MipecAction.Open));
+        Assert.NotNull(simulator.Execute(MipecAction.Return));
+        Assert.Null(simulator.Execute(MipecAction.SpindleOff));
+        Assert.Null(simulator.Execute(MipecAction.Return));
+        Assert.Equal("MipecBlockedTool", simulator.Execute(MipecAction.SpindleOn));
+        Assert.False(simulator.Snapshot.SpindleOn);
+    }
+
     [Theory]
     [InlineData(MipecFault.Cover, "MipecBlockedCover")]
     [InlineData(MipecFault.Air, "MipecBlockedAir")]

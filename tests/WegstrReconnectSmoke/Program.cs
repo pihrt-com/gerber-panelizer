@@ -234,6 +234,8 @@ internal static class Program
             WaitUntil(() => ButtonFor("Jog X +").IsEnabled);
             if (!vm.ReferenceResult.Contains(LocalizationService.Instance["MipecReferenceCompleted"]))
                 throw new Exception("Simulated all-axis reference did not report completion");
+            if (!ButtonFor("SpindleOn").IsEnabled)
+                throw new Exception("The simulator must offer tool loading when the operator starts an empty spindle");
             var jogButtons = LogicalChildren(view).OfType<RepeatButton>().ToArray();
             if (jogButtons.Length != 6 || jogButtons.Any(button => button.ClickMode != ClickMode.Press || button.Delay < button.Interval))
                 throw new Exception("All six MIPEC jog axes must repeat while pressed");

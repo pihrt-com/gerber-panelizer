@@ -301,6 +301,11 @@ public sealed class MipecOfflineTests
         Assert.Equal(7, simulator.PanelFrame.ToolNumber);
         Assert.Equal(simulator.Snapshot.Total, simulator.Snapshot.Progress);
         Assert.Equal(default, simulator.Snapshot.Position);
+        Assert.Null(simulator.PreparePanelSimulation(plan));
+        Assert.Null(simulator.Execute(MipecAction.Open));
+        Assert.Null(simulator.Execute(MipecAction.Release));
+        Assert.Equal("MipecBlockedTool", simulator.Execute(MipecAction.Start));
+        Assert.False(simulator.Snapshot.SpindleOn);
     }
 
     [Fact]
@@ -320,6 +325,8 @@ public sealed class MipecOfflineTests
         var simulator = new MipecSimulator();
         simulator.LoadLibrary(new MipecToolLibrary(tools));
         simulator.Connect();
+        var spindleStates = new List<MipecSnapshot>();
+        simulator.Changed += () => spindleStates.Add(simulator.Snapshot);
         Assert.Null(simulator.Execute(MipecAction.Reference));
         Assert.Null(simulator.PreparePanelSimulation(plan));
         Assert.Null(simulator.Execute(MipecAction.Start));
@@ -332,6 +339,14 @@ public sealed class MipecOfflineTests
         Assert.False(simulator.IsPanelSimulationOpen);
         Assert.Contains((MipecOperationKind.CopperTop, 1), cutting);
         Assert.Contains((MipecOperationKind.Outline, 2), cutting);
+        Assert.Equal(new int?[] { 1, 2 }, spindleStates.Where(state => state.SpindleOn)
+            .Select(state => state.ToolNumber).Distinct());
+        Assert.All(spindleStates.Where(state => state.SpindleOn), state =>
+        {
+            Assert.Equal(MipecSpindleTool.Loaded, state.ToolState);
+            Assert.True(state.ColletClosed);
+        });
+        Assert.Equal(2, spindleStates.Count(state => state.ToolState == MipecSpindleTool.Changing && !state.SpindleOn));
     }
 
     [Fact]

@@ -242,6 +242,9 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
             "Diagnostics" => true,
             "RefreshPorts" => CanSelectPort,
             "PreviewPanel" => panelForPreview is not null,
+            "SpindleOn" => UseSimulator && SimulatorConnected &&
+                (simulator.Check(MipecAction.SpindleOn) is null ||
+                 Snapshot.ToolState == MipecSpindleTool.Empty && simulator.Check(MipecAction.Jog, "Z") is null),
             "Lubricate" => UseSimulator && SimulatorConnected && !Snapshot.SpindleOn &&
                 simulator.Check(MipecAction.Jog, "Z") is null,
             _ when key.StartsWith("Fault ", StringComparison.Ordinal) => SimulatorConnected,
@@ -256,6 +259,8 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         if (parameter is not string key || !CanPerform(key)) return;
         if (ParseAction(key, out var action, out var axis, out var delta))
         {
+            if (action == MipecAction.SpindleOn && Snapshot.ToolState == MipecSpindleTool.Empty &&
+                !OfferSimulatorTool(L("MipecSpindleOn"))) return;
             Run(action, axis, delta);
             return;
         }
@@ -324,34 +329,37 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         {
             if (!ConfirmStep("MipecLubricationConfirmTool", current)) return;
         }
-        else
-        {
-            var candidate = simulator.Slots.FirstOrDefault(slot => slot.Occupancy == MipecOccupancy.Occupied);
-            if (candidate?.Assignment is not { } tool)
-            {
-                MessageBox.Show(owner, L("MipecLubricationNoTool"), title, MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
-            if (!ConfirmStep("MipecLubricationLoadTool", tool.Number)) return;
-            if (simulator.Execute(MipecAction.Take, slot: candidate.Position) is { } error)
-            {
-                ReportError(error);
-                return;
-            }
-        }
+        else if (!OfferSimulatorTool(title)) return;
 
         if (Snapshot.ToolNumber is int loaded && ConfirmStep("MipecLubricationConfirmStart", loaded) &&
             simulator.StartLubrication() is { } reason)
-            ReportError(reason);
+            ShowSpindleError(title, reason);
 
         bool ConfirmStep(string key, int number) => MessageBox.Show(owner, string.Format(L(key), number), title,
             MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
 
-        void ReportError(string reason)
+    }
+
+    private bool OfferSimulatorTool(string title)
+    {
+        var candidate = simulator.Slots.FirstOrDefault(slot => slot.Occupancy == MipecOccupancy.Occupied);
+        if (candidate?.Assignment is not { } tool)
         {
-            AddDiagnostic(reason);
-            MessageBox.Show(owner, L(reason), title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            ShowSpindleError(title, "MipecLubricationNoTool");
+            return false;
         }
+        if (MessageBox.Show(owner, string.Format(L("MipecLubricationLoadTool"), tool.Number), title,
+                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+            return false;
+        if (simulator.Execute(MipecAction.Take, slot: candidate.Position) is not { } reason) return true;
+        ShowSpindleError(title, reason);
+        return false;
+    }
+
+    private void ShowSpindleError(string title, string reason)
+    {
+        AddDiagnostic(reason);
+        MessageBox.Show(owner, L(reason), title, MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     private async Task MonitorMachineAsync(string port)

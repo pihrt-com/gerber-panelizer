@@ -14,6 +14,9 @@ public sealed record MipecSnapshot(bool Connected, MipecState State, bool? Refer
 
 public static class MipecSafetyInterlocks
 {
+    public static bool HasSecuredTool(MipecSnapshot state) =>
+        state is { ToolState: MipecSpindleTool.Loaded, ToolNumber: > 0, ColletClosed: true };
+
     public static string? BlockReason(MipecSnapshot state, MipecAction action, bool inventoryKnown,
         bool toolMatches, bool positionAllowed)
     {
@@ -44,6 +47,7 @@ public static class MipecSafetyInterlocks
         if (!positionAllowed) return "MipecBlockedRange";
         if (state.ColletClosed is null || action is not (MipecAction.Close or MipecAction.Release) && state.ColletClosed != true)
             return "MipecBlockedCollet";
+        if (action == MipecAction.SpindleOn && !HasSecuredTool(state)) return "MipecBlockedTool";
         if (action == MipecAction.Release && state.ColletClosed != false) return "MipecBlockedCollet";
         if (state.SpindleOn && action is MipecAction.Reference or MipecAction.Open or MipecAction.Close or
             MipecAction.Take or MipecAction.Return or MipecAction.Change or MipecAction.Release)
@@ -173,7 +177,7 @@ public sealed class MipecSimulator
             MipecAction.Take => slotOccupied && Snapshot.ToolNumber is null,
             MipecAction.Change => slotOccupied,
             MipecAction.Return or MipecAction.Release => Snapshot.ToolNumber.HasValue,
-            MipecAction.SpindleOn => Snapshot.ToolNumber.HasValue,
+            MipecAction.Start => panelPlayback is { } playback && playback.RequiredTools.All(HasAssignedTool),
             MipecAction.Advance => panelPlayback is not null,
             _ => true,
         };
@@ -230,16 +234,24 @@ public sealed class MipecSimulator
                     ToolState = tool.HasValue ? MipecSpindleTool.Loaded : MipecSpindleTool.Empty });
                 break;
             case MipecAction.Start:
-                Publish(state with { State = MipecState.Active, SpindleOn = true });
+                if (!LoadPanelTool(panelPlayback!)) return "MipecBlockedTool";
+                Publish(Snapshot with { State = MipecState.Active, SpindleOn = true });
                 break;
             case MipecAction.Advance:
                 var playback = panelPlayback!;
-                playback.Advance(panelTimeStep);
-                Publish(state with
+                if (!LoadPanelTool(playback))
+                {
+                    if (ReferenceEquals(panelPlayback, playback)) Execute(MipecAction.Stop);
+                    return "MipecBlockedTool";
+                }
+                if (!Snapshot.SpindleOn) Publish(Snapshot with { SpindleOn = true });
+                if (!ReferenceEquals(panelPlayback, playback)) return "MipecBlockedState";
+                playback.Advance(panelTimeStep, Snapshot.ToolNumber!.Value);
+                Publish(Snapshot with
                 {
                     State = playback.Completed ? MipecState.Idle : MipecState.Active,
-                    Progress = playback.Progress, SpindleOn = !playback.Completed,
-                    ToolNumber = playback.Frame.ToolNumber, ToolState = MipecSpindleTool.Loaded,
+                    Progress = playback.Progress,
+                    SpindleOn = !playback.Completed && playback.Frame.ToolNumber == Snapshot.ToolNumber,
                 });
                 break;
             case MipecAction.Pause:
@@ -339,15 +351,29 @@ public sealed class MipecSimulator
     {
         var reason = Check(MipecAction.Jog, "X");
         if (reason is not null) return reason;
-        if (plan.Moves.Select(move => move.ToolNumber).Distinct().Any(number =>
-                !library.Tools.Any(tool => tool.Number == number && tool.Slot.HasValue) || missingTools.Contains(number)))
-            return "MipecBlockedTool";
-
-        panelPlayback = new(plan);
+        var playback = new MipecPanelPlayback(plan);
+        if (!playback.RequiredTools.All(HasAssignedTool)) return "MipecBlockedTool";
+        panelPlayback = playback;
         panelTimeStep = TimeSpan.FromMilliseconds(PanelTickMilliseconds * (double)DefaultSimulationIntervalMs /
             Math.Clamp(simulationIntervalMs, 20, 2000));
         Publish(Snapshot with { Total = panelPlayback.Total, Progress = 0 });
         return null;
+    }
+
+    private bool HasAssignedTool(int number) => !missingTools.Contains(number) &&
+        library.Tools.Any(tool => tool.Number == number && tool.Slot.HasValue);
+
+    private bool LoadPanelTool(MipecPanelPlayback playback)
+    {
+        var required = playback.Frame.ToolNumber;
+        if (MipecSafetyInterlocks.HasSecuredTool(Snapshot) && Snapshot.ToolNumber == required) return true;
+        if (!Slots.Any(slot => slot.Occupancy == MipecOccupancy.Occupied && slot.Assignment?.Number == required))
+            return false;
+
+        Publish(Snapshot with { SpindleOn = false, ToolState = MipecSpindleTool.Changing });
+        if (!ReferenceEquals(panelPlayback, playback)) return false;
+        Publish(Snapshot with { ToolNumber = required, ToolState = MipecSpindleTool.Loaded, ColletClosed = true });
+        return ReferenceEquals(panelPlayback, playback) && MipecSafetyInterlocks.HasSecuredTool(Snapshot);
     }
 
     private void StartReturnToZero()

@@ -85,6 +85,7 @@ internal sealed class MipecPanelPlayback(MipecPanelSimulation plan)
     public int Total => plan.Moves.Count;
     public int Progress => next;
     public bool Completed => next == Total;
+    public IReadOnlyList<int> RequiredTools { get; } = plan.Moves.Select(move => move.ToolNumber).Distinct().ToArray();
     public MipecPanelFrame Frame
     {
         get
@@ -94,10 +95,10 @@ internal sealed class MipecPanelPlayback(MipecPanelSimulation plan)
         }
     }
 
-    public void Advance(TimeSpan interval)
+    public void Advance(TimeSpan interval, int loadedTool)
     {
         var remaining = interval.TotalSeconds;
-        while (!Completed && remaining > 0)
+        while (!Completed && remaining > 0 && plan.Moves[next].ToolNumber == loadedTool)
         {
             var move = plan.Moves[next];
             var x = move.Target.X - position.X;
