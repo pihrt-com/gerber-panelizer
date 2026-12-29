@@ -502,4 +502,7 @@
     <sys:String x:Key="MipecPlanReadError" xmlns:sys="clr-namespace:System;assembly=mscorlib">Impossible de lire la géométrie du panneau.</sys:String>
     <sys:String x:Key="MipecPlanReading" xmlns:sys="clr-namespace:System;assembly=mscorlib">Lecture de la géométrie du panneau…</sys:String>
     <sys:String x:Key="MipecEstimatedMoves" xmlns:sys="clr-namespace:System;assembly=mscorlib">Mouvements de perçage estimés</sys:String>
+    <sys:String x:Key="MipecPanelPhasePickup" xmlns:sys="clr-namespace:System;assembly=mscorlib">Prise de l’outil</sys:String>
+    <sys:String x:Key="MipecPanelPhaseReturn" xmlns:sys="clr-namespace:System;assembly=mscorlib">Retour de l’outil</sys:String>
+    <sys:String x:Key="MipecPanelMagazineLabel" xmlns:sys="clr-namespace:System;assembly=mscorlib">Magasin virtuel au-dessus du panneau</sys:String>
 </ResourceDictionary>

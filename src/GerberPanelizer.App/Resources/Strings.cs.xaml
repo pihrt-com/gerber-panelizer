@@ -502,4 +502,7 @@
     <sys:String x:Key="MipecPlanReadError" xmlns:sys="clr-namespace:System;assembly=mscorlib">Geometrii panelu se nepodařilo načíst.</sys:String>
     <sys:String x:Key="MipecPlanReading" xmlns:sys="clr-namespace:System;assembly=mscorlib">Načítám geometrii panelu…</sys:String>
     <sys:String x:Key="MipecEstimatedMoves" xmlns:sys="clr-namespace:System;assembly=mscorlib">Odhad pohybů vrtání</sys:String>
+    <sys:String x:Key="MipecPanelPhasePickup" xmlns:sys="clr-namespace:System;assembly=mscorlib">Převzetí nástroje</sys:String>
+    <sys:String x:Key="MipecPanelPhaseReturn" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vrácení nástroje</sys:String>
+    <sys:String x:Key="MipecPanelMagazineLabel" xmlns:sys="clr-namespace:System;assembly=mscorlib">Virtuální zásobník nad panelem</sys:String>
 </ResourceDictionary>

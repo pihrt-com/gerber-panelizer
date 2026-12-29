@@ -315,15 +315,19 @@ internal static class Program
             if (!startSimulation.IsEnabled) throw new Exception("Skipped outline blocked the assigned drill operations");
             startSimulation.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, startSimulation));
             WaitUntil(() => vm.IsPanelSimulationOpen);
-            WaitUntil(() => vm.PanelFrame is { Position.X: > 0 });
+            WaitUntil(() => vm.PanelFrame is { Phase: MipecPanelPhase.Pickup } &&
+                vm.Collet == LocalizationService.Instance["MipecColletOpen"]);
             vm.ActionCommand.Execute("Pause");
             if (!vm.CanResumePanelSimulation) throw new Exception("Panel simulation pause is unavailable");
             WaitUntil(() => vm.ElapsedTime != "00:00:00");
             vm.ActionCommand.Execute("Start");
+            WaitUntil(() => vm.PanelFrame is { Phase: MipecPanelPhase.Machining, Position: { X: 6, Y: 7, Z: < 0 } });
+            WaitUntil(() => vm.PanelFrame is { Phase: MipecPanelPhase.Return });
+            if (!vm.IsPanelSimulationOpen || vm.Progress >= 100)
+                throw new Exception("MIPEC reported completion before the return sequence");
             WaitUntil(() => !vm.IsPanelSimulationOpen);
-            if (vm.PanelFrame?.Position is not { X: 6, Y: 7 })
-                throw new Exception($"Panel simulation did not reach the second transformed drill hit: {vm.PanelFrame}");
-            if (vm.Progress != 100 || vm.ElapsedTime == "00:00:00")
+            if (!vm.IsPanelSimulationCompleted || vm.MagazinePositions[0].Occupancy != MipecOccupancy.Occupied ||
+                vm.Progress != 100 || vm.ElapsedTime == "00:00:00")
                 throw new Exception("Completed MIPEC simulation lost progress or elapsed time");
             vm.ActionCommand.Execute("Disconnect");
 

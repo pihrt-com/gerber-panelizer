@@ -3,7 +3,16 @@ using GerberPanelizer.Core.Geometry;
 
 namespace GerberPanelizer.Core.Machines.Mipec;
 
-public sealed record MipecPanelFrame(MipecPosition Position, MipecOperationKind Operation, int ToolNumber);
+public enum MipecPanelPhase { Pickup, Machining, Return }
+
+public sealed record MipecPanelFrame(MipecPosition Position, MipecOperationKind Operation, int ToolNumber,
+    MipecPanelPhase Phase = MipecPanelPhase.Machining, int? Slot = null);
+
+public sealed record MipecPanelMagazine(PcbSize WorkArea)
+{
+    public double PreviewHeight => WorkArea.Height + 16;
+    public PcbPoint SlotCenter(int slot) => new(WorkArea.Width * slot / (MipecToolLibrary.SlotCount + 1), WorkArea.Height + 8);
+}
 
 public sealed class MipecPanelSimulation
 {
@@ -77,30 +86,127 @@ public sealed class MipecPanelSimulation
     }
 }
 
-internal sealed class MipecPanelPlayback(MipecPanelSimulation plan)
+internal sealed class MipecPanelPlayback(MipecPanelSimulation plan, MipecPanelMagazine magazine)
 {
+    internal enum Effect { None, OpenCollet, TakeTool, ReturnTool, CloseCollet, StartSpindle, StopSpindle }
+    internal readonly record struct Step(MipecPosition Target, MipecOperationKind Operation, int Tool, int? Slot,
+        MipecPanelPhase Phase, double Speed, Effect Action = Effect.None);
+
+    private const double RackTravelSpeed = 220;
+    private const double RackVerticalSpeed = 45;
+    private const double ActionSeconds = 0.10;
+    private const double RackDepth = -4;
+    private readonly List<Step> steps = [];
     private MipecPosition position = MipecPanelSimulation.StartPosition;
     private int next;
+    private double actionTime;
 
-    public int Total => plan.Moves.Count;
+    public MipecPanelMagazine Magazine { get; } = magazine;
+    public int Total => steps.Count == 0 ? plan.Moves.Count : steps.Count;
     public int Progress => next;
-    public bool Completed => next == Total;
+    public bool Completed => steps.Count > 0 && next == steps.Count;
     public IReadOnlyList<int> RequiredTools { get; } = plan.Moves.Select(move => move.ToolNumber).Distinct().ToArray();
     public MipecPanelFrame Frame
     {
         get
         {
-            var move = plan.Moves[Math.Min(next, Total - 1)];
-            return new(position, move.Operation, move.ToolNumber);
+            if (steps.Count == 0)
+                return new(position, plan.Moves[0].Operation, plan.Moves[0].ToolNumber);
+            var step = steps[Math.Min(next, steps.Count - 1)];
+            return new(position, step.Operation, step.Tool, step.Phase, step.Slot);
         }
     }
 
-    public void Advance(TimeSpan interval, int loadedTool)
+    public bool RequiresRunningSpindle => !Completed && steps[next] is
+        { Phase: MipecPanelPhase.Machining, Action: Effect.None };
+
+    public void Begin(int? loadedTool, IReadOnlyDictionary<int, int> slots)
+    {
+        var target = MipecPanelSimulation.StartPosition;
+        var loaded = loadedTool;
+        var operation = plan.Moves[0].Operation;
+        var spindleStarted = false;
+        var colletOpen = false;
+
+        foreach (var move in plan.Moves)
+        {
+            if (loaded != move.ToolNumber)
+            {
+                if (loaded is int oldTool) Return(oldTool);
+                operation = move.Operation;
+                var pickupSlot = slots[move.ToolNumber];
+                Approach(move.ToolNumber, pickupSlot, MipecPanelPhase.Pickup);
+                if (!colletOpen) Perform(Effect.OpenCollet, move.ToolNumber, pickupSlot, MipecPanelPhase.Pickup);
+                Lower(move.ToolNumber, pickupSlot, MipecPanelPhase.Pickup);
+                Perform(Effect.TakeTool, move.ToolNumber, pickupSlot, MipecPanelPhase.Pickup);
+                Lift(move.ToolNumber, pickupSlot, MipecPanelPhase.Pickup);
+                loaded = move.ToolNumber;
+                colletOpen = false;
+            }
+            if (!spindleStarted)
+            {
+                Perform(Effect.StartSpindle, move.ToolNumber, null, MipecPanelPhase.Machining);
+                spindleStarted = true;
+            }
+            steps.Add(new(move.Target, move.Operation, move.ToolNumber, null, MipecPanelPhase.Machining, move.Speed));
+            target = move.Target;
+            operation = move.Operation;
+        }
+
+        if (loaded is int finalTool)
+        {
+            Return(finalTool);
+            Perform(Effect.CloseCollet, finalTool, slots[finalTool], MipecPanelPhase.Return);
+        }
+
+        void Return(int tool)
+        {
+            var slot = slots[tool];
+            Perform(Effect.StopSpindle, tool, slot, MipecPanelPhase.Return);
+            Approach(tool, slot, MipecPanelPhase.Return);
+            Lower(tool, slot, MipecPanelPhase.Return);
+            Perform(Effect.ReturnTool, tool, slot, MipecPanelPhase.Return);
+            Lift(tool, slot, MipecPanelPhase.Return);
+            colletOpen = true;
+            spindleStarted = false;
+        }
+
+        void Approach(int tool, int slot, MipecPanelPhase phase)
+        {
+            Lift(tool, slot, phase);
+            var point = Magazine.SlotCenter(slot);
+            Move(target with { X = point.X, Y = point.Y }, tool, slot, phase, RackTravelSpeed);
+        }
+
+        void Lower(int tool, int slot, MipecPanelPhase phase) =>
+            Move(target with { Z = RackDepth }, tool, slot, phase, RackVerticalSpeed);
+        void Lift(int tool, int slot, MipecPanelPhase phase) =>
+            Move(target with { Z = MipecPanelSimulation.StartPosition.Z }, tool, slot, phase, RackVerticalSpeed);
+        void Move(MipecPosition destination, int tool, int slot, MipecPanelPhase phase, double speed)
+        {
+            if (destination == target) return;
+            steps.Add(new(destination, operation, tool, slot, phase, speed));
+            target = destination;
+        }
+        void Perform(Effect effect, int tool, int? slot, MipecPanelPhase phase) =>
+            steps.Add(new(target, operation, tool, slot, phase, 0, effect));
+    }
+
+    public Step? Advance(TimeSpan interval)
     {
         var remaining = interval.TotalSeconds;
-        while (!Completed && remaining > 0 && plan.Moves[next].ToolNumber == loadedTool)
+        if (steps[next].Action != Effect.None)
         {
-            var move = plan.Moves[next];
+            actionTime += remaining;
+            if (actionTime < ActionSeconds) return null;
+            actionTime = 0;
+            return steps[next++];
+        }
+
+        var phase = steps[next].Phase;
+        while (!Completed && remaining > 0 && steps[next].Action == Effect.None && steps[next].Phase == phase)
+        {
+            var move = steps[next];
             var x = move.Target.X - position.X;
             var y = move.Target.Y - position.Y;
             var z = move.Target.Z - position.Z;
@@ -118,5 +224,6 @@ internal sealed class MipecPanelPlayback(MipecPanelSimulation plan)
                 break;
             }
         }
+        return null;
     }
 }

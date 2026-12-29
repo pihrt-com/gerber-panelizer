@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using GerberPanelizer.Core.Formatting;
+using GerberPanelizer.Core.Geometry;
 using GerberPanelizer.Core.Machines.Mipec;
 using GerberPanelizer.Core.Panelization;
 using Microsoft.Win32;
@@ -24,6 +25,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     private double progress;
     private readonly Func<IReadOnlyList<BoardPlacement>?>? panelForPreview;
     private readonly Func<bool>? panelSimulationAvailable;
+    private readonly Func<PcbSize>? panelWorkArea;
     private readonly Func<string[]> getPortNames;
     private readonly Func<string, IProgress<MipecRecordedStatus>, CancellationToken, Task> monitorMachine;
     private readonly ObservableCollection<MipecSessionDiagnostic> diagnostics = [];
@@ -52,13 +54,14 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     public MipecViewModel(Window owner, Func<AppSettings> settings, string? libraryPath = null,
         Func<IReadOnlyList<BoardPlacement>?>? panelForPreview = null, Func<string[]>? getPortNames = null,
         Func<string, IProgress<MipecRecordedStatus>, CancellationToken, Task>? monitorMachine = null,
-        Func<bool>? panelSimulationAvailable = null)
+        Func<bool>? panelSimulationAvailable = null, Func<PcbSize>? panelWorkArea = null)
     {
         this.owner = owner;
         this.settings = settings;
         useSimulator = settings().MipecUseSimulator;
         this.panelForPreview = panelForPreview;
         this.panelSimulationAvailable = panelSimulationAvailable;
+        this.panelWorkArea = panelWorkArea;
         this.getPortNames = getPortNames ?? ComPortDiscovery.GetNames;
         this.monitorMachine = monitorMachine ?? MipecStatusConnection.MonitorAsync;
         this.libraryPath = libraryPath ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -93,7 +96,9 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     public RelayCommand ActionCommand { get; }
     public event Action? PanelSimulationChanged;
     public bool IsPanelSimulationOpen => simulator.IsPanelSimulationOpen;
+    public bool IsPanelSimulationCompleted => simulator.IsPanelSimulationCompleted;
     public MipecPanelFrame? PanelFrame => simulator.PanelFrame;
+    public MipecPanelMagazine? PanelMagazine => simulator.PanelMagazine;
     public bool CanStartPanelSimulation => !disposed && libraryReadable && machineSession is null &&
         !simulator.IsReturningToZero && !simulator.IsLubricating &&
         Snapshot.State is MipecState.Unknown or MipecState.NotReferenced or MipecState.Idle &&
@@ -317,7 +322,8 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         }
         if (Snapshot.Referenced != true && simulator.Execute(MipecAction.Reference) is { } referenceError)
             return referenceError;
-        if (simulator.PreparePanelSimulation(plan, settings().MipecSimulationTickMs) is { } preparationError) return preparationError;
+        if (simulator.PreparePanelSimulation(plan, settings().MipecSimulationTickMs, panelWorkArea?.Invoke()) is { } preparationError)
+            return preparationError;
         jobClock.Reset();
         return simulator.Execute(MipecAction.Start);
     }
@@ -424,7 +430,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
             simulator.Execute(action, axis, delta, SelectedSlot + 1);
         if (status is not null) AddDiagnostic(status);
         else if (stopsReturn) status = "MipecReturnZeroStopped";
-        else if (wasPanelSimulating && action == MipecAction.Advance && !simulator.IsPanelSimulationOpen)
+        else if (wasPanelSimulating && action == MipecAction.Advance && IsPanelSimulationCompleted)
             status = "MipecPanelSimulationCompleted";
         Refresh();
     }
@@ -449,7 +455,8 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         lastReference = simulator.ReferenceRun;
         lastState = Snapshot.State;
         lastBlock = block;
-        if (Snapshot.Total > 0) progress = Snapshot.Progress * 100d / Snapshot.Total;
+        if (Snapshot.Total > 0)
+            progress = IsPanelSimulationCompleted ? 100 : Math.Min(99.9, Snapshot.Progress * 100d / Snapshot.Total);
         if (IsPanelSimulationOpen)
         {
             jobClock.Start();

@@ -14,6 +14,7 @@ using GerberPanelizer.Core.Geometry;
 using GerberPanelizer.Core.History;
 using GerberPanelizer.Core.Importing;
 using GerberPanelizer.Core.IO;
+using GerberPanelizer.Core.Machines.Mipec;
 using GerberPanelizer.Core.Models;
 using GerberPanelizer.Core.Panelization;
 using GerberPanelizer.Core.Projects;
@@ -47,6 +48,7 @@ public sealed class MainViewModel : ObservableObject
     private WorkAreaPresetChoice? selectedWorkAreaPreset;
     private bool machinePositionDirty;
     private bool mipecPanelWasOpen;
+    private bool mipecPanelWasCompleted;
     private int selectedMainTab;
 
     public MainViewModel(Window owner)
@@ -87,7 +89,8 @@ public sealed class MainViewModel : ObservableObject
                 settings.WegstrSimulationIntervalMs), () => settings.WegstrSafetyNoticeAcknowledged, AcknowledgeWegstrSafetyNotice);
         MipecMachine = new MipecViewModel(owner, () => settings,
             panelForPreview: () => TryGetPanelPlacements(out var placements) ? placements : null,
-            panelSimulationAvailable: () => !WegstrMachine.IsRunning && !WegstrMachine.IsManualMoving);
+            panelSimulationAvailable: () => !WegstrMachine.IsRunning && !WegstrMachine.IsManualMoving,
+            panelWorkArea: () => new PcbSize(WorkAreaWidthMm, WorkAreaHeightMm));
         MipecMachine.PanelSimulationChanged += OnMipecPanelSimulationChanged;
         WegstrMachine.PropertyChanged += OnWegstrMachinePropertyChanged;
         owner.Loaded += OnOwnerLoaded;
@@ -158,7 +161,9 @@ public sealed class MainViewModel : ObservableObject
         }
     }
     public double PreviewWorkspaceWidthMm => previewWorkspaceWidthMm;
-    public double PreviewWorkspaceHeightMm => previewWorkspaceHeightMm;
+    public double PreviewWorkspaceHeightMm => Math.Max(previewWorkspaceHeightMm, PanelMagazine?.PreviewHeight ?? 0);
+    public MipecPanelMagazine? PanelMagazine => !WegstrMachine.IsRunning &&
+        (MipecMachine.IsPanelSimulationOpen || MipecMachine.IsPanelSimulationCompleted) ? MipecMachine.PanelMagazine : null;
     public IReadOnlyList<BoardPlacement> RenderPlacements => panelization?.Placements ?? Array.Empty<BoardPlacement>();
     public int SelectedMainTab { get => selectedMainTab; set => SetProperty(ref selectedMainTab, value); }
     public double MachinePositionXMillimetres => MipecMachine.IsPanelSimulationOpen && MipecMachine.PanelFrame is { } frame
@@ -166,12 +171,14 @@ public sealed class MainViewModel : ObservableObject
     public double MachinePositionYMillimetres => MipecMachine.IsPanelSimulationOpen && MipecMachine.PanelFrame is { } frame
         ? frame.Position.Y : WegstrMachine.PositionYMillimetres + WorkAreaHeightMm;
     public string MachinePositionCaption => MipecMachine.IsPanelSimulationOpen && MipecMachine.PanelFrame is { } frame
-        ? L("MipecPanelSimulationPosition", frame.ToolNumber, L($"MipecPlan{frame.Operation}"), frame.Position.X, frame.Position.Y, frame.Position.Z)
+        ? L("MipecPanelSimulationPosition", frame.ToolNumber, frame.Phase == MipecPanelPhase.Machining
+            ? L($"MipecPlan{frame.Operation}") : $"{L($"MipecPanelPhase{frame.Phase}")} · {L("MipecToolSlotLabel")} {frame.Slot}",
+            frame.Position.X, frame.Position.Y, frame.Position.Z)
         : L("WegstrMachinePosition", MachinePositionXMillimetres, MachinePositionYMillimetres);
     public string MachinePositionColor => settings.WegstrMachinePositionColor;
     public bool ShowMachinePosition => WegstrMachine.IsRunning || MipecMachine.IsPanelSimulationOpen;
     public Visibility MachinePositionVisibility => ShowMachinePosition ? Visibility.Visible : Visibility.Collapsed;
-    public Visibility MipecPanelSimulationVisibility => MipecMachine.IsPanelSimulationOpen ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility MipecPanelSimulationVisibility => PanelMagazine is not null ? Visibility.Visible : Visibility.Collapsed;
     public Visibility WegstrPanelSimulationVisibility => WegstrMachine.UseSimulator && WegstrMachine.IsRunning
         ? Visibility.Visible : Visibility.Collapsed;
     public bool CanUseWegstrTab => !MipecMachine.IsPanelSimulationOpen;
@@ -235,6 +242,9 @@ public sealed class MainViewModel : ObservableObject
             OnPropertyChanged(nameof(MachinePositionVisibility));
             OnPropertyChanged(nameof(ShowMachinePosition));
             OnPropertyChanged(nameof(WegstrPanelSimulationVisibility));
+            OnPropertyChanged(nameof(MipecPanelSimulationVisibility));
+            OnPropertyChanged(nameof(PanelMagazine));
+            OnPropertyChanged(nameof(PreviewWorkspaceHeightMm));
         }
         if (eventArgs.PropertyName is nameof(WegstrMachineViewModel.IsRunning) or nameof(WegstrMachineViewModel.IsManualMoving))
         {
@@ -246,7 +256,8 @@ public sealed class MainViewModel : ObservableObject
     private void OnMipecPanelSimulationChanged()
     {
         var open = MipecMachine.IsPanelSimulationOpen;
-        if (!open && !mipecPanelWasOpen) return;
+        var completed = MipecMachine.IsPanelSimulationCompleted;
+        if (!open && !mipecPanelWasOpen && completed == mipecPanelWasCompleted) return;
         if (open && !mipecPanelWasOpen)
         {
             MachinePositionHistory.Clear();
@@ -257,16 +268,19 @@ public sealed class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(MachinePositionXMillimetres));
         OnPropertyChanged(nameof(MachinePositionYMillimetres));
         OnPropertyChanged(nameof(MachinePositionCaption));
-        if (mipecPanelWasOpen == open) return;
+        if (mipecPanelWasOpen == open && mipecPanelWasCompleted == completed) return;
 
         mipecPanelWasOpen = open;
+        mipecPanelWasCompleted = completed;
         OnPropertyChanged(nameof(ShowMachinePosition));
         OnPropertyChanged(nameof(MachinePositionVisibility));
         OnPropertyChanged(nameof(MipecPanelSimulationVisibility));
+        OnPropertyChanged(nameof(PanelMagazine));
+        OnPropertyChanged(nameof(PreviewWorkspaceHeightMm));
         OnPropertyChanged(nameof(CanUseWegstrTab));
         OnPropertyChanged(nameof(CanModifyPanel));
         RefreshPanelMutationCommands();
-        if (!open && MipecMachine.PanelFrame is not null)
+        if (completed)
             AddStatus(StatusSeverity.Success, L("MipecPanelSimulationCompleted"));
     }
 

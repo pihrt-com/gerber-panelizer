@@ -60,6 +60,7 @@ public sealed class UiAuthoringTests
             element.Attribute("Command")?.Value == "{Binding MipecMachine.ActionCommand}").Select(element => element.Attribute("CommandParameter")?.Value);
         Assert.Equal(new[] { "Pause", "Start", "Stop" }, operations);
         Assert.Equal("{Binding PanelPins}", preview.Attribute("PanelPins")?.Value);
+        Assert.Equal("{Binding PanelMagazine}", preview.Attribute("PanelMagazine")?.Value);
         var wegstr = Assert.Single(window.Descendants(), element =>
             element.Attribute("Visibility")?.Value == "{Binding WegstrPanelSimulationVisibility}");
         Assert.Equal(new[] { "{Binding WegstrMachine.PauseCommand}", "{Binding WegstrMachine.StartCommand}", "{Binding WegstrMachine.StopCommand}" },

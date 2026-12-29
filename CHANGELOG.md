@@ -1,5 +1,11 @@
 # Change log
 
+## 0.3.16 - 2026-12-29
+
+- Animate simulated MIPEC tool pickup, exchange and final return using the numbered magazine on the Panel tab.
+- Require a secured tool before running the simulated spindle. Switch the spindle off before tool return or exchange.
+- Keep job progress below 100% until the last tool is in its assigned magazine position and the collet is closed.
+
 ## 0.3.15 - 2026-12-28
 
 - Add pause, resume, stop, elapsed time, and progress to the panel during Wegstr simulation.

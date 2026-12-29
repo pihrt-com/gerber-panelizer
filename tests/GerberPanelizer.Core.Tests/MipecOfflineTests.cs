@@ -283,6 +283,8 @@ public sealed class MipecOfflineTests
         Assert.Null(simulator.PreparePanelSimulation(plan));
         Assert.Null(simulator.Execute(MipecAction.Start));
         Assert.True(simulator.IsPanelSimulationOpen);
+        Assert.False(simulator.Snapshot.SpindleOn);
+        Assert.Equal(MipecPanelPhase.Pickup, simulator.PanelFrame!.Phase);
         var initial = simulator.PanelFrame!.Position;
         Assert.Null(simulator.Execute(MipecAction.Advance));
         Assert.NotEqual(initial, simulator.PanelFrame!.Position);
@@ -291,25 +293,49 @@ public sealed class MipecOfflineTests
         Assert.NotNull(simulator.Execute(MipecAction.Advance));
         Assert.Equal(paused, simulator.PanelFrame.Position);
         Assert.Null(simulator.Execute(MipecAction.Start));
-        for (var tick = 0; tick < 100 && simulator.IsPanelSimulationOpen; tick++)
-            Assert.Null(simulator.Execute(MipecAction.Advance));
-
         var expected = placement.TransformPoint(new PcbPoint(2, 1));
+        var drilled = false;
+        var returnedBeforeCompletion = false;
+        for (var tick = 0; tick < 200 && simulator.IsPanelSimulationOpen; tick++)
+        {
+            Assert.Null(simulator.Execute(MipecAction.Advance));
+            if (simulator.PanelFrame is { Phase: MipecPanelPhase.Machining, Position: var position } && position.Z < 0 &&
+                position.X == expected.X && position.Y == expected.Y)
+                drilled = true;
+            if (simulator.IsPanelSimulationOpen && simulator.PanelFrame is { Phase: MipecPanelPhase.Return })
+            {
+                Assert.False(simulator.Snapshot.SpindleOn);
+                Assert.True(simulator.Snapshot.Progress < simulator.Snapshot.Total);
+                if (simulator.Snapshot.ToolNumber is null && simulator.Slots[2].Occupancy == MipecOccupancy.Occupied)
+                    returnedBeforeCompletion = true;
+            }
+        }
+
+        Assert.True(drilled);
+        Assert.True(returnedBeforeCompletion);
         Assert.False(simulator.IsPanelSimulationOpen);
-        Assert.Equal(expected.X, simulator.PanelFrame.Position.X);
-        Assert.Equal(expected.Y, simulator.PanelFrame.Position.Y);
+        Assert.True(simulator.IsPanelSimulationCompleted);
+        var rack = simulator.PanelMagazine!.SlotCenter(3);
+        Assert.Equal(rack.X, simulator.PanelFrame.Position.X);
+        Assert.Equal(rack.Y, simulator.PanelFrame.Position.Y);
         Assert.Equal(7, simulator.PanelFrame.ToolNumber);
+        Assert.Null(simulator.Snapshot.ToolNumber);
+        Assert.True(simulator.Snapshot.ColletClosed);
+        Assert.Equal(MipecOccupancy.Occupied, simulator.Slots[2].Occupancy);
         Assert.Equal(simulator.Snapshot.Total, simulator.Snapshot.Progress);
         Assert.Equal(default, simulator.Snapshot.Position);
         Assert.Null(simulator.PreparePanelSimulation(plan));
+        Assert.Null(simulator.Execute(MipecAction.Take, slot: 3));
         Assert.Null(simulator.Execute(MipecAction.Open));
         Assert.Null(simulator.Execute(MipecAction.Release));
         Assert.Equal("MipecBlockedTool", simulator.Execute(MipecAction.Start));
         Assert.False(simulator.Snapshot.SpindleOn);
     }
 
-    [Fact]
-    public void PanelSimulationRunsCopperIsolationAndClosedOutlineWithTheirSelectedTools()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PanelSimulationRunsCopperIsolationAndClosedOutlineWithTheirSelectedTools(bool interruptReturn)
     {
         const string header = "%MOMM*%\n%FSLAX34Y34*%\n%ADD10C,0.200*%\nD10*\n";
         var bounds = new PcbBounds(0, 0, 10, 5);
@@ -326,15 +352,27 @@ public sealed class MipecOfflineTests
         simulator.LoadLibrary(new MipecToolLibrary(tools));
         simulator.Connect();
         var spindleStates = new List<MipecSnapshot>();
-        simulator.Changed += () => spindleStates.Add(simulator.Snapshot);
+        var transfers = new List<(MipecSnapshot State, MipecPanelFrame? Frame)>();
+        simulator.Changed += () =>
+        {
+            spindleStates.Add(simulator.Snapshot);
+            transfers.Add((simulator.Snapshot, simulator.PanelFrame));
+        };
         Assert.Null(simulator.Execute(MipecAction.Reference));
         Assert.Null(simulator.PreparePanelSimulation(plan));
         Assert.Null(simulator.Execute(MipecAction.Start));
         var cutting = new HashSet<(MipecOperationKind, int)>();
-        for (var tick = 0; tick < 200 && simulator.IsPanelSimulationOpen; tick++)
+        for (var tick = 0; tick < 400 && simulator.IsPanelSimulationOpen; tick++)
         {
             Assert.Null(simulator.Execute(MipecAction.Advance));
-            if (simulator.PanelFrame is { Position.Z: < 0 } frame) cutting.Add((frame.Operation, frame.ToolNumber));
+            if (simulator.PanelFrame is { Phase: MipecPanelPhase.Machining, Position.Z: < 0 } frame)
+                cutting.Add((frame.Operation, frame.ToolNumber));
+            if (interruptReturn && simulator.PanelFrame is { Phase: MipecPanelPhase.Return, Slot: 2 } &&
+                simulator.Snapshot.ToolNumber == 2)
+            {
+                simulator.ToggleFault(MipecFault.Cover);
+                break;
+            }
         }
         Assert.False(simulator.IsPanelSimulationOpen);
         Assert.Contains((MipecOperationKind.CopperTop, 1), cutting);
@@ -346,7 +384,18 @@ public sealed class MipecOfflineTests
             Assert.Equal(MipecSpindleTool.Loaded, state.ToolState);
             Assert.True(state.ColletClosed);
         });
-        Assert.Equal(2, spindleStates.Count(state => state.ToolState == MipecSpindleTool.Changing && !state.SpindleOn));
+        Assert.Contains(transfers, transfer => transfer.Frame is { Phase: MipecPanelPhase.Pickup, Slot: 1 } &&
+            transfer.State is { ColletClosed: false, ToolNumber: null, SpindleOn: false });
+        var returnedFirst = transfers.FindIndex(transfer => transfer.Frame is { Phase: MipecPanelPhase.Return, Slot: 1 } &&
+            transfer.State is { ColletClosed: false, ToolNumber: null, SpindleOn: false });
+        var tookSecond = transfers.FindIndex(transfer => transfer.Frame is { Phase: MipecPanelPhase.Pickup, Slot: 2 } &&
+            transfer.State is { ColletClosed: true, ToolNumber: 2, SpindleOn: false });
+        Assert.True(returnedFirst >= 0 && tookSecond > returnedFirst);
+        Assert.False(simulator.Snapshot.SpindleOn);
+        Assert.Equal(!interruptReturn, simulator.IsPanelSimulationCompleted);
+        Assert.Equal(MipecOccupancy.Occupied, simulator.Slots[0].Occupancy);
+        Assert.Equal(interruptReturn ? 2 : (int?)null, simulator.Snapshot.ToolNumber);
+        Assert.Equal(interruptReturn ? MipecOccupancy.Empty : MipecOccupancy.Occupied, simulator.Slots[1].Occupancy);
     }
 
     [Fact]

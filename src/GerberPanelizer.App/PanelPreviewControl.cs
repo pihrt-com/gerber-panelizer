@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using GerberPanelizer.Core.Geometry;
+using GerberPanelizer.Core.Machines.Mipec;
 using GerberPanelizer.Core.Models;
 using GerberPanelizer.Core.Panelization;
 using GerberPanelizer.Core.Parsing;
@@ -20,6 +21,9 @@ public sealed class PanelPreviewControl : FrameworkElement
     public static readonly DependencyProperty PanelHeightMmProperty = RegisterStaticVisualProperty(nameof(PanelHeightMm), 130d);
     public static readonly DependencyProperty PanelPinsProperty = DependencyProperty.Register(nameof(PanelPins),
         typeof(IReadOnlyList<PanelPin>), typeof(PanelPreviewControl),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, OnStaticVisualPropertyChanged));
+    public static readonly DependencyProperty PanelMagazineProperty = DependencyProperty.Register(nameof(PanelMagazine),
+        typeof(MipecPanelMagazine), typeof(PanelPreviewControl),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, OnStaticVisualPropertyChanged));
     public static readonly DependencyProperty WorkspaceWidthMmProperty = RegisterStaticVisualProperty(nameof(WorkspaceWidthMm), 200d);
     public static readonly DependencyProperty WorkspaceHeightMmProperty = RegisterStaticVisualProperty(nameof(WorkspaceHeightMm), 130d);
@@ -69,6 +73,7 @@ public sealed class PanelPreviewControl : FrameworkElement
     public double PanelWidthMm { get => (double)GetValue(PanelWidthMmProperty); set => SetValue(PanelWidthMmProperty, value); }
     public double PanelHeightMm { get => (double)GetValue(PanelHeightMmProperty); set => SetValue(PanelHeightMmProperty, value); }
     public IReadOnlyList<PanelPin>? PanelPins { get => (IReadOnlyList<PanelPin>?)GetValue(PanelPinsProperty); set => SetValue(PanelPinsProperty, value); }
+    public MipecPanelMagazine? PanelMagazine { get => (MipecPanelMagazine?)GetValue(PanelMagazineProperty); set => SetValue(PanelMagazineProperty, value); }
     public double WorkspaceWidthMm { get => (double)GetValue(WorkspaceWidthMmProperty); set => SetValue(WorkspaceWidthMmProperty, value); }
     public double WorkspaceHeightMm { get => (double)GetValue(WorkspaceHeightMmProperty); set => SetValue(WorkspaceHeightMmProperty, value); }
     public string StagingAreaLabel { get => (string)GetValue(StagingAreaLabelProperty); set => SetValue(StagingAreaLabelProperty, value); }
@@ -485,10 +490,29 @@ public sealed class PanelPreviewControl : FrameworkElement
             foreach (var placement in Placements ?? Enumerable.Empty<BoardPlacement>()) DrawBoard(context, GetEffectivePlacement(placement));
             foreach (var selected in GetSelectedPlacements()) DrawSelection(context, GetEffectivePlacement(selected).Bounds);
             DrawPanelPins(context);
+            DrawPanelMagazine(context);
         }
         if (group.CanFreeze) group.Freeze();
         staticDrawing = group;
         staticDrawingDirty = false;
+    }
+
+    private void DrawPanelMagazine(DrawingContext context)
+    {
+        if (PanelMagazine is not { } magazine) return;
+        var fill = new SolidColorBrush(Color.FromRgb(219, 234, 254));
+        var outline = new Pen(new SolidColorBrush(Color.FromRgb(30, 64, 175)), 1.5);
+        var radius = Math.Min(12, Math.Min(magazine.WorkArea.Width / 28, 4) * PixelsPerMillimetre);
+        for (var slot = 1; slot <= MipecToolLibrary.SlotCount; slot++)
+        {
+            var center = ToScreen(magazine.SlotCenter(slot));
+            context.DrawEllipse(fill, outline, center, radius, radius);
+            if (radius < 5) continue;
+            var text = new FormattedText(slot.ToString(CultureInfo.CurrentCulture), CultureInfo.CurrentUICulture,
+                FlowDirection.LeftToRight, new Typeface("Segoe UI"), Math.Min(11, radius + 1), outline.Brush,
+                VisualTreeHelper.GetDpi(this).PixelsPerDip);
+            context.DrawText(text, new Point(center.X - text.Width / 2, center.Y - text.Height / 2));
+        }
     }
 
     private void DrawPanelPins(DrawingContext context)
