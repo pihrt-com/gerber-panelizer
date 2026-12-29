@@ -1,5 +1,12 @@
 # Change log
 
+## 0.3.15 - 2026-12-28
+
+- Add pause, resume, stop, elapsed time, and progress to the panel during Wegstr simulation.
+- Allow selected MIPEC manufacturing operations to be skipped, and run the simulation when the included operations have assigned tools.
+- Show observed cover and output states in MIPEC diagnostics. Simulate homing and spindle bearing lubrication without connecting to a machine.
+- Add fixed Wegstr and MIPEC work areas alongside custom presets. Show MIPEC fixture pins and exclude their areas from panel placement.
+
 ## 0.3.14 - 2026-12-28
 
 - Add persistent Wegstr simulator settings with simulation off by default and a configurable response interval, separate from the machine speed.
