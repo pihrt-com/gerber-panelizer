@@ -67,7 +67,7 @@ internal sealed class MipecDiagnosticsWindow : Window
         export = Add("MipecExportDiagnostics", Export);
         var hex = new TextBox
         {
-            IsReadOnly = true, TextWrapping = TextWrapping.Wrap, Height = 72,
+            ToolTip = L("MachineHintCaptureHex"), IsReadOnly = true, TextWrapping = TextWrapping.Wrap, Height = 72,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto, FontFamily = new("Consolas"),
         };
         hex.SetBinding(TextBox.TextProperty, new Binding("SelectedItem.Hex") { Mode = BindingMode.OneWay });
@@ -78,7 +78,7 @@ internal sealed class MipecDiagnosticsWindow : Window
         panel.Children.Add(detail);
         grid = new DataGrid
         {
-            ItemsSource = rows, IsReadOnly = true, AutoGenerateColumns = false,
+            ToolTip = L("MachineHintCaptureRows"), ItemsSource = rows, IsReadOnly = true, AutoGenerateColumns = false,
             SelectionMode = DataGridSelectionMode.Single, CanUserAddRows = false,
         };
         hex.DataContext = grid;
@@ -107,7 +107,8 @@ internal sealed class MipecDiagnosticsWindow : Window
 
         Button Add(string key, Action action)
         {
-            var button = new Button { Content = L(key), Margin = new Thickness(0, 0, 6, 6) };
+            var button = new Button { Content = L(key), ToolTip = L($"MachineHintCapture{key}"), Margin = new Thickness(0, 0, 6, 6) };
+            ToolTipService.SetShowOnDisabled(button, true);
             button.Click += (_, _) => action();
             controls.Children.Add(button);
             return button;

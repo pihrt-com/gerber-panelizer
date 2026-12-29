@@ -468,7 +468,7 @@
     <sys:String x:Key="MipecPanelSimulationNeedsTools" xmlns:sys="clr-namespace:System;assembly=mscorlib">Select a tool with a magazine position for every included operation.</sys:String>
     <sys:String x:Key="MipecPlanSkipOperation" xmlns:sys="clr-namespace:System;assembly=mscorlib">Skip</sys:String>
     <sys:String x:Key="MipecPlanNothingSelected" xmlns:sys="clr-namespace:System;assembly=mscorlib">Select at least one operation with a tool.</sys:String>
-    <sys:String x:Key="PanelPinLegend" xmlns:sys="clr-namespace:System;assembly=mscorlib">Fixture pins Ø4 mm</sys:String>
+    <sys:String x:Key="PanelPinLegend" xmlns:sys="clr-namespace:System;assembly=mscorlib">Ø4 mm pins with a 12.5 mm keepout radius</sys:String>
     <sys:String x:Key="PanelPinCollision" xmlns:sys="clr-namespace:System;assembly=mscorlib">A board overlaps a MIPEC fixture pin.</sys:String>
     <sys:String x:Key="MipecLubricate" xmlns:sys="clr-namespace:System;assembly=mscorlib">Lubricate the spindle bearings</sys:String>
     <sys:String x:Key="MipecLubricationConfirmTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Is tool T{0} in the simulated collet?</sys:String>
@@ -504,5 +504,96 @@
     <sys:String x:Key="MipecEstimatedMoves" xmlns:sys="clr-namespace:System;assembly=mscorlib">Estimated drill moves</sys:String>
     <sys:String x:Key="MipecPanelPhasePickup" xmlns:sys="clr-namespace:System;assembly=mscorlib">Taking tool</sys:String>
     <sys:String x:Key="MipecPanelPhaseReturn" xmlns:sys="clr-namespace:System;assembly=mscorlib">Returning tool</sys:String>
-    <sys:String x:Key="MipecPanelMagazineLabel" xmlns:sys="clr-namespace:System;assembly=mscorlib">Virtual magazine above the panel</sys:String>
+    <sys:String x:Key="MipecPanelMagazineLabel" xmlns:sys="clr-namespace:System;assembly=mscorlib">Virtual magazine below the panel</sys:String>
+    <sys:String x:Key="DirectMachineBusy" xmlns:sys="clr-namespace:System;assembly=mscorlib">Disconnect {0} before connecting or simulating another machine.</sys:String>
+    <sys:String x:Key="DirectMachineRequiresPreset" xmlns:sys="clr-namespace:System;assembly=mscorlib">Select the built-in work area {0} in the panel preview before using direct control or simulation.</sys:String>
+    <sys:String x:Key="MachineHintSimulator" xmlns:sys="clr-namespace:System;assembly=mscorlib">Select simulation to use the controls without a physical machine.</sys:String>
+    <sys:String x:Key="MachineHintPort" xmlns:sys="clr-namespace:System;assembly=mscorlib">Select the COM port of this machine.</sys:String>
+    <sys:String x:Key="MachineHintRefresh" xmlns:sys="clr-namespace:System;assembly=mscorlib">Scan again for available COM ports.</sys:String>
+    <sys:String x:Key="MachineHintConnect" xmlns:sys="clr-namespace:System;assembly=mscorlib">Open the machine or simulator on its built-in work area.</sys:String>
+    <sys:String x:Key="MachineHintDisconnect" xmlns:sys="clr-namespace:System;assembly=mscorlib">Close the connection and allow the other machine to connect.</sys:String>
+    <sys:String x:Key="MachineHintPrepare" xmlns:sys="clr-namespace:System;assembly=mscorlib">Generate machining programs for the current Wegstr panel.</sys:String>
+    <sys:String x:Key="MachineHintPreview" xmlns:sys="clr-namespace:System;assembly=mscorlib">Review panel operations and assign tools before starting the MIPEC simulation.</sys:String>
+    <sys:String x:Key="MachineHintReference" xmlns:sys="clr-namespace:System;assembly=mscorlib">Reference all axes in the MIPEC simulator.</sys:String>
+    <sys:String x:Key="MachineHintReferenceZ" xmlns:sys="clr-namespace:System;assembly=mscorlib">Reference only the Z axis in the MIPEC simulator.</sys:String>
+    <sys:String x:Key="MachineHintGoToZero" xmlns:sys="clr-namespace:System;assembly=mscorlib">Move to the work origin.</sys:String>
+    <sys:String x:Key="MachineHintZero" xmlns:sys="clr-namespace:System;assembly=mscorlib">Set the work coordinate to zero at the current position.</sys:String>
+    <sys:String x:Key="MachineHintCoordinates" xmlns:sys="clr-namespace:System;assembly=mscorlib">Switch between machine and work coordinates.</sys:String>
+    <sys:String x:Key="MachineHintReadPosition" xmlns:sys="clr-namespace:System;assembly=mscorlib">Displays the current coordinate in millimetres.</sys:String>
+    <sys:String x:Key="MachineHintSetPosition" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enter the work coordinate in millimetres for the current position.</sys:String>
+    <sys:String x:Key="MachineHintJog" xmlns:sys="clr-namespace:System;assembly=mscorlib">Hold to move along the indicated axis and direction. Release to stop jogging.</sys:String>
+    <sys:String x:Key="MachineHintStep" xmlns:sys="clr-namespace:System;assembly=mscorlib">Select the distance in millimetres of one jog step.</sys:String>
+    <sys:String x:Key="MachineHintMipecRapid" xmlns:sys="clr-namespace:System;assembly=mscorlib">Select the largest manual jog step.</sys:String>
+    <sys:String x:Key="MachineHintSpeed" xmlns:sys="clr-namespace:System;assembly=mscorlib">Set manual movement speed from 1 to 100 percent.</sys:String>
+    <sys:String x:Key="MachineHintWegstrRapid" xmlns:sys="clr-namespace:System;assembly=mscorlib">Set the manual speed to 100 percent.</sys:String>
+    <sys:String x:Key="MachineHintSpindleOn" xmlns:sys="clr-namespace:System;assembly=mscorlib">Start the simulated spindle when a tool is secured.</sys:String>
+    <sys:String x:Key="MachineHintSpindleOff" xmlns:sys="clr-namespace:System;assembly=mscorlib">Stop the simulated spindle.</sys:String>
+    <sys:String x:Key="MachineHintSpindleToggle" xmlns:sys="clr-namespace:System;assembly=mscorlib">Switch the spindle on or off.</sys:String>
+    <sys:String x:Key="MachineHintLubricate" xmlns:sys="clr-namespace:System;assembly=mscorlib">Open the guided spindle lubrication sequence in the simulator.</sys:String>
+    <sys:String x:Key="MachineHintOpen" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulate opening the collet.</sys:String>
+    <sys:String x:Key="MachineHintClose" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulate closing the collet.</sys:String>
+    <sys:String x:Key="MachineHintRelease" xmlns:sys="clr-namespace:System;assembly=mscorlib">Release the tool currently held by the simulated spindle.</sys:String>
+    <sys:String x:Key="MachineHintStart" xmlns:sys="clr-namespace:System;assembly=mscorlib">Start the prepared operation or continue it after a pause.</sys:String>
+    <sys:String x:Key="MachineHintPause" xmlns:sys="clr-namespace:System;assembly=mscorlib">Pause the current operation so it can be resumed.</sys:String>
+    <sys:String x:Key="MachineHintStop" xmlns:sys="clr-namespace:System;assembly=mscorlib">Abort the current operation.</sys:String>
+    <sys:String x:Key="MachineHintRecover" xmlns:sys="clr-namespace:System;assembly=mscorlib">Recover machine control after a stopped or failed operation.</sys:String>
+    <sys:String x:Key="MachineHintDiagnostic" xmlns:sys="clr-namespace:System;assembly=mscorlib">Open the status log and offline replay tools.</sys:String>
+    <sys:String x:Key="MachineHintFault" xmlns:sys="clr-namespace:System;assembly=mscorlib">Toggle the named fault in the MIPEC simulator.</sys:String>
+    <sys:String x:Key="MachineHintMagazine" xmlns:sys="clr-namespace:System;assembly=mscorlib">Select the slot to use for a simulated tool exchange.</sys:String>
+    <sys:String x:Key="MachineHintTake" xmlns:sys="clr-namespace:System;assembly=mscorlib">Pick up the tool from the selected slot in simulation.</sys:String>
+    <sys:String x:Key="MachineHintReturn" xmlns:sys="clr-namespace:System;assembly=mscorlib">Return the spindle tool to its magazine slot in simulation.</sys:String>
+    <sys:String x:Key="MachineHintChange" xmlns:sys="clr-namespace:System;assembly=mscorlib">Return the current tool and pick up the selected one in simulation.</sys:String>
+    <sys:String x:Key="MachineHintToolList" xmlns:sys="clr-namespace:System;assembly=mscorlib">Select a tool to edit or remove from the library.</sys:String>
+    <sys:String x:Key="MachineHintAddTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Open a new tool record for the library.</sys:String>
+    <sys:String x:Key="MachineHintEditTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Edit the library record for the selected tool.</sys:String>
+    <sys:String x:Key="MachineHintDeleteTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Remove the selected tool from the library after confirmation.</sys:String>
+    <sys:String x:Key="MachineHintExportTools" xmlns:sys="clr-namespace:System;assembly=mscorlib">Save the MIPEC tool library to a file.</sys:String>
+    <sys:String x:Key="MachineHintMeasureSurface" xmlns:sys="clr-namespace:System;assembly=mscorlib">Measure the surface with the probe to create a height map.</sys:String>
+    <sys:String x:Key="MachineHintResetSurface" xmlns:sys="clr-namespace:System;assembly=mscorlib">Clear the measured height map.</sys:String>
+    <sys:String x:Key="MachineHintSurfaceCompensation" xmlns:sys="clr-namespace:System;assembly=mscorlib">Apply measured surface corrections to eligible machining moves.</sys:String>
+    <sys:String x:Key="MachineHintPrograms" xmlns:sys="clr-namespace:System;assembly=mscorlib">Select the prepared program to run.</sys:String>
+    <sys:String x:Key="MachineHintProgress" xmlns:sys="clr-namespace:System;assembly=mscorlib">Shows progress of the current operation.</sys:String>
+    <sys:String x:Key="MachineHintReferenceProgress" xmlns:sys="clr-namespace:System;assembly=mscorlib">Shows progress of axis referencing.</sys:String>
+    <sys:String x:Key="DirectWegstrActive" xmlns:sys="clr-namespace:System;assembly=mscorlib">Wegstr session active</sys:String>
+    <sys:String x:Key="DirectMipecActive" xmlns:sys="clr-namespace:System;assembly=mscorlib">MIPEC session active</sys:String>
+    <sys:String x:Key="MachineHintToolType" xmlns:sys="clr-namespace:System;assembly=mscorlib">Select or enter the tool type.</sys:String>
+    <sys:String x:Key="MachineHintToolSlot" xmlns:sys="clr-namespace:System;assembly=mscorlib">Select a magazine slot or leave the tool unassigned.</sys:String>
+    <sys:String x:Key="MachineHintToolName" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enter a name that identifies the tool.</sys:String>
+    <sys:String x:Key="MachineHintMipecToolNumber" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enter a unique whole tool number.</sys:String>
+    <sys:String x:Key="MachineHintMipecToolDiameter" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enter the cutting diameter in millimetres.</sys:String>
+    <sys:String x:Key="MachineHintMipecToolLength" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enter the tool length in millimetres.</sys:String>
+    <sys:String x:Key="MachineHintMipecToolOffset" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enter the tool length correction in millimetres.</sys:String>
+    <sys:String x:Key="MachineHintMipecToolNote" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enter an optional note about the tool.</sys:String>
+    <sys:String x:Key="MachineHintCancel" xmlns:sys="clr-namespace:System;assembly=mscorlib">Close the editor and discard edits.</sys:String>
+    <sys:String x:Key="MachineHintSave" xmlns:sys="clr-namespace:System;assembly=mscorlib">Validate and save the tool record.</sys:String>
+    <sys:String x:Key="MachineHintOperationTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Choose the tool for this operation or skip the operation.</sys:String>
+    <sys:String x:Key="MachineHintCaptureRows" xmlns:sys="clr-namespace:System;assembly=mscorlib">Select a row to inspect the recorded controller data.</sys:String>
+    <sys:String x:Key="MachineHintCaptureHex" xmlns:sys="clr-namespace:System;assembly=mscorlib">Shows the raw bytes of the selected record in hexadecimal.</sys:String>
+    <sys:String x:Key="MachineHintCaptureMipecOpenCapture" xmlns:sys="clr-namespace:System;assembly=mscorlib">Open a recorded controller session for offline replay.</sys:String>
+    <sys:String x:Key="MachineHintCaptureWegstrStartContinue" xmlns:sys="clr-namespace:System;assembly=mscorlib">Play or resume the loaded recording.</sys:String>
+    <sys:String x:Key="MachineHintCaptureWegstrPause" xmlns:sys="clr-namespace:System;assembly=mscorlib">Pause the recording at the current entry.</sys:String>
+    <sys:String x:Key="MachineHintCaptureMipecCaptureStep" xmlns:sys="clr-namespace:System;assembly=mscorlib">Advance by one recorded event.</sys:String>
+    <sys:String x:Key="MachineHintCaptureMipecCaptureRewind" xmlns:sys="clr-namespace:System;assembly=mscorlib">Go back to the beginning of the recording.</sys:String>
+    <sys:String x:Key="MachineHintCaptureMipecCaptureInterrupt" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulate an interruption of the controller connection in the replay.</sys:String>
+    <sys:String x:Key="MachineHintCaptureMipecExportDiagnostics" xmlns:sys="clr-namespace:System;assembly=mscorlib">Save the displayed diagnostic data to a file.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrSafeZMm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enter the clearance height for travel in mm.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrSpindleRpm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enter the spindle speed in revolutions per minute.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrMaterialThicknessMm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enter the board thickness in mm.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrIsolationDepthMm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enter the isolation cut depth as a negative Z value in mm.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrIsolationOffsetMm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enter the distance from the copper edge to the isolation path in mm.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrOutlineDepthMm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enter the contour cut depth as a negative Z value in mm.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrOutlineToolDiameterMm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enter the diameter of the contour cutter in mm.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrDrillingDepthMm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enter drill depth as a negative Z value in mm.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrMillingFeedMmPerMinute" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enter the milling feed in mm per minute.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrPlungeFeedMmPerMinute" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enter the plunge feed in mm per minute.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrMillingToolNumber" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enter the milling tool number used in the generated program.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrIncludeDrilling" xmlns:sys="clr-namespace:System;assembly=mscorlib">Include drill operations in the generated output.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrIncludeOutline" xmlns:sys="clr-namespace:System;assembly=mscorlib">Generate a program for cutting out the board contour.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrIncludeOutlineInCopper" xmlns:sys="clr-namespace:System;assembly=mscorlib">Include the outline in the copper program.</sys:String>
+    <sys:String x:Key="MachineSettingHintCalibration" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enter the calibrated steps per millimetre for this axis.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrSpeedPercent" xmlns:sys="clr-namespace:System;assembly=mscorlib">Set the default direct-control speed as a percentage.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrAutoLevelRasterMm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enter the distance between surface probing points in mm.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrAutoLevelSafeZMm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enter the Z clearance between probing moves in mm.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrAutoLevelZBacklashSteps" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enter the Z backlash compensation in machine steps.</sys:String>
+    <sys:String x:Key="MachineSettingHintMipecSimulationTickMs" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enter the time between simulation updates in milliseconds.</sys:String>
 </ResourceDictionary>

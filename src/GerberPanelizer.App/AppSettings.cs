@@ -57,7 +57,7 @@ public sealed class WorkAreaPreset
     public const string WegstrName = "Wegstr CNC";
     public const string MipecName = "MIPEC 4MILL300ATC";
     public static IReadOnlyList<PanelPin> MipecPins { get; } = Array.AsReadOnly<PanelPin>(
-        [new(new(5, 75), 2), new(new(215, 75), 2)]);
+        [new(new(5, 75), 2, 12.5), new(new(215, 75), 2, 12.5)]);
     public string Name { get; set; } = string.Empty;
     public double WidthMm { get; set; }
     public double HeightMm { get; set; }

@@ -10,8 +10,9 @@ public sealed record MipecPanelFrame(MipecPosition Position, MipecOperationKind 
 
 public sealed record MipecPanelMagazine(PcbSize WorkArea)
 {
-    public double PreviewHeight => WorkArea.Height + 16;
-    public PcbPoint SlotCenter(int slot) => new(WorkArea.Width * slot / (MipecToolLibrary.SlotCount + 1), WorkArea.Height + 8);
+    public const double PreviewDepth = 16;
+    public double PreviewHeight => WorkArea.Height + PreviewDepth;
+    public PcbPoint SlotCenter(int slot) => new(WorkArea.Width * slot / (MipecToolLibrary.SlotCount + 1), -PreviewDepth / 2);
 }
 
 public sealed class MipecPanelSimulation

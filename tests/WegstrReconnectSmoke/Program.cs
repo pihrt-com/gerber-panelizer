@@ -78,6 +78,9 @@ internal static class Program
                 if (vm.UseSimulator) throw new Exception("The Wegstr mode preference was not applied after disconnecting");
                 await vm.DisposeAsync();
                 Console.WriteLine("Simulator reconnect, concurrent disconnect, preflight and completed operation passed.");
+                await VerifyMachineReservation();
+                VerifyUpdateCleanup();
+                Console.WriteLine("Machine session exclusivity, built-in preset and update cache checks passed.");
                 result = 0;
             }
             catch (Exception exception) { Console.Error.WriteLine(exception); }
@@ -85,6 +88,62 @@ internal static class Program
         };
         application.Run();
         return result;
+    }
+
+    private static async Task VerifyMachineReservation()
+    {
+        var view = new MainViewModel(new Window());
+        var type = typeof(MainViewModel);
+        var presetField = type.GetField("selectedWorkAreaPreset", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var errorMethod = type.GetMethod("MachineConnectionError", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        string? Error(string machine) => (string?)errorMethod.Invoke(view, [machine]);
+        var wegstr = view.WorkAreaPresets.Single(preset => preset is { IsBuiltIn: true, Name: WorkAreaPreset.WegstrName });
+        var mipec = view.WorkAreaPresets.Single(preset => preset is { IsBuiltIn: true, Name: WorkAreaPreset.MipecName });
+        try
+        {
+            presetField.SetValue(view, new WorkAreaPresetChoice(wegstr.Name, wegstr.WidthMm, wegstr.HeightMm, false));
+            if (Error(wegstr.Name) is null) throw new Exception("Custom work area accepted for Wegstr");
+            presetField.SetValue(view, wegstr);
+            if (Error(mipec.Name) is null || Error(wegstr.Name) is not null) throw new Exception("Incorrect work area check");
+            view.WegstrMachine.ApplySimulatorPreference(true);
+            view.WegstrMachine.ConnectCommand.Execute(null);
+            if (!view.IsWegstrSessionActive || view.CanChangeMachineWorkArea || Error(mipec.Name) is null)
+                throw new Exception("Wegstr did not reserve the machine session during connection");
+            await WaitFor(() => view.WegstrMachine.IsConnected);
+            view.WegstrMachine.DisconnectCommand.Execute(null);
+            await WaitFor(() => !view.IsWegstrSessionActive && view.CanChangeMachineWorkArea);
+
+            presetField.SetValue(view, mipec);
+            view.MipecMachine.UseSimulator = true;
+            view.MipecMachine.ActionCommand.Execute("Connect");
+            if (!view.IsMipecSessionActive || !view.MipecMachine.SimulatorConnected || Error(wegstr.Name) is null)
+                throw new Exception("MIPEC simulator did not reserve the machine session");
+            view.MipecMachine.ActionCommand.Execute("Disconnect");
+            if (view.IsMipecSessionActive || !view.CanChangeMachineWorkArea)
+                throw new Exception("MIPEC did not release its session after disconnecting");
+        }
+        finally
+        {
+            view.MipecMachine.Dispose();
+            await view.WegstrMachine.DisposeAsync();
+        }
+    }
+
+    private static void VerifyUpdateCleanup()
+    {
+        var folder = Directory.CreateTempSubdirectory("panelizer-update-smoke-");
+        try
+        {
+            string[] oldFiles = ["GerberPanelizer-0.3.15-win-x64-setup.exe", $"GerberPanelizer-0.3.16-win-x64-setup-{Guid.NewGuid():N}.exe.partial"];
+            string[] retained = ["GerberPanelizer-0.3.18-win-x64-setup.exe", "settings.json", "mipec-tools.json", "project.gpanel", "OtherApp-0.3.15-setup.exe"];
+            foreach (var name in oldFiles.Concat(retained)) File.WriteAllText(Path.Combine(folder.FullName, name), "cache test");
+            var updater = typeof(MainViewModel).Assembly.GetType("GerberPanelizer.App.UpdateCache")!;
+            updater.GetMethod("Prune")!.Invoke(null, [new Version(0, 3, 17), folder.FullName]);
+            if (oldFiles.Any(name => File.Exists(Path.Combine(folder.FullName, name))) ||
+                retained.Any(name => !File.Exists(Path.Combine(folder.FullName, name))))
+                throw new Exception("Update cache cleanup deleted the wrong files");
+        }
+        finally { folder.Delete(recursive: true); }
     }
 
     private static int MipecSmoke()

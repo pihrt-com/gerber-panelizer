@@ -40,7 +40,7 @@ public sealed class ShelfPanelizer
 
             if (placement is null)
             {
-                foreach (var y in panel.Pins.Select(pin => pin.Center.Y + pin.Radius + PinGap()).Where(y => y > cursorY).Order())
+                foreach (var y in panel.Pins.Select(pin => pin.Center.Y + pin.ClearanceRadius + PinGap()).Where(y => y > cursorY).Order())
                 {
                     placement = FindPosition(usable.MinX, y);
                     if (placement is null) continue;
@@ -69,7 +69,7 @@ public sealed class ShelfPanelizer
                     {
                         var rectangle = new PcbBounds(x, y, x + bounds.Width, y + bounds.Height);
                         var nextX = panel.Pins.Where(pin => pin.Intersects(rectangle))
-                            .Select(pin => pin.Center.X + pin.Radius + PinGap()).DefaultIfEmpty(x).Max();
+                            .Select(pin => pin.Center.X + pin.ClearanceRadius + PinGap()).DefaultIfEmpty(x).Max();
                         if (nextX <= x)
                             return candidate with { Offset = new PcbPoint(x - bounds.MinX, y - bounds.MinY) };
                         x = nextX;

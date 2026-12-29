@@ -194,6 +194,21 @@ public sealed class ParserAndPanelizationTests
     }
 
     [Fact]
+    public void MipecFixtureClearanceIsLargerThanThePhysicalPin()
+    {
+        PanelPin[] pins = [new(new(5, 75), 2, 12.5), new(new(215, 75), 2, 12.5)];
+        var panel = new PanelDefinition(new(220, 150), 0, 0) { Pins = pins };
+        var board = CreateBoard("between-fixture-keepouts", new PcbBounds(0, 0, 184, 80));
+        var placement = Assert.Single(new ShelfPanelizer().Arrange([board], panel).Placements);
+        Assert.All(pins, pin => Assert.False(pin.Intersects(placement.Bounds)));
+        Assert.InRange(placement.Bounds.MinX, 17.5000001, 17.501);
+        Assert.True(pins[0].Intersects(new(17.5, 74, 20, 76)));
+
+        var magazine = new GerberPanelizer.Core.Machines.Mipec.MipecPanelMagazine(panel.Size);
+        Assert.All(Enumerable.Range(1, 12), slot => Assert.InRange(magazine.SlotCenter(slot).Y, -16, -0.01));
+    }
+
+    [Fact]
     public void BoardStagingLayout_PlacesImportedBoardsToTheRightOfThePanel()
     {
         var boards = new[]

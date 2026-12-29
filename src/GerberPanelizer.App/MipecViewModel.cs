@@ -25,6 +25,9 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     private double progress;
     private readonly Func<IReadOnlyList<BoardPlacement>?>? panelForPreview;
     private readonly Func<bool>? panelSimulationAvailable;
+    private readonly Func<bool>? validateMachine;
+    private readonly Func<bool>? reserveMachine;
+    private readonly Action? releaseMachine;
     private readonly Func<PcbSize>? panelWorkArea;
     private readonly Func<string[]> getPortNames;
     private readonly Func<string, IProgress<MipecRecordedStatus>, CancellationToken, Task> monitorMachine;
@@ -54,7 +57,8 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     public MipecViewModel(Window owner, Func<AppSettings> settings, string? libraryPath = null,
         Func<IReadOnlyList<BoardPlacement>?>? panelForPreview = null, Func<string[]>? getPortNames = null,
         Func<string, IProgress<MipecRecordedStatus>, CancellationToken, Task>? monitorMachine = null,
-        Func<bool>? panelSimulationAvailable = null, Func<PcbSize>? panelWorkArea = null)
+        Func<bool>? panelSimulationAvailable = null, Func<PcbSize>? panelWorkArea = null,
+        Func<bool>? validateMachine = null, Func<bool>? reserveMachine = null, Action? releaseMachine = null)
     {
         this.owner = owner;
         this.settings = settings;
@@ -62,6 +66,9 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         this.panelForPreview = panelForPreview;
         this.panelSimulationAvailable = panelSimulationAvailable;
         this.panelWorkArea = panelWorkArea;
+        this.validateMachine = validateMachine;
+        this.reserveMachine = reserveMachine;
+        this.releaseMachine = releaseMachine;
         this.getPortNames = getPortNames ?? ComPortDiscovery.GetNames;
         this.monitorMachine = monitorMachine ?? MipecStatusConnection.MonitorAsync;
         this.libraryPath = libraryPath ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -262,6 +269,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     private void Perform(object? parameter)
     {
         if (parameter is not string key || !CanPerform(key)) return;
+        if (key == "Connect" && reserveMachine?.Invoke() == false) return;
         if (ParseAction(key, out var action, out var axis, out var delta))
         {
             if (action == MipecAction.SpindleOn && Snapshot.ToolState == MipecSpindleTool.Empty &&
@@ -285,7 +293,10 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
                 status = "MipecLiveDisconnecting";
                 machineSession.Cancel();
                 break;
-            case "Disconnect": simulator.Disconnect(); break;
+            case "Disconnect":
+                simulator.Disconnect();
+                releaseMachine?.Invoke();
+                break;
             case "RefreshPorts": RefreshPorts(); break;
             case "Coordinates": machineCoordinates = !machineCoordinates; break;
             case "Lubricate": LubricateSpindle(); break;
@@ -299,6 +310,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
             case "ExportTools": ExportTools(); break;
             case "Diagnostics": new MipecDiagnosticsWindow(owner, diagnostics).ShowDialog(); break;
             case "PreviewPanel":
+                if (validateMachine?.Invoke() == false) break;
                 if (panelForPreview?.Invoke() is { } placements)
                     new MipecPlanWindow(owner, placements, Tools, () => CanStartPanelSimulation, StartPanelSimulation).ShowDialog();
                 else
@@ -314,11 +326,12 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
 
     public string? StartPanelSimulation(MipecPanelSimulation plan)
     {
-        if (!CanStartPanelSimulation) return "MipecPanelSimulationUnavailable";
+        if (validateMachine?.Invoke() == false || !CanStartPanelSimulation) return "MipecPanelSimulationUnavailable";
         if (!SimulatorConnected)
         {
             UseSimulator = true;
             Perform("Connect");
+            if (!SimulatorConnected) return "MipecPanelSimulationUnavailable";
         }
         if (Snapshot.Referenced != true && simulator.Execute(MipecAction.Reference) is { } referenceError)
             return referenceError;
@@ -406,6 +419,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         {
             liveStatus = null;
             machineSession = null;
+            releaseMachine?.Invoke();
             if (!disposed)
             {
                 AppendDiagnostic(new(diagnosticClock.Elapsed, null, status ?? "MipecLiveDisconnected", IsLive: true));
@@ -636,11 +650,11 @@ internal sealed class MipecToolEditor : Window
         var panel = new StackPanel { Margin = new Thickness(18) };
         Content = panel;
         var number = Add("MipecToolNumber", tool?.Number);
-        var name = Add("WorkAreaPresetName", tool?.Name);
+        var name = Add("WorkAreaPresetName", tool?.Name, "MachineHintToolName");
         panel.Children.Add(new TextBlock { Text = MipecViewModel.L("MipecToolType"), Margin = new Thickness(0, 7, 0, 2) });
         var types = Enum.GetValues<MipecToolKind>().OrderBy(kind => kind == MipecToolKind.Other)
             .Select(kind => new TypeChoice(kind, MipecViewModel.L($"MipecToolKind{kind}"))).ToArray();
-        var type = new ComboBox { IsEditable = true, ItemsSource = types, DisplayMemberPath = nameof(TypeChoice.Label) };
+        var type = new ComboBox { ToolTip = MipecViewModel.L("MachineHintToolType"), IsEditable = true, ItemsSource = types, DisplayMemberPath = nameof(TypeChoice.Label) };
         TextSearch.SetTextPath(type, nameof(TypeChoice.Label));
         if (tool is not null)
         {
@@ -658,11 +672,12 @@ internal sealed class MipecToolEditor : Window
         {
             ItemsSource = new[] { "—" }.Concat(Enumerable.Range(1, MipecToolLibrary.SlotCount).Select(i => i.ToString())),
             SelectedIndex = tool?.Slot ?? 0,
+            ToolTip = MipecViewModel.L("MachineHintToolSlot"),
         };
         panel.Children.Add(slot);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
-        buttons.Children.Add(new Button { Content = MipecViewModel.L("Cancel"), IsCancel = true, Margin = new Thickness(0, 0, 8, 0) });
-        var save = new Button { Content = MipecViewModel.L("Save"), IsDefault = true };
+        buttons.Children.Add(new Button { Content = MipecViewModel.L("Cancel"), ToolTip = MipecViewModel.L("MachineHintCancel"), IsCancel = true, Margin = new Thickness(0, 0, 8, 0) });
+        var save = new Button { Content = MipecViewModel.L("Save"), ToolTip = MipecViewModel.L("MachineHintSave"), IsDefault = true };
         save.Click += (_, _) =>
         {
             if (!int.TryParse(number.Text, out var id) ||
@@ -682,10 +697,10 @@ internal sealed class MipecToolEditor : Window
         buttons.Children.Add(save);
         panel.Children.Add(buttons);
 
-        TextBox Add(string key, object? value)
+        TextBox Add(string key, object? value, string? hint = null)
         {
             panel.Children.Add(new TextBlock { Text = MipecViewModel.L(key), Margin = new Thickness(0, 7, 0, 2) });
-            var box = new TextBox { Text = Convert.ToString(value, CultureInfo.CurrentCulture) ?? "" };
+            var box = new TextBox { Text = Convert.ToString(value, CultureInfo.CurrentCulture) ?? "", ToolTip = MipecViewModel.L(hint ?? $"MachineHint{key}") };
             panel.Children.Add(box);
             return box;
         }

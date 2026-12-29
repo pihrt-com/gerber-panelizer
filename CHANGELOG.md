@@ -1,5 +1,13 @@
 # Change log
 
+## 0.3.17 - 2026-12-29
+
+- Reserve direct control and simulation for one machine at a time until it disconnects. Highlight the active Wegstr or MIPEC session on its tab and in the panel preview.
+- Require the matching built-in work area for direct control and simulation. Explain conflicts and invalid work areas in localized dialogs.
+- Show the MIPEC magazine below the panel and keep board placements outside the 12.5 mm radius around each 4 mm fixture pin.
+- Add localized hover help to MIPEC and Wegstr controls and MIPEC tooling and diagnostics dialogs.
+- Remove obsolete updater-owned installer downloads after starting the installed app.
+
 ## 0.3.16 - 2026-12-29
 
 - Animate simulated MIPEC tool pickup, exchange and final return using the numbered magazine on the Panel tab.

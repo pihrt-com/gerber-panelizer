@@ -46,6 +46,7 @@ public sealed class MainViewModel : ObservableObject
     private double previewWorkspaceWidthMm;
     private double previewWorkspaceHeightMm;
     private WorkAreaPresetChoice? selectedWorkAreaPreset;
+    private string? connectedMachine;
     private bool machinePositionDirty;
     private bool mipecPanelWasOpen;
     private bool mipecPanelWasCompleted;
@@ -66,7 +67,7 @@ public sealed class MainViewModel : ObservableObject
         ImportCommand = new(_ => ImportFiles(), _ => CanModifyPanel);
         NewProjectCommand = new(_ => NewProject(), _ => CanModifyPanel);
         SaveProjectCommand = new(_ => SaveProject());
-        LoadProjectCommand = new(_ => LoadProject(), _ => CanModifyPanel);
+        LoadProjectCommand = new(_ => LoadProject(), _ => CanChangeMachineWorkArea);
         DeleteBoardCommand = new(board => DeleteBoard(board as ImportedBoardItemViewModel ?? SelectedBoard), _ => SelectedBoard is not null && CanModifyPanel);
         CloneBoardCommand = new(board => CloneBoard(board as ImportedBoardItemViewModel ?? SelectedBoard), _ => SelectedBoard is not null && CanModifyPanel);
         DeletePlacementCommand = new(DeletePlacement, _ => CanModifyPanel);
@@ -80,17 +81,21 @@ public sealed class MainViewModel : ObservableObject
         ExportWegstrCommand = new(_ => ExportWegstr(), _ => panelization is { Placements.Count: > 0 });
         ExportTrackMakerCommand = new(_ => ExportTrackMaker(), _ => panelization is { Placements.Count: > 0 });
         PrintCommand = new(_ => Print());
-        OpenSettingsCommand = new(_ => OpenSettings(), _ => CanModifyPanel);
+        OpenSettingsCommand = new(_ => OpenSettings(), _ => CanChangeMachineWorkArea);
         CheckForUpdatesCommand = new(_ => CheckForUpdates(showCurrentResult: true), _ => !IsCheckingForUpdates);
         WegstrMachine = new WegstrMachineViewModel(owner, PrepareWegstrPrograms,
             () => new WegstrDirectSettings(settings.WegstrCalibrationX, settings.WegstrCalibrationY, settings.WegstrCalibrationZ,
                 settings.WegstrSpeedPercent, settings.WegstrSafeZMm, settings.WegstrAutoLevelRasterMm,
                 settings.WegstrAutoLevelSafeZMm, settings.WegstrAutoLevelZBacklashSteps, settings.WegstrUseSimulator,
-                settings.WegstrSimulationIntervalMs), () => settings.WegstrSafetyNoticeAcknowledged, AcknowledgeWegstrSafetyNotice);
+                settings.WegstrSimulationIntervalMs), () => settings.WegstrSafetyNoticeAcknowledged, AcknowledgeWegstrSafetyNotice,
+            () => ValidateMachine(WorkAreaPreset.WegstrName), () => ReserveMachine(WorkAreaPreset.WegstrName),
+            () => ReleaseMachine(WorkAreaPreset.WegstrName));
         MipecMachine = new MipecViewModel(owner, () => settings,
             panelForPreview: () => TryGetPanelPlacements(out var placements) ? placements : null,
-            panelSimulationAvailable: () => !WegstrMachine.IsRunning && !WegstrMachine.IsManualMoving,
-            panelWorkArea: () => new PcbSize(WorkAreaWidthMm, WorkAreaHeightMm));
+            panelWorkArea: () => new PcbSize(WorkAreaWidthMm, WorkAreaHeightMm),
+            validateMachine: () => ValidateMachine(WorkAreaPreset.MipecName),
+            reserveMachine: () => ReserveMachine(WorkAreaPreset.MipecName),
+            releaseMachine: () => ReleaseMachine(WorkAreaPreset.MipecName));
         MipecMachine.PanelSimulationChanged += OnMipecPanelSimulationChanged;
         WegstrMachine.PropertyChanged += OnWegstrMachinePropertyChanged;
         owner.Loaded += OnOwnerLoaded;
@@ -143,8 +148,8 @@ public sealed class MainViewModel : ObservableObject
         get => selectedWorkAreaPreset;
         set
         {
-            if (!CanModifyPanel) return;
-            if (!SetProperty(ref selectedWorkAreaPreset, value) || value is null) return;
+            if (!CanChangeMachineWorkArea || value is null) return;
+            if (!SetProperty(ref selectedWorkAreaPreset, value)) return;
             settings.ActiveWorkAreaPresetName = value.Name;
             settings.WorkAreaWidthMm = value.WidthMm;
             settings.WorkAreaHeightMm = value.HeightMm;
@@ -154,6 +159,8 @@ public sealed class MainViewModel : ObservableObject
             OnPropertyChanged(nameof(WorkAreaHeightMm));
             OnPropertyChanged(nameof(PanelPins));
             OnPropertyChanged(nameof(PanelPinsVisibility));
+            OnPropertyChanged(nameof(PanelMagazine));
+            OnPropertyChanged(nameof(MipecPanelSimulationVisibility));
             OnPropertyChanged(nameof(MachinePositionYMillimetres));
             OnPropertyChanged(nameof(MachinePositionCaption));
             if (Boards.Count == 0) ClearPanelization(); else StageAllBoards();
@@ -161,9 +168,9 @@ public sealed class MainViewModel : ObservableObject
         }
     }
     public double PreviewWorkspaceWidthMm => previewWorkspaceWidthMm;
-    public double PreviewWorkspaceHeightMm => Math.Max(previewWorkspaceHeightMm, PanelMagazine?.PreviewHeight ?? 0);
-    public MipecPanelMagazine? PanelMagazine => !WegstrMachine.IsRunning &&
-        (MipecMachine.IsPanelSimulationOpen || MipecMachine.IsPanelSimulationCompleted) ? MipecMachine.PanelMagazine : null;
+    public double PreviewWorkspaceHeightMm => previewWorkspaceHeightMm;
+    public MipecPanelMagazine? PanelMagazine => SelectedWorkAreaPreset is { IsBuiltIn: true, Name: WorkAreaPreset.MipecName }
+        ? new MipecPanelMagazine(new PcbSize(WorkAreaWidthMm, WorkAreaHeightMm)) : null;
     public IReadOnlyList<BoardPlacement> RenderPlacements => panelization?.Placements ?? Array.Empty<BoardPlacement>();
     public int SelectedMainTab { get => selectedMainTab; set => SetProperty(ref selectedMainTab, value); }
     public double MachinePositionXMillimetres => MipecMachine.IsPanelSimulationOpen && MipecMachine.PanelFrame is { } frame
@@ -178,10 +185,50 @@ public sealed class MainViewModel : ObservableObject
     public string MachinePositionColor => settings.WegstrMachinePositionColor;
     public bool ShowMachinePosition => WegstrMachine.IsRunning || MipecMachine.IsPanelSimulationOpen;
     public Visibility MachinePositionVisibility => ShowMachinePosition ? Visibility.Visible : Visibility.Collapsed;
-    public Visibility MipecPanelSimulationVisibility => PanelMagazine is not null ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility MipecPanelSimulationVisibility => PanelMagazine is not null && (MipecMachine.IsPanelSimulationOpen || MipecMachine.IsPanelSimulationCompleted) ? Visibility.Visible : Visibility.Collapsed;
     public Visibility WegstrPanelSimulationVisibility => WegstrMachine.UseSimulator && WegstrMachine.IsRunning
         ? Visibility.Visible : Visibility.Collapsed;
-    public bool CanUseWegstrTab => !MipecMachine.IsPanelSimulationOpen;
+    public bool IsWegstrSessionActive => connectedMachine == WorkAreaPreset.WegstrName;
+    public bool IsMipecSessionActive => connectedMachine == WorkAreaPreset.MipecName;
+    public bool CanChangeMachineWorkArea => connectedMachine is null && CanModifyPanel;
+
+    private string? MachineConnectionError(string machine)
+    {
+        if (connectedMachine is { } active && active != machine) return L("DirectMachineBusy", active);
+        if (SelectedWorkAreaPreset is { IsBuiltIn: true } preset && preset.Name == machine) return null;
+        return L("DirectMachineRequiresPreset", machine);
+    }
+
+    private bool ValidateMachine(string machine)
+    {
+        if (MachineConnectionError(machine) is not { } error) return true;
+        MessageBox.Show(owner, error, machine, MessageBoxButton.OK, MessageBoxImage.Error);
+        return false;
+    }
+
+    private bool ReserveMachine(string machine)
+    {
+        if (!ValidateMachine(machine) || connectedMachine is not null) return false;
+        connectedMachine = machine;
+        NotifyMachineSessionChanged();
+        return true;
+    }
+
+    private void ReleaseMachine(string machine)
+    {
+        if (connectedMachine != machine) return;
+        connectedMachine = null;
+        NotifyMachineSessionChanged();
+    }
+
+    private void NotifyMachineSessionChanged()
+    {
+        OnPropertyChanged(nameof(IsWegstrSessionActive));
+        OnPropertyChanged(nameof(IsMipecSessionActive));
+        OnPropertyChanged(nameof(CanChangeMachineWorkArea));
+        LoadProjectCommand.RaiseCanExecuteChanged();
+        OpenSettingsCommand.RaiseCanExecuteChanged();
+    }
     public bool CanModifyPanel => !WegstrMachine.IsRunning && !WegstrMachine.IsManualMoving && !MipecMachine.IsPanelSimulationOpen;
     public string ManufacturingSide
     {
@@ -277,7 +324,6 @@ public sealed class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(MipecPanelSimulationVisibility));
         OnPropertyChanged(nameof(PanelMagazine));
         OnPropertyChanged(nameof(PreviewWorkspaceHeightMm));
-        OnPropertyChanged(nameof(CanUseWegstrTab));
         OnPropertyChanged(nameof(CanModifyPanel));
         RefreshPanelMutationCommands();
         if (completed)
@@ -407,6 +453,7 @@ public sealed class MainViewModel : ObservableObject
 
     private void LoadProject()
     {
+        if (!CanChangeMachineWorkArea) return;
         var dialog = new OpenFileDialog { Filter = $"{L("FilterProject")}|*.gpanel|{L("FilterAllFiles")}|*.*", Title = LocalizationService.Instance["LoadProject"] };
         if (dialog.ShowDialog(owner) != true) return;
         try
@@ -471,6 +518,8 @@ public sealed class MainViewModel : ObservableObject
         settings.ActiveWorkAreaPresetName = matchingPreset?.Name;
         selectedWorkAreaPreset = matchingPreset is null ? null : WorkAreaPresets.FirstOrDefault(preset => string.Equals(preset.Name, matchingPreset.Name, StringComparison.OrdinalIgnoreCase));
         OnPropertyChanged(nameof(SelectedWorkAreaPreset));
+        OnPropertyChanged(nameof(PanelMagazine));
+        OnPropertyChanged(nameof(MipecPanelSimulationVisibility));
         OnPropertyChanged(nameof(WorkAreaCaption));
         OnPropertyChanged(nameof(WorkAreaWidthMm));
         OnPropertyChanged(nameof(WorkAreaHeightMm));
@@ -773,6 +822,7 @@ public sealed class MainViewModel : ObservableObject
     private void OnOwnerLoaded(object sender, RoutedEventArgs eventArgs)
     {
         owner.Loaded -= OnOwnerLoaded;
+        UpdateCache.Prune(Version.Parse(BuildStamp.Version));
         CheckForUpdates(showCurrentResult: false);
     }
 
@@ -835,7 +885,7 @@ public sealed class MainViewModel : ObservableObject
         string destination;
         if (installAfterDownload)
         {
-            var updateDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GerberPanelizer", "updates");
+            var updateDirectory = UpdateCache.DirectoryPath;
             Directory.CreateDirectory(updateDirectory);
             destination = Path.Combine(updateDirectory, $"{Path.GetFileNameWithoutExtension(safeFileName)}-{Guid.NewGuid():N}.exe");
         }
@@ -901,6 +951,7 @@ public sealed class MainViewModel : ObservableObject
     }
     private void OpenSettings()
     {
+        if (!CanChangeMachineWorkArea) return;
         var dialog = new SettingsWindow(settings) { Owner = owner };
         if (dialog.ShowDialog() != true) return;
         var previousMipecMode = settings.MipecUseSimulator;
@@ -927,6 +978,8 @@ public sealed class MainViewModel : ObservableObject
         foreach (var preset in settings.WorkAreaPresets) WorkAreaPresets.Add(new WorkAreaPresetChoice(preset.Name, preset.WidthMm, preset.HeightMm, preset.IsBuiltIn));
         selectedWorkAreaPreset = WorkAreaPresets.FirstOrDefault(preset => string.Equals(preset.Name, settings.ActiveWorkAreaPresetName, StringComparison.OrdinalIgnoreCase));
         OnPropertyChanged(nameof(SelectedWorkAreaPreset));
+        OnPropertyChanged(nameof(PanelMagazine));
+        OnPropertyChanged(nameof(MipecPanelSimulationVisibility));
         OnPropertyChanged(nameof(PanelPins));
         OnPropertyChanged(nameof(PanelPinsVisibility));
     }

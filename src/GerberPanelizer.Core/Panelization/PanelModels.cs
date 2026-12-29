@@ -16,14 +16,16 @@ public sealed record PanelDefinition(PcbSize Size, double MarginMillimetres, dou
     }
 }
 
-public readonly record struct PanelPin(PcbPoint Center, double Radius)
+public readonly record struct PanelPin(PcbPoint Center, double Radius, double? KeepoutRadius = null)
 {
+    public double ClearanceRadius => Math.Max(Radius, KeepoutRadius ?? Radius);
+
     public bool Intersects(PcbBounds bounds)
     {
         if (bounds.IsEmpty) return false;
         var dx = Center.X - Math.Clamp(Center.X, bounds.MinX, bounds.MaxX);
         var dy = Center.Y - Math.Clamp(Center.Y, bounds.MinY, bounds.MaxY);
-        return dx * dx + dy * dy <= Radius * Radius;
+        return dx * dx + dy * dy <= ClearanceRadius * ClearanceRadius;
     }
 }
 

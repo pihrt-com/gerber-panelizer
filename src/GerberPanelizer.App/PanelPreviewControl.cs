@@ -520,9 +520,16 @@ public sealed class PanelPreviewControl : FrameworkElement
         if (PanelPins is not { Count: > 0 } pins) return;
         var pinFill = new SolidColorBrush(Color.FromArgb(120, 239, 68, 68));
         var pinOutline = new Pen(new SolidColorBrush(Color.FromRgb(153, 27, 27)), 2);
+        var clearanceFill = new SolidColorBrush(Color.FromArgb(52, 239, 68, 68));
+        var clearanceOutline = new Pen(pinOutline.Brush, 1) { DashStyle = DashStyles.Dash };
         foreach (var pin in pins)
         {
             var center = ToScreen(pin.Center);
+            if (pin.ClearanceRadius > pin.Radius)
+            {
+                var clearance = pin.ClearanceRadius * PixelsPerMillimetre;
+                context.DrawEllipse(clearanceFill, clearanceOutline, center, clearance, clearance);
+            }
             var edge = ToScreen(pin.Center.Translate(pin.Radius, 0));
             var radius = Math.Abs(edge.X - center.X);
             context.DrawEllipse(pinFill, pinOutline, center, radius, radius);
@@ -788,7 +795,9 @@ public sealed class PanelPreviewControl : FrameworkElement
 
     private static Point ToDrawingPoint(PcbPoint point) => new(point.X, -point.Y);
 
-    private double PixelsPerMillimetre => Math.Min(ActualWidth / WorkspaceWidthMm, ActualHeight / WorkspaceHeightMm) * zoom;
+    private double MagazineDepth => PanelMagazine is null ? 0 : MipecPanelMagazine.PreviewDepth;
+    private double ViewHeight => WorkspaceHeightMm + MagazineDepth;
+    private double PixelsPerMillimetre => Math.Min(ActualWidth / WorkspaceWidthMm, ActualHeight / ViewHeight) * zoom;
 
     private Point ToScreen(PcbPoint point)
     {
@@ -799,9 +808,9 @@ public sealed class PanelPreviewControl : FrameworkElement
 
     private Point PanelToUnzoomedScreen(PcbPoint point)
     {
-        var scale = Math.Min(ActualWidth / WorkspaceWidthMm, ActualHeight / WorkspaceHeightMm);
+        var scale = Math.Min(ActualWidth / WorkspaceWidthMm, ActualHeight / ViewHeight);
         var width = WorkspaceWidthMm * scale;
-        var height = WorkspaceHeightMm * scale;
+        var height = ViewHeight * scale;
         return new Point((ActualWidth - width) / 2 + point.X * scale, (ActualHeight - height) / 2 + (WorkspaceHeightMm - point.Y) * scale);
     }
 
@@ -809,9 +818,9 @@ public sealed class PanelPreviewControl : FrameworkElement
     {
         var center = GetViewportCenter();
         var unzoomed = center + (point - center - pan) / zoom;
-        var scale = Math.Min(ActualWidth / WorkspaceWidthMm, ActualHeight / WorkspaceHeightMm);
+        var scale = Math.Min(ActualWidth / WorkspaceWidthMm, ActualHeight / ViewHeight);
         var width = WorkspaceWidthMm * scale;
-        var height = WorkspaceHeightMm * scale;
+        var height = ViewHeight * scale;
         return new PcbPoint((unzoomed.X - (ActualWidth - width) / 2) / scale, WorkspaceHeightMm - (unzoomed.Y - (ActualHeight - height) / 2) / scale);
     }
 

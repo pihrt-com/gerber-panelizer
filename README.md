@@ -59,6 +59,10 @@ Settings provide the interface language, named machine work-area presets, safety
 
 ## Documentation
 
+Select the matching factory work area in the **Panel** tab before connecting to or simulating Wegstr or MIPEC. The active machine is highlighted on its tab and in the panel preview, and holds the connection until it is disconnected. The MIPEC magazine appears below the panel. Each 4 mm fixture pin has a 12.5 mm placement keepout radius.
+
+The updater removes obsolete installer downloads from its private cache when the app starts after an update.
+
 See the [MIPEC guide (Czech)](docs/cs/MIPEC_OFFLINE.md) for tool entry and magazine selection, the passive capture format, diagnostics, and panel job preview.
 
 In **Direct MIPEC control**, select the controller's COM port and click **Connect** to monitor its state and reported vector index. The serial connection is read-only. Use the manufacturing preview to simulate a panel job offline and follow its elapsed time and progress. The tool library is saved per Windows user and can be imported or exported as JSON. MIPEC settings control the simulation interval and default jog step.

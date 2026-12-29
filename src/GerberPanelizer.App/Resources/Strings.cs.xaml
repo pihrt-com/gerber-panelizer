@@ -468,7 +468,7 @@
     <sys:String x:Key="MipecPanelSimulationNeedsTools" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vyberte nástroj s pozicí v zásobníku pro každou zahrnutou operaci.</sys:String>
     <sys:String x:Key="MipecPlanSkipOperation" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vynechat</sys:String>
     <sys:String x:Key="MipecPlanNothingSelected" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vyberte alespoň jednu operaci s nástrojem.</sys:String>
-    <sys:String x:Key="PanelPinLegend" xmlns:sys="clr-namespace:System;assembly=mscorlib">Upínací kolíky Ø4 mm</sys:String>
+    <sys:String x:Key="PanelPinLegend" xmlns:sys="clr-namespace:System;assembly=mscorlib">Kolíky Ø4 mm s ochranným poloměrem 12,5 mm</sys:String>
     <sys:String x:Key="PanelPinCollision" xmlns:sys="clr-namespace:System;assembly=mscorlib">Deska zasahuje do oblasti upínacího kolíku MIPEC.</sys:String>
     <sys:String x:Key="MipecLubricate" xmlns:sys="clr-namespace:System;assembly=mscorlib">Promazat ložiska vřetena</sys:String>
     <sys:String x:Key="MipecLubricationConfirmTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Je v simulované kleštině vložen nástroj T{0}?</sys:String>
@@ -504,5 +504,96 @@
     <sys:String x:Key="MipecEstimatedMoves" xmlns:sys="clr-namespace:System;assembly=mscorlib">Odhad pohybů vrtání</sys:String>
     <sys:String x:Key="MipecPanelPhasePickup" xmlns:sys="clr-namespace:System;assembly=mscorlib">Převzetí nástroje</sys:String>
     <sys:String x:Key="MipecPanelPhaseReturn" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vrácení nástroje</sys:String>
-    <sys:String x:Key="MipecPanelMagazineLabel" xmlns:sys="clr-namespace:System;assembly=mscorlib">Virtuální zásobník nad panelem</sys:String>
+    <sys:String x:Key="MipecPanelMagazineLabel" xmlns:sys="clr-namespace:System;assembly=mscorlib">Virtuální zásobník pod panelem</sys:String>
+    <sys:String x:Key="DirectMachineBusy" xmlns:sys="clr-namespace:System;assembly=mscorlib">Před připojením nebo simulací jiného stroje odpojte {0}.</sys:String>
+    <sys:String x:Key="DirectMachineRequiresPreset" xmlns:sys="clr-namespace:System;assembly=mscorlib">V náhledu panelu vyberte vestavěnou pracovní plochu {0} pro přímé řízení nebo simulaci.</sys:String>
+    <sys:String x:Key="MachineHintSimulator" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zapněte simulaci pro ovládání bez fyzického stroje.</sys:String>
+    <sys:String x:Key="MachineHintPort" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vyberte port COM tohoto stroje.</sys:String>
+    <sys:String x:Key="MachineHintRefresh" xmlns:sys="clr-namespace:System;assembly=mscorlib">Znovu vyhledá dostupné porty COM.</sys:String>
+    <sys:String x:Key="MachineHintConnect" xmlns:sys="clr-namespace:System;assembly=mscorlib">Připojí stroj nebo simulátor na jeho vestavěné pracovní ploše.</sys:String>
+    <sys:String x:Key="MachineHintDisconnect" xmlns:sys="clr-namespace:System;assembly=mscorlib">Ukončí spojení a umožní připojit druhý stroj.</sys:String>
+    <sys:String x:Key="MachineHintPrepare" xmlns:sys="clr-namespace:System;assembly=mscorlib">Připraví programy obrábění aktuálního panelu Wegstr.</sys:String>
+    <sys:String x:Key="MachineHintPreview" xmlns:sys="clr-namespace:System;assembly=mscorlib">Před spuštěním simulace MIPEC zkontrolujte operace a přiřaďte nástroje.</sys:String>
+    <sys:String x:Key="MachineHintReference" xmlns:sys="clr-namespace:System;assembly=mscorlib">Provede referenci všech os v simulátoru MIPEC.</sys:String>
+    <sys:String x:Key="MachineHintReferenceZ" xmlns:sys="clr-namespace:System;assembly=mscorlib">Provede referenci pouze osy Z v simulátoru MIPEC.</sys:String>
+    <sys:String x:Key="MachineHintGoToZero" xmlns:sys="clr-namespace:System;assembly=mscorlib">Přejede do pracovního počátku.</sys:String>
+    <sys:String x:Key="MachineHintZero" xmlns:sys="clr-namespace:System;assembly=mscorlib">Nastaví nulu pracovní souřadnice v aktuální poloze.</sys:String>
+    <sys:String x:Key="MachineHintCoordinates" xmlns:sys="clr-namespace:System;assembly=mscorlib">Přepíná mezi strojními a pracovními souřadnicemi.</sys:String>
+    <sys:String x:Key="MachineHintReadPosition" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zobrazuje aktuální souřadnici v milimetrech.</sys:String>
+    <sys:String x:Key="MachineHintSetPosition" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte pracovní souřadnici aktuální polohy v milimetrech.</sys:String>
+    <sys:String x:Key="MachineHintJog" xmlns:sys="clr-namespace:System;assembly=mscorlib">Podržením pohybujete osou v uvedeném směru. Uvolněním posuv zastavíte.</sys:String>
+    <sys:String x:Key="MachineHintStep" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vyberte délku jednoho kroku posuvu v milimetrech.</sys:String>
+    <sys:String x:Key="MachineHintMipecRapid" xmlns:sys="clr-namespace:System;assembly=mscorlib">Nastaví největší krok ručního posuvu.</sys:String>
+    <sys:String x:Key="MachineHintSpeed" xmlns:sys="clr-namespace:System;assembly=mscorlib">Nastavte rychlost ručního posuvu od 1 do 100 procent.</sys:String>
+    <sys:String x:Key="MachineHintWegstrRapid" xmlns:sys="clr-namespace:System;assembly=mscorlib">Nastaví rychlost ručního posuvu na 100 procent.</sys:String>
+    <sys:String x:Key="MachineHintSpindleOn" xmlns:sys="clr-namespace:System;assembly=mscorlib">Spustí simulované vřeteno s upnutým nástrojem.</sys:String>
+    <sys:String x:Key="MachineHintSpindleOff" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zastaví simulované vřeteno.</sys:String>
+    <sys:String x:Key="MachineHintSpindleToggle" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zapne nebo vypne vřeteno.</sys:String>
+    <sys:String x:Key="MachineHintLubricate" xmlns:sys="clr-namespace:System;assembly=mscorlib">Spustí průvodce mazáním vřetena v simulátoru.</sys:String>
+    <sys:String x:Key="MachineHintOpen" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simuluje otevření kleštiny.</sys:String>
+    <sys:String x:Key="MachineHintClose" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simuluje zavření kleštiny.</sys:String>
+    <sys:String x:Key="MachineHintRelease" xmlns:sys="clr-namespace:System;assembly=mscorlib">Uvolní nástroj držený v simulovaném vřetenu.</sys:String>
+    <sys:String x:Key="MachineHintStart" xmlns:sys="clr-namespace:System;assembly=mscorlib">Spustí připravenou operaci nebo pokračuje po pozastavení.</sys:String>
+    <sys:String x:Key="MachineHintPause" xmlns:sys="clr-namespace:System;assembly=mscorlib">Pozastaví aktuální operaci, aby šla obnovit.</sys:String>
+    <sys:String x:Key="MachineHintStop" xmlns:sys="clr-namespace:System;assembly=mscorlib">Přeruší aktuální operaci.</sys:String>
+    <sys:String x:Key="MachineHintRecover" xmlns:sys="clr-namespace:System;assembly=mscorlib">Obnoví řízení po zastavené nebo chybné operaci.</sys:String>
+    <sys:String x:Key="MachineHintDiagnostic" xmlns:sys="clr-namespace:System;assembly=mscorlib">Otevře záznam stavů a nástroje pro offline přehrávání.</sys:String>
+    <sys:String x:Key="MachineHintFault" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zapne nebo vypne uvedenou závadu v simulátoru MIPEC.</sys:String>
+    <sys:String x:Key="MachineHintMagazine" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vyberte pozici zásobníku pro simulovanou výměnu.</sys:String>
+    <sys:String x:Key="MachineHintTake" xmlns:sys="clr-namespace:System;assembly=mscorlib">V simulaci vyzvedne nástroj ze zvolené pozice.</sys:String>
+    <sys:String x:Key="MachineHintReturn" xmlns:sys="clr-namespace:System;assembly=mscorlib">V simulaci vrátí nástroj z vřetena do jeho pozice.</sys:String>
+    <sys:String x:Key="MachineHintChange" xmlns:sys="clr-namespace:System;assembly=mscorlib">V simulaci vrátí aktuální nástroj a vyzvedne zvolený.</sys:String>
+    <sys:String x:Key="MachineHintToolList" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vyberte nástroj pro úpravu nebo odebrání z knihovny.</sys:String>
+    <sys:String x:Key="MachineHintAddTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Otevře nový záznam nástroje do knihovny.</sys:String>
+    <sys:String x:Key="MachineHintEditTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Upraví záznam vybraného nástroje v knihovně.</sys:String>
+    <sys:String x:Key="MachineHintDeleteTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Po potvrzení odebere vybraný nástroj z knihovny.</sys:String>
+    <sys:String x:Key="MachineHintExportTools" xmlns:sys="clr-namespace:System;assembly=mscorlib">Uloží knihovnu nástrojů MIPEC do souboru.</sys:String>
+    <sys:String x:Key="MachineHintMeasureSurface" xmlns:sys="clr-namespace:System;assembly=mscorlib">Změří povrch sondou a vytvoří výškovou mapu.</sys:String>
+    <sys:String x:Key="MachineHintResetSurface" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vymaže naměřenou výškovou mapu.</sys:String>
+    <sys:String x:Key="MachineHintSurfaceCompensation" xmlns:sys="clr-namespace:System;assembly=mscorlib">Použije naměřenou korekci výšky u podporovaných pohybů obrábění.</sys:String>
+    <sys:String x:Key="MachineHintPrograms" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vyberte připravený program ke spuštění.</sys:String>
+    <sys:String x:Key="MachineHintProgress" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zobrazuje průběh aktuální operace.</sys:String>
+    <sys:String x:Key="MachineHintReferenceProgress" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zobrazuje průběh reference os.</sys:String>
+    <sys:String x:Key="DirectWegstrActive" xmlns:sys="clr-namespace:System;assembly=mscorlib">Wegstr je aktivní</sys:String>
+    <sys:String x:Key="DirectMipecActive" xmlns:sys="clr-namespace:System;assembly=mscorlib">MIPEC je aktivní</sys:String>
+    <sys:String x:Key="MachineHintToolType" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vyberte nebo zadejte typ nástroje.</sys:String>
+    <sys:String x:Key="MachineHintToolSlot" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vyberte pozici v zásobníku nebo ponechte nástroj nepřiřazený.</sys:String>
+    <sys:String x:Key="MachineHintToolName" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte název pro identifikaci nástroje.</sys:String>
+    <sys:String x:Key="MachineHintMipecToolNumber" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte jedinečné celé číslo nástroje.</sys:String>
+    <sys:String x:Key="MachineHintMipecToolDiameter" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte řezný průměr v milimetrech.</sys:String>
+    <sys:String x:Key="MachineHintMipecToolLength" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte délku nástroje v milimetrech.</sys:String>
+    <sys:String x:Key="MachineHintMipecToolOffset" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte korekci délky nástroje v milimetrech.</sys:String>
+    <sys:String x:Key="MachineHintMipecToolNote" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte volitelnou poznámku k nástroji.</sys:String>
+    <sys:String x:Key="MachineHintCancel" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zavře editor a zahodí úpravy.</sys:String>
+    <sys:String x:Key="MachineHintSave" xmlns:sys="clr-namespace:System;assembly=mscorlib">Ověří a uloží záznam nástroje.</sys:String>
+    <sys:String x:Key="MachineHintOperationTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vyberte nástroj pro tuto operaci nebo ji vynechte.</sys:String>
+    <sys:String x:Key="MachineHintCaptureRows" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vyberte řádek, jehož zaznamenaná data chcete zobrazit.</sys:String>
+    <sys:String x:Key="MachineHintCaptureHex" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zobrazuje bajty vybraného záznamu v šestnáctkové soustavě.</sys:String>
+    <sys:String x:Key="MachineHintCaptureMipecOpenCapture" xmlns:sys="clr-namespace:System;assembly=mscorlib">Otevře záznam komunikace pro offline přehrávání.</sys:String>
+    <sys:String x:Key="MachineHintCaptureWegstrStartContinue" xmlns:sys="clr-namespace:System;assembly=mscorlib">Spustí nebo obnoví přehrávání načteného záznamu.</sys:String>
+    <sys:String x:Key="MachineHintCaptureWegstrPause" xmlns:sys="clr-namespace:System;assembly=mscorlib">Pozastaví přehrávání na aktuálním záznamu.</sys:String>
+    <sys:String x:Key="MachineHintCaptureMipecCaptureStep" xmlns:sys="clr-namespace:System;assembly=mscorlib">Posune přehrávání o jednu zaznamenanou událost.</sys:String>
+    <sys:String x:Key="MachineHintCaptureMipecCaptureRewind" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vrátí přehrávání na začátek záznamu.</sys:String>
+    <sys:String x:Key="MachineHintCaptureMipecCaptureInterrupt" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simuluje výpadek spojení s řadičem při přehrávání.</sys:String>
+    <sys:String x:Key="MachineHintCaptureMipecExportDiagnostics" xmlns:sys="clr-namespace:System;assembly=mscorlib">Uloží zobrazené diagnostické údaje do souboru.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrSafeZMm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte bezpečnou výšku přejezdu v mm.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrSpindleRpm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte otáčky vřetena za minutu.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrMaterialThicknessMm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte tloušťku desky v mm.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrIsolationDepthMm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte hloubku izolace jako zápornou hodnotu Z v mm.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrIsolationOffsetMm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte vzdálenost izolační dráhy od hrany mědi v mm.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrOutlineDepthMm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte hloubku obrysu jako zápornou hodnotu Z v mm.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrOutlineToolDiameterMm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte průměr frézy pro obrys v mm.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrDrillingDepthMm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte hloubku vrtání jako zápornou hodnotu Z v mm.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrMillingFeedMmPerMinute" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte posuv frézování v mm za minutu.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrPlungeFeedMmPerMinute" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte svislý pracovní posuv v mm za minutu.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrMillingToolNumber" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte číslo frézy pro generovaný program.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrIncludeDrilling" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zahrne vrtání do generovaného výstupu.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrIncludeOutline" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vygeneruje program pro vyfrézování obrysu desky.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrIncludeOutlineInCopper" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zahrne obrys do programu obrábění mědi.</sys:String>
+    <sys:String x:Key="MachineSettingHintCalibration" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte kalibrovaný počet kroků na milimetr pro tuto osu.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrSpeedPercent" xmlns:sys="clr-namespace:System;assembly=mscorlib">Nastavte výchozí rychlost přímého řízení v procentech.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrAutoLevelRasterMm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte rozteč bodů měření povrchu v mm.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrAutoLevelSafeZMm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte bezpečnou výšku Z mezi body sondování v mm.</sys:String>
+    <sys:String x:Key="MachineSettingHintWegstrAutoLevelZBacklashSteps" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte korekci vůle osy Z v krocích stroje.</sys:String>
+    <sys:String x:Key="MachineSettingHintMipecSimulationTickMs" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte interval obnovy simulace v milisekundách.</sys:String>
 </ResourceDictionary>

@@ -73,13 +73,14 @@ internal sealed class MipecPlanWindow : Window
         var actions = new DockPanel { Margin = new Thickness(0, 10, 0, 0), LastChildFill = true };
         DockPanel.SetDock(actions, Dock.Bottom);
         panel.Children.Add(actions);
-        var start = new Button { Content = L("MipecStartPanelSimulation"), IsEnabled = false, Margin = new Thickness(8, 0, 0, 0) };
+        var start = new Button { Content = L("MipecStartPanelSimulation"), ToolTip = L("MachineHintStart"), IsEnabled = false, Margin = new Thickness(8, 0, 0, 0) };
+        ToolTipService.SetShowOnDisabled(start, true);
         DockPanel.SetDock(start, Dock.Right);
         actions.Children.Add(start);
         var simulationStatus = new TextBlock { VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
         actions.Children.Add(simulationStatus);
 
-        var grid = new DataGrid { IsReadOnly = true, AutoGenerateColumns = false, CanUserAddRows = false, CanUserSortColumns = false };
+        var grid = new DataGrid { ToolTip = L("MipecJobPreviewHint"), IsReadOnly = true, AutoGenerateColumns = false, CanUserAddRows = false, CanUserSortColumns = false };
         foreach (var (key, property) in new[]
         {
             ("MipecOrder", nameof(PlanRow.Number)), ("WegstrOperations", nameof(PlanRow.Operation)),
@@ -88,6 +89,7 @@ internal sealed class MipecPlanWindow : Window
         })
             grid.Columns.Add(new DataGridTextColumn { Header = L(key), Binding = new Binding(property) });
         var picker = new FrameworkElementFactory(typeof(ComboBox));
+        picker.SetValue(ToolTipService.ToolTipProperty, L("MachineHintOperationTool"));
         picker.SetBinding(ItemsControl.ItemsSourceProperty, new Binding(nameof(PlanRow.Choices)));
         picker.SetBinding(Selector.SelectedItemProperty, new Binding(nameof(PlanRow.Selection)) { Mode = BindingMode.OneWay });
         picker.AddHandler(Selector.SelectionChangedEvent, new SelectionChangedEventHandler((sender, _) =>

@@ -89,6 +89,29 @@ public sealed class UiAuthoringTests
         Assert.DoesNotContain("SerialPort", source, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void DirectMachineControlsHaveHelpInEverySupportedLanguage()
+    {
+        var app = Path.Combine(FindRepositoryRoot(), "src", "GerberPanelizer.App");
+        var dictionaries = new[] { "cs", "en", "de", "fr" }.Select(language =>
+            XDocument.Load(Path.Combine(app, "Resources", $"Strings.{language}.xaml"))).ToArray();
+        XNamespace xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
+        foreach (var view in new[] { "MipecMachineView.xaml", "WegstrMachineView.xaml" })
+        {
+            var controls = XDocument.Load(Path.Combine(app, view)).Descendants().Where(element =>
+                element.Name.LocalName is "Button" or "RepeatButton" or "ToggleButton" or "CheckBox" or
+                "TextBox" or "ComboBox" or "ListBox" or "Slider" or "ProgressBar");
+            Assert.All(controls, control =>
+            {
+                var tooltip = Assert.IsType<XAttribute>(control.Attribute("ToolTip")).Value;
+                var start = tooltip.IndexOf("Path=[", StringComparison.Ordinal) + "Path=[".Length;
+                var key = tooltip[start..tooltip.IndexOf(']', start)];
+                Assert.All(dictionaries, dictionary => Assert.Contains(dictionary.Root!.Elements(),
+                    resource => resource.Attribute(xaml + "Key")?.Value == key && !string.IsNullOrWhiteSpace(resource.Value)));
+            });
+        }
+    }
+
     private static string FindRepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

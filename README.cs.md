@@ -59,6 +59,10 @@ V Nastavení lze zvolit jazyk, pojmenované předvolby pracovních ploch pro ví
 
 ## Dokumentace
 
+Před připojením nebo simulací stroje Wegstr či MIPEC vyberte na kartě **Panel** odpovídající vestavěnou pracovní plochu. Aktivní stroj je zvýrazněný na své kartě i v náhledu panelu a blokuje připojení druhého až do odpojení. Zásobník MIPEC je pod panelem. Každý ustavovací kolík o průměru 4 mm má ochranný poloměr 12,5 mm pro rozmístění desek.
+
+Aktualizátor po spuštění nové verze odstraní nepotřebné instalátory z vlastní mezipaměti.
+
 Podrobný postup zadávání nástrojů, výběr pozice zásobníku, diagnostika a náhled úlohy jsou popsány v [návodu k MIPEC](docs/cs/MIPEC_OFFLINE.md).
 
 Na kartě **Přímé řízení MIPEC** vyberte port COM řadiče a stiskněte **Připojit**. Připojení slouží ke čtení stavu řadiče a indexu vektorů. Náhled výrobní úlohy spouští offline simulaci panelu a zobrazuje čas i procenta průběhu. Databáze se ukládá pro každého uživatele Windows a lze ji importovat nebo exportovat jako JSON. Karta **Stroj MIPEC** v Nastavení určuje interval simulace a výchozí krok posuvu.

@@ -150,6 +150,11 @@
                                 <Setter Property="Background" Value="#D4E8E4" />
                                 <Setter Property="BorderBrush" Value="#8CBDB7" />
                             </MultiTrigger>
+                            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Value="True">
+                                <Setter TargetName="NavigationBorder" Property="Background" Value="#FDE68A" />
+                                <Setter TargetName="NavigationBorder" Property="BorderBrush" Value="#B45309" />
+                                <Setter Property="Foreground" Value="#451A03" />
+                            </DataTrigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="NavigationBorder" Property="Opacity" Value="0.48" />
                             </Trigger>
@@ -276,7 +281,7 @@
                             <Button Command="{Binding UndoPanelMoveCommand}" Style="{StaticResource SmallActionButton}" ToolTip="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[UndoPanelMove]}"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE7A7;" /></Button>
                             <Button Command="{Binding RedoPanelMoveCommand}" Style="{StaticResource SmallActionButton}" Margin="4,0,12,0" ToolTip="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[RedoPanelMove]}"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE7A6;" /></Button>
                             <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WorkArea]}" Foreground="#486764" FontSize="11" VerticalAlignment="Center" Margin="0,0,7,0" />
-                            <ComboBox Width="245" ItemsSource="{Binding WorkAreaPresets}" SelectedItem="{Binding SelectedWorkAreaPreset, Mode=TwoWay}" DisplayMemberPath="DisplayName" IsEnabled="{Binding CanModifyPanel}" />
+                            <ComboBox Width="245" ItemsSource="{Binding WorkAreaPresets}" SelectedItem="{Binding SelectedWorkAreaPreset, Mode=TwoWay}" DisplayMemberPath="DisplayName" IsEnabled="{Binding CanChangeMachineWorkArea}" />
                         </StackPanel>
                         <ItemsControl ItemsSource="{Binding Layers}">
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
@@ -300,18 +305,32 @@
                             <TextBlock Text="{Binding MachinePositionCaption}" Visibility="{Binding MachinePositionVisibility}" Margin="22,0,0,0" Foreground="#B42318" FontWeight="SemiBold" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[PanelPinLegend]}" Visibility="{Binding PanelPinsVisibility}" Margin="22,0,0,0" Foreground="#991B1B" VerticalAlignment="Center" />
                           </WrapPanel>
+                          <WrapPanel Margin="0,6,0,0">
+                            <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[DirectWegstrActive]}" Padding="8,4" Background="#FDE68A" Foreground="#451A03">
+                              <TextBlock.Style><Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers><DataTrigger Binding="{Binding IsWegstrSessionActive}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
+                              </Style></TextBlock.Style>
+                            </TextBlock>
+                            <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[DirectMipecActive]}" Padding="8,4" Background="#FDE68A" Foreground="#451A03">
+                              <TextBlock.Style><Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers><DataTrigger Binding="{Binding IsMipecSessionActive}" Value="True"><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers>
+                              </Style></TextBlock.Style>
+                            </TextBlock>
+                          </WrapPanel>
                           <WrapPanel Visibility="{Binding MipecPanelSimulationVisibility}" Margin="0,8,0,0">
-                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrPause]}" IsEnabled="{Binding MipecMachine.CanPausePanelSimulation}" Command="{Binding MipecMachine.ActionCommand}" CommandParameter="Pause" Margin="0,0,8,0" />
-                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrStartContinue]}" IsEnabled="{Binding MipecMachine.CanResumePanelSimulation}" Command="{Binding MipecMachine.ActionCommand}" CommandParameter="Start" Margin="0,0,8,0" />
-                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrStop]}" IsEnabled="{Binding MipecMachine.IsPanelSimulationOpen}" Command="{Binding MipecMachine.ActionCommand}" CommandParameter="Stop" Foreground="#B42318" />
+                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrPause]}" IsEnabled="{Binding MipecMachine.CanPausePanelSimulation}" Command="{Binding MipecMachine.ActionCommand}" CommandParameter="Pause" Margin="0,0,8,0" ToolTip="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MachineHintPause]}" ToolTipService.ShowOnDisabled="True" />
+                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrStartContinue]}" IsEnabled="{Binding MipecMachine.CanResumePanelSimulation}" Command="{Binding MipecMachine.ActionCommand}" CommandParameter="Start" Margin="0,0,8,0" ToolTip="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MachineHintStart]}" ToolTipService.ShowOnDisabled="True" />
+                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrStop]}" IsEnabled="{Binding MipecMachine.IsPanelSimulationOpen}" Command="{Binding MipecMachine.ActionCommand}" CommandParameter="Stop" Foreground="#B42318" ToolTip="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MachineHintStop]}" ToolTipService.ShowOnDisabled="True" />
                             <TextBlock Text="{Binding MipecMachine.ElapsedTime}" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="#486764" FontFamily="Consolas" />
                             <TextBlock Text="{Binding MipecMachine.Progress, StringFormat={}{0:0.0}%}" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="#486764" />
                             <TextBlock Text="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecPanelMagazineLabel]}" Margin="16,0,0,0" VerticalAlignment="Center" Foreground="#486764" />
                           </WrapPanel>
                           <WrapPanel Visibility="{Binding WegstrPanelSimulationVisibility}" Margin="0,8,0,0">
-                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrPause]}" Command="{Binding WegstrMachine.PauseCommand}" Margin="0,0,8,0" />
-                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrStartContinue]}" Command="{Binding WegstrMachine.StartCommand}" Margin="0,0,8,0" />
-                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrStop]}" Command="{Binding WegstrMachine.StopCommand}" Foreground="#B42318" />
+                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrPause]}" Command="{Binding WegstrMachine.PauseCommand}" Margin="0,0,8,0" ToolTip="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MachineHintPause]}" ToolTipService.ShowOnDisabled="True" />
+                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrStartContinue]}" Command="{Binding WegstrMachine.StartCommand}" Margin="0,0,8,0" ToolTip="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MachineHintStart]}" ToolTipService.ShowOnDisabled="True" />
+                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrStop]}" Command="{Binding WegstrMachine.StopCommand}" Foreground="#B42318" ToolTip="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MachineHintStop]}" ToolTipService.ShowOnDisabled="True" />
                             <TextBlock Text="{Binding WegstrMachine.ElapsedTime}" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="#486764" FontFamily="Consolas" />
                             <TextBlock Text="{Binding WegstrMachine.Progress, StringFormat={}{0:0.0}%}" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="#486764" />
                           </WrapPanel>
@@ -341,10 +360,10 @@
             </Grid>
            </Grid>
           </TabItem>
-          <TabItem Header="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrDirectTab]}" IsEnabled="{Binding CanUseWegstrTab}">
+          <TabItem Header="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrDirectTab]}" Tag="{Binding IsWegstrSessionActive}">
             <local:WegstrMachineView DataContext="{Binding WegstrMachine}" />
           </TabItem>
-          <TabItem Header="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecDirectTab]}">
+          <TabItem Header="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecDirectTab]}" Tag="{Binding IsMipecSessionActive}">
             <local:MipecMachineView DataContext="{Binding MipecMachine}" />
           </TabItem>
         </TabControl>

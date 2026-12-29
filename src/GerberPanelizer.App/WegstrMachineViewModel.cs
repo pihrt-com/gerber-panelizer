@@ -57,9 +57,15 @@ public sealed class WegstrMachineViewModel : ObservableObject, IAsyncDisposable
     private bool isSafetyNoticeVisible;
     private string elapsedTime = "00:00:00";
 
-    public WegstrMachineViewModel(Window owner, Func<WegstrProgramSet> preparePrograms, Func<WegstrDirectSettings> directSettings, Func<bool> isSafetyNoticeAcknowledged, Action acknowledgeSafetyNotice)
+    private readonly Func<bool>? reserveMachine;
+    private readonly Action? releaseMachine;
+
+    public WegstrMachineViewModel(Window owner, Func<WegstrProgramSet> preparePrograms, Func<WegstrDirectSettings> directSettings, Func<bool> isSafetyNoticeAcknowledged, Action acknowledgeSafetyNotice,
+        Func<bool>? validateMachine = null, Func<bool>? reserveMachine = null, Action? releaseMachine = null)
     {
         this.owner = owner;
+        this.reserveMachine = reserveMachine;
+        this.releaseMachine = releaseMachine;
         this.preparePrograms = preparePrograms;
         this.directSettings = directSettings;
         this.isSafetyNoticeAcknowledged = isSafetyNoticeAcknowledged;
@@ -74,7 +80,7 @@ public sealed class WegstrMachineViewModel : ObservableObject, IAsyncDisposable
         elapsedTimer.Tick += (_, _) => UpdateElapsedTime();
         LocalizationService.Instance.PropertyChanged += OnLocalizationChanged;
         RefreshPortsCommand = new(_ => RefreshPorts(), _ => !IsRunning && !IsManualMoving && !isConnecting);
-        PrepareCommand = new(_ => Prepare(), _ => !IsRunning && !IsManualMoving);
+        PrepareCommand = new(_ => { if (validateMachine?.Invoke() != false) Prepare(); }, _ => !IsRunning && !IsManualMoving);
         ConnectCommand = new(_ => Connect(), _ => !IsConnected && !IsRunning && !IsManualMoving && !isConnecting && (UseSimulator || !string.IsNullOrWhiteSpace(SelectedPort)));
         DisconnectCommand = new(_ => Disconnect(), _ => IsConnected && !IsRunning && !IsManualMoving && !isConnecting && !isStopping);
         // Surface probing is optional. Each run performs its own controller preflight
@@ -307,6 +313,7 @@ public sealed class WegstrMachineViewModel : ObservableObject, IAsyncDisposable
 
     private async void Connect()
     {
+        if (isConnecting || IsConnected || reserveMachine?.Invoke() == false) return;
         isConnecting = true;
         OnPropertyChanged(nameof(ConnectionModeEnabled));
         RefreshCommands();
@@ -348,6 +355,7 @@ public sealed class WegstrMachineViewModel : ObservableObject, IAsyncDisposable
         finally
         {
             isConnecting = false;
+            if (!IsConnected) releaseMachine?.Invoke();
             ApplyPendingSimulatorPreference();
             OnPropertyChanged(nameof(ConnectionModeEnabled));
             RefreshCommands();
@@ -379,6 +387,7 @@ public sealed class WegstrMachineViewModel : ObservableObject, IAsyncDisposable
         {
             IsSpindleOn = false;
             isConnecting = false;
+            if (!IsConnected) releaseMachine?.Invoke();
             ApplyPendingSimulatorPreference();
             OnPropertyChanged(nameof(ConnectionModeEnabled));
             RefreshCommands();
