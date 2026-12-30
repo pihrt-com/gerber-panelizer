@@ -356,7 +356,7 @@
     <sys:String x:Key="MipecToolFieldsHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Name, Typ, Durchmesser, Länge, Korrektur, Notiz und Magazinposition.</sys:String>
     <sys:String x:Key="MipecStatusReadyVisualOnly" xmlns:sys="clr-namespace:System;assembly=mscorlib">Die MIPEC-Oberfläche ist für die nächste Implementierungsphase vorbereitet. Physische Maschinensteuerung und alle Technologieaktionen sind deaktiviert.</sys:String>
     <sys:String x:Key="MipecSimulationHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">MIPEC läuft im Offline-Simulator.</sys:String>
-    <sys:String x:Key="MipecLiveHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Die Maschinenverbindung liest den Status der Steuerung. Bewegung, Referenzfahrt, Spindel und Werkzeugwechsel sind in diesem Modus deaktiviert.</sys:String>
+    <sys:String x:Key="MipecLiveHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Die Live-Verbindung identifiziert die Steuerung und liest ihren Status. Die Diagnose zeigt Schalterzustände, Spindeldrehzahl und Achskonfiguration. Bewegung, Referenzierung, Spindelsteuerung und Werkzeugwechsel bleiben deaktiviert.</sys:String>
     <sys:String x:Key="MipecLiveVectorIndex" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vektorindex: {0}</sys:String>
     <sys:String x:Key="MipecLiveConnecting" xmlns:sys="clr-namespace:System;assembly=mscorlib">Port wird geöffnet. Warten auf den MIPEC-Status…</sys:String>
     <sys:String x:Key="MipecLiveConnected" xmlns:sys="clr-namespace:System;assembly=mscorlib">Verbunden. Der MIPEC-Status wird gelesen.</sys:String>
@@ -616,4 +616,8 @@
     <sys:String x:Key="MipecLiveCalibrationInvalid" xmlns:sys="clr-namespace:System;assembly=mscorlib">Geben Sie alle vier Koordinaten für Platz {0} ein oder lassen Sie die Zeile leer.</sys:String>
     <sys:String x:Key="MipecLiveCalibrationDuplicate" xmlns:sys="clr-namespace:System;assembly=mscorlib">Jeder Magazinplatz benötigt eine eigene XY-Position.</sys:String>
     <sys:String x:Key="MipecLiveCalibrationFileError" xmlns:sys="clr-namespace:System;assembly=mscorlib">Die lokale Magazinkalibrierung konnte nicht gelesen oder gespeichert werden.</sys:String>
+    <sys:String x:Key="MipecLiveRawCoordinates" xmlns:sys="clr-namespace:System;assembly=mscorlib">XYZ-Rohwerte: {0}, {1}, {2}</sys:String>
+    <sys:String x:Key="MipecLiveRawIo" xmlns:sys="clr-namespace:System;assembly=mscorlib">Eingänge: 0x{0:X2} · Ausgänge: 0x{1:X2} · Abdeckung: 0x{2:X2}</sys:String>
+    <sys:String x:Key="MipecLiveReadouts" xmlns:sys="clr-namespace:System;assembly=mscorlib">Steuerungsdiagnose lesen</sys:String>
+    <sys:String x:Key="MipecLiveReadoutsHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Liest Schalterzustände, Spindeldrehzahl und die XYZ-Achskonfiguration. Die Ergebnisse stehen in der Diagnose und im Anwendungsprotokoll.</sys:String>
 </ResourceDictionary>

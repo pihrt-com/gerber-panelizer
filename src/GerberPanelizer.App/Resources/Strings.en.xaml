@@ -356,7 +356,7 @@
     <sys:String x:Key="MipecToolFieldsHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Name, type, diameter, length, offset, note, and magazine position.</sys:String>
     <sys:String x:Key="MipecStatusReadyVisualOnly" xmlns:sys="clr-namespace:System;assembly=mscorlib">The MIPEC interface is ready for the next implementation stage. Physical machine control and all technology actions are disabled.</sys:String>
     <sys:String x:Key="MipecSimulationHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">MIPEC is running in the offline simulator.</sys:String>
-    <sys:String x:Key="MipecLiveHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">The machine connection reads controller status. Motion, homing, spindle and tool changes are disabled in this mode.</sys:String>
+    <sys:String x:Key="MipecLiveHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">The live connection identifies the controller and reads its status. The diagnostic readout shows switch states, spindle speed and axis configuration. Motion, homing, spindle control and tool changes remain disabled.</sys:String>
     <sys:String x:Key="MipecLiveVectorIndex" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vector index: {0}</sys:String>
     <sys:String x:Key="MipecLiveConnecting" xmlns:sys="clr-namespace:System;assembly=mscorlib">Opening the port and waiting for MIPEC status…</sys:String>
     <sys:String x:Key="MipecLiveConnected" xmlns:sys="clr-namespace:System;assembly=mscorlib">Connected. Reading MIPEC status.</sys:String>
@@ -616,4 +616,8 @@
     <sys:String x:Key="MipecLiveCalibrationInvalid" xmlns:sys="clr-namespace:System;assembly=mscorlib">Station {0} needs four valid coordinates or an empty row.</sys:String>
     <sys:String x:Key="MipecLiveCalibrationDuplicate" xmlns:sys="clr-namespace:System;assembly=mscorlib">Each rack station needs a distinct XY position.</sys:String>
     <sys:String x:Key="MipecLiveCalibrationFileError" xmlns:sys="clr-namespace:System;assembly=mscorlib">The local rack calibration file could not be read or saved.</sys:String>
+    <sys:String x:Key="MipecLiveRawCoordinates" xmlns:sys="clr-namespace:System;assembly=mscorlib">Raw XYZ: {0}, {1}, {2}</sys:String>
+    <sys:String x:Key="MipecLiveRawIo" xmlns:sys="clr-namespace:System;assembly=mscorlib">Inputs: 0x{0:X2} · outputs: 0x{1:X2} · cover: 0x{2:X2}</sys:String>
+    <sys:String x:Key="MipecLiveReadouts" xmlns:sys="clr-namespace:System;assembly=mscorlib">Read controller diagnostics</sys:String>
+    <sys:String x:Key="MipecLiveReadoutsHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Reads switch states, spindle speed and XYZ axis configuration on the selected port. See Diagnostics and the application log.</sys:String>
 </ResourceDictionary>

@@ -13,7 +13,7 @@ using Microsoft.Win32;
 namespace GerberPanelizer.App;
 
 internal sealed record MipecSessionDiagnostic(TimeSpan Time, MipecState? State, string EventKey,
-    bool IsLive = false, MipecRecordedStatus? Sample = null, MipecState? PreviousState = null);
+    bool IsLive = false, MipecRecordedStatus? Sample = null, MipecState? PreviousState = null, MipecWireEvent? Wire = null);
 
 internal sealed class MipecDiagnosticsWindow : Window
 {
@@ -219,6 +219,9 @@ internal sealed class MipecDiagnosticsWindow : Window
 
     private static DiagnosticRow SessionRow(MipecSessionDiagnostic entry)
     {
+        if (entry.Wire is { } wire)
+            return new(FormatTime(entry.Time), wire.Direction, Hex(wire.Command), Hex(wire.Selector),
+                wire.Length, wire.Hex, wire.Details ?? L(entry.EventKey), null, null);
         var sample = entry.Sample;
         return WithSample(new(FormatTime(entry.Time),
             L(entry.IsLive ? "MipecLiveSource" : "WegstrSimulatorLabel"),

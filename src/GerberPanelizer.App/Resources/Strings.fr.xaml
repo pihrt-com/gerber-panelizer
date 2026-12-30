@@ -356,7 +356,7 @@
     <sys:String x:Key="MipecToolFieldsHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Nom, type, diamètre, longueur, correction, note et position du magasin.</sys:String>
     <sys:String x:Key="MipecStatusReadyVisualOnly" xmlns:sys="clr-namespace:System;assembly=mscorlib">L'interface MIPEC est prête pour la prochaine étape d'implémentation. Le contrôle physique de la machine et toutes les actions technologiques sont désactivés.</sys:String>
     <sys:String x:Key="MipecSimulationHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">MIPEC fonctionne dans le simulateur hors ligne.</sys:String>
-    <sys:String x:Key="MipecLiveHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">La connexion à la machine lit l’état du contrôleur. Les déplacements, la prise d’origine, la broche et le changement d’outil sont désactivés dans ce mode.</sys:String>
+    <sys:String x:Key="MipecLiveHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">La connexion identifie le contrôleur et lit son état. Le diagnostic affiche les états des interrupteurs, la vitesse de broche et la configuration des axes. Les mouvements, le référencement, la commande de broche et le changement d’outil restent désactivés.</sys:String>
     <sys:String x:Key="MipecLiveVectorIndex" xmlns:sys="clr-namespace:System;assembly=mscorlib">Index du vecteur : {0}</sys:String>
     <sys:String x:Key="MipecLiveConnecting" xmlns:sys="clr-namespace:System;assembly=mscorlib">Ouverture du port et attente de l’état MIPEC…</sys:String>
     <sys:String x:Key="MipecLiveConnected" xmlns:sys="clr-namespace:System;assembly=mscorlib">Connecté. Lecture de l’état MIPEC en cours.</sys:String>
@@ -616,4 +616,8 @@
     <sys:String x:Key="MipecLiveCalibrationInvalid" xmlns:sys="clr-namespace:System;assembly=mscorlib">Saisissez les quatre coordonnées du poste {0} ou laissez la ligne vide.</sys:String>
     <sys:String x:Key="MipecLiveCalibrationDuplicate" xmlns:sys="clr-namespace:System;assembly=mscorlib">Chaque poste du magasin doit avoir une position XY distincte.</sys:String>
     <sys:String x:Key="MipecLiveCalibrationFileError" xmlns:sys="clr-namespace:System;assembly=mscorlib">Impossible de lire ou d’enregistrer le fichier local d’étalonnage.</sys:String>
+    <sys:String x:Key="MipecLiveRawCoordinates" xmlns:sys="clr-namespace:System;assembly=mscorlib">XYZ bruts : {0}, {1}, {2}</sys:String>
+    <sys:String x:Key="MipecLiveRawIo" xmlns:sys="clr-namespace:System;assembly=mscorlib">Entrées : 0x{0:X2} · sorties : 0x{1:X2} · capot : 0x{2:X2}</sys:String>
+    <sys:String x:Key="MipecLiveReadouts" xmlns:sys="clr-namespace:System;assembly=mscorlib">Lire le diagnostic du contrôleur</sys:String>
+    <sys:String x:Key="MipecLiveReadoutsHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Lit les états des interrupteurs, la vitesse de broche et la configuration des axes XYZ. Les résultats figurent dans le diagnostic et le journal.</sys:String>
 </ResourceDictionary>

@@ -40,6 +40,14 @@ public sealed record MipecRecordedStatus(byte LeadingByte, byte StateCode, Mipec
 {
     public bool? CoverOpen => Payload.Length == MipecStatusParser.ReplyLength - 1 &&
         Payload.Span[0x2E] == 1 ? true : null;
+    public (int X, int Y, int Z)? RawPosition => Payload.Length == MipecStatusParser.ReplyLength - 1
+        ? (BinaryPrimitives.ReadInt32LittleEndian(Payload.Span),
+            BinaryPrimitives.ReadInt32LittleEndian(Payload.Span[4..]),
+            BinaryPrimitives.ReadInt32LittleEndian(Payload.Span[8..]))
+        : null;
+
+    public byte? InputBitmap => Payload.Length > 0x2D ? Payload.Span[0x2D] : null;
+    public byte? CoverCode => Payload.Length > 0x2E ? Payload.Span[0x2E] : null;
     public byte OutputBitmap => Payload.Length > 0x2C ? Payload.Span[0x2C] : (byte)0;
     public bool Output1 => (OutputBitmap & 0x01) != 0;
     public bool Output2 => (OutputBitmap & 0x02) != 0;

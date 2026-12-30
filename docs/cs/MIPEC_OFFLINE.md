@@ -21,7 +21,11 @@ Tlačítko **Import nástrojů** otevře výběr souboru JSON s databází Gerbe
 
 ## Příprava skutečného stroje MIPEC
 
-V kartě **Přímé řízení MIPEC** vypněte simulátor, vyberte port COM a navázejte spojení. Panelizer odesílá pouze stavový dotaz. Pojezdy, referování, příkazy vřetena a kleštiny, výměna nástroje, výroba i softwarový STOP zůstávají pro živé připojení zablokované.
+V kartě **Přímé řízení MIPEC** vypněte simulátor, vyberte port COM a navázejte spojení. Panelizer hledá známou identifikační odpověď na příkaz 0x0A při 1 250 000 a 115 200 Bd a potom průběžně čte páry stavových odpovědí 0x28. Surové XYZ jsou hodnoty řadiče bez převodu na milimetry. Pojezdy, referování, příkazy vřetena a kleštiny, výměna nástroje, výroba i softwarový STOP zůstávají pro živé připojení zablokované.
+
+Tlačítko **Načíst diagnostiku řadiče** přečte hodnotu spínačů příkazem 0x29, otáčky příkazem 0x83 a konfiguraci os X/Y/Z a číslo nakonfigurovaného vstupu tlaku příkazem 0x32. Číslo vstupu slouží v této verzi k diagnostice. Přiřazení bitů spínačům a význam všech vstupů a výstupů se dál ověřují. Živé dotazy běží ve stejné sériové relaci za sebou. Při chybě čtení relace skončí a údaje připravenosti se zneplatní.
+
+Okno **Diagnostika MIPEC** zobrazuje odeslané a přijaté bajty a údaje o neúplných nebo neočekávaných odpovědích. Stejné bajty najdete pod značkou MIPEC v `gerber-panelizer.log` a jeho předchozí rotované verzi. Log se ukládá vedle programu, pokud tam má zápis, jinak do `%LOCALAPPDATA%\GerberPanelizer\logs`. Záznam obsahuje čas UTC a společný identifikátor relace. Export z okna dál vynechává surová data.
 
 Vyberte skutečně upnutý nástroj v knihovně a stiskněte **Potvrdit upnutý nástroj**. K potvrzení musí řadič hlásit klid. Panelizer označí číslo nástroje jako potvrzené obsluhou. Potvrzení zanikne při odpojení, zastaralém vzorku, ohlášeném otevření krytu, změně indexu vektorů, změně výstupů, přechodu z klidu nebo ručním zrušení. Po připojení je stav nástroje vždy neznámý.
 

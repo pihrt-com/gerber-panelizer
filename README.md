@@ -63,7 +63,7 @@ Select the matching factory work area in the **Panel** tab before connecting to 
 
 The updater removes obsolete installer downloads from its private cache when the app starts after an update.
 
-See the [MIPEC guide (Czech)](docs/cs/MIPEC_OFFLINE.md) for tool entry and magazine selection, the passive capture format, diagnostics, and panel job preview.
+See the [MIPEC guide (Czech)](docs/cs/MIPEC_OFFLINE.md) for tool entry and magazine selection, the passive capture format, live controller readouts and TX/RX logs, and panel job preview.
 
 Use the live MIPEC setup to record an operator-confirmed spindle tool and store measured rack coordinates locally. The serial connection remains status-only. The MIPEC guide includes a passive USB capture procedure for TrackMaker.
 

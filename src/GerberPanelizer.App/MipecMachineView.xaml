@@ -135,6 +135,9 @@
                             <Button Content="{Binding ConnectionButtonText}" Style="{StaticResource MipecPrimaryButton}" Command="{Binding ActionCommand}" CommandParameter="Connect" Margin="0,10,0,7" ToolTip="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MachineHintConnect]}" ToolTipService.ShowOnDisabled="True" />
                             <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[WegstrDisconnect]}" Command="{Binding ActionCommand}" CommandParameter="Disconnect" ToolTip="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MachineHintDisconnect]}" ToolTipService.ShowOnDisabled="True" />
                             <TextBlock Text="{Binding LiveVectorIndex, Mode=OneWay}" Style="{StaticResource MipecMutedText}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding LiveRawCoordinates, Mode=OneWay}" Style="{StaticResource MipecMutedText}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding LiveRawIo, Mode=OneWay}" Style="{StaticResource MipecMutedText}" TextWrapping="Wrap" />
+                            <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecLiveReadouts]}" Command="{Binding ActionCommand}" CommandParameter="LiveReadouts" Visibility="{Binding HardwareControlsVisibility}" Margin="0,6,0,0" ToolTip="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecLiveReadoutsHint]}" ToolTipService.ShowOnDisabled="True" />
                             <StackPanel Margin="0,10,0,0" Visibility="{Binding HardwareControlsVisibility}">
                                 <TextBlock Text="{Binding LiveToolLabel, Mode=OneWay}" Style="{StaticResource MipecStatusValue}" TextWrapping="Wrap" />
                                 <Button Command="{Binding ActionCommand}" CommandParameter="LiveConfirmTool" Style="{StaticResource MipecWrappingButton}" Margin="0,7,0,0"

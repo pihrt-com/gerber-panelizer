@@ -356,7 +356,7 @@
     <sys:String x:Key="MipecToolFieldsHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Název, typ, průměr, délka, korekce, poznámka a pozice zásobníku.</sys:String>
     <sys:String x:Key="MipecStatusReadyVisualOnly" xmlns:sys="clr-namespace:System;assembly=mscorlib">Rozhraní MIPEC je připravené pro další etapu implementace. Fyzické řízení stroje a všechny technologické akce jsou vypnuté.</sys:String>
     <sys:String x:Key="MipecSimulationHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">MIPEC běží v offline simulátoru.</sys:String>
-    <sys:String x:Key="MipecLiveHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Připojení ke stroji čte stav řadiče. Pohyb, referování, vřeteno a výměna nástroje jsou v tomto režimu vypnuté.</sys:String>
+    <sys:String x:Key="MipecLiveHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Živé připojení identifikuje řadič a čte jeho stav. Diagnostické čtení zobrazí spínače, otáčky a konfiguraci os. Pohyb, referování, vřeteno a výměna nástroje zůstávají vypnuté.</sys:String>
     <sys:String x:Key="MipecLiveVectorIndex" xmlns:sys="clr-namespace:System;assembly=mscorlib">Index vektorů: {0}</sys:String>
     <sys:String x:Key="MipecLiveConnecting" xmlns:sys="clr-namespace:System;assembly=mscorlib">Otevírám port a čekám na stav MIPEC…</sys:String>
     <sys:String x:Key="MipecLiveConnected" xmlns:sys="clr-namespace:System;assembly=mscorlib">Připojeno. Čtení stavu MIPEC je aktivní.</sys:String>
@@ -616,4 +616,8 @@
     <sys:String x:Key="MipecLiveCalibrationInvalid" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte všechny čtyři souřadnice pozice {0}, nebo nechte celý řádek prázdný.</sys:String>
     <sys:String x:Key="MipecLiveCalibrationDuplicate" xmlns:sys="clr-namespace:System;assembly=mscorlib">Každá pozice zásobníku musí mít vlastní souřadnice XY.</sys:String>
     <sys:String x:Key="MipecLiveCalibrationFileError" xmlns:sys="clr-namespace:System;assembly=mscorlib">Místní soubor kalibrace zásobníku nelze načíst nebo uložit.</sys:String>
+    <sys:String x:Key="MipecLiveRawCoordinates" xmlns:sys="clr-namespace:System;assembly=mscorlib">Surové XYZ: {0}, {1}, {2}</sys:String>
+    <sys:String x:Key="MipecLiveRawIo" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vstupy: 0x{0:X2} · výstupy: 0x{1:X2} · kryt: 0x{2:X2}</sys:String>
+    <sys:String x:Key="MipecLiveReadouts" xmlns:sys="clr-namespace:System;assembly=mscorlib">Načíst diagnostiku řadiče</sys:String>
+    <sys:String x:Key="MipecLiveReadoutsHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Na vybraném portu přečte spínače, otáčky a konfiguraci os X, Y a Z. Výsledek je v diagnostice a v logu.</sys:String>
 </ResourceDictionary>

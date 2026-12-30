@@ -32,7 +32,8 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     private readonly Action? releaseMachine;
     private readonly Func<PcbSize>? panelWorkArea;
     private readonly Func<string[]> getPortNames;
-    private readonly Func<string, IProgress<MipecRecordedStatus>, CancellationToken, Task> monitorMachine;
+    private readonly Func<string, IProgress<MipecRecordedStatus>, CancellationToken, Task>? monitorMachine;
+    private int inspectionPending;
     private readonly ObservableCollection<MipecSessionDiagnostic> diagnostics = [];
     private readonly Stopwatch diagnosticClock = Stopwatch.StartNew();
     private MipecState? lastState;
@@ -73,7 +74,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         this.reserveMachine = reserveMachine;
         this.releaseMachine = releaseMachine;
         this.getPortNames = getPortNames ?? ComPortDiscovery.GetNames;
-        this.monitorMachine = monitorMachine ?? MipecStatusConnection.MonitorAsync;
+        this.monitorMachine = monitorMachine;
         this.libraryPath = libraryPath ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "GerberPanelizer", "mipec-tools.json");
         calibrationPath = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(this.libraryPath))!, "mipec-rack-calibration.json");
@@ -196,6 +197,11 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         : L($"MipecState{(UseSimulator ? Snapshot.State : liveStatus?.State ?? MipecState.Unknown)}");
     public string LiveVectorIndex => liveStatus is { } sample
         ? string.Format(CultureInfo.CurrentCulture, L("MipecLiveVectorIndex"), sample.VectorIndex) : string.Empty;
+    public string LiveRawCoordinates => liveStatus?.RawPosition is { } p && liveStatus.State is not MipecState.NotReferenced and not MipecState.Referencing
+        ? string.Format(CultureInfo.CurrentCulture, L("MipecLiveRawCoordinates"), p.X, p.Y, p.Z) : string.Empty;
+    public string LiveRawIo => liveStatus is { } sample
+        ? string.Format(CultureInfo.CurrentCulture, L("MipecLiveRawIo"), sample.InputBitmap, sample.OutputBitmap, sample.CoverCode)
+        : string.Empty;
     public string Cover => SimulatorConnected ? Flag(Snapshot.CoverClosed) : L(CoverStatusKey(liveStatus));
     internal static string CoverStatusKey(MipecRecordedStatus? sample) =>
         sample?.CoverOpen == true ? "MipecCoverOpen" : "MipecCoverUnconfirmed";
@@ -264,6 +270,8 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
             "ImportTools" => CanChangeMode,
             "ExportTools" => libraryReadable,
             "Diagnostics" => true,
+            "LiveReadouts" => !UseSimulator && liveStatus is not null && monitorMachine is null &&
+                machineSession is { IsCancellationRequested: false } && Volatile.Read(ref inspectionPending) == 0,
             "LiveConfirmTool" => !UseSimulator && SelectedTool is not null && liveTool.CanConfirm(diagnosticClock.Elapsed),
             "LiveClearTool" => !UseSimulator && liveTool.ToolNumber.HasValue,
             "LiveCalibration" => !UseSimulator,
@@ -325,6 +333,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
             case "ImportTools": ImportTools(); break;
             case "ExportTools": ExportTools(); break;
             case "Diagnostics": new MipecDiagnosticsWindow(owner, diagnostics).ShowDialog(); break;
+            case "LiveReadouts": Volatile.Write(ref inspectionPending, 1); break;
             case "LiveConfirmTool": ConfirmLiveTool(); break;
             case "LiveClearTool": liveTool.Clear(); break;
             case "LiveCalibration": EditLiveCalibration(); break;
@@ -436,6 +445,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     {
         using var session = new CancellationTokenSource();
         machineSession = session;
+        Volatile.Write(ref inspectionPending, 0);
         liveTool.Reset();
         liveEvidenceTimer.Start();
         status = "MipecLiveConnecting";
@@ -456,7 +466,20 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
 
         try
         {
-            await monitorMachine(port, progress, session.Token);
+            if (monitorMachine is not null)
+            {
+                await monitorMachine(port, progress, session.Token);
+            }
+            else
+            {
+                var wire = new Progress<MipecWireEvent>(frame =>
+                {
+                    if (disposed || !ReferenceEquals(machineSession, session)) return;
+                    AppendDiagnostic(new(diagnosticClock.Elapsed, null, "MipecLiveSource", IsLive: true, Wire: frame));
+                });
+                await MipecStatusConnection.MonitorAsync(port, progress, wire,
+                    () => Interlocked.Exchange(ref inspectionPending, 0) != 0, session.Token);
+            }
             status = "MipecLiveDisconnected";
         }
         catch (OperationCanceledException) when (session.IsCancellationRequested)
