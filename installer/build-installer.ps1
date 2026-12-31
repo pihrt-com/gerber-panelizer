@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$Version = '0.3.21',
+    [string]$Version = '0.3.22',
     [string]$OutputDirectory = (Join-Path $PSScriptRoot '..\artifacts\installer'),
     [switch]$CleanPublish
 )

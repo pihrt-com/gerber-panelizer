@@ -471,9 +471,8 @@
     <sys:String x:Key="PanelPinLegend" xmlns:sys="clr-namespace:System;assembly=mscorlib">Stifte Ø4 mm mit 12,5 mm Sperrradius</sys:String>
     <sys:String x:Key="PanelPinCollision" xmlns:sys="clr-namespace:System;assembly=mscorlib">Eine Platine überlappt einen MIPEC-Fixierstift.</sys:String>
     <sys:String x:Key="MipecLubricate" xmlns:sys="clr-namespace:System;assembly=mscorlib">Spindellager schmieren</sys:String>
-    <sys:String x:Key="MipecLubricationConfirmTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Befindet sich Werkzeug T{0} in der simulierten Spannzange?</sys:String>
     <sys:String x:Key="MipecLubricationLoadTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Die simulierte Spannzange ist leer. Werkzeug T{0} aus dem Magazin aufnehmen?</sys:String>
-    <sys:String x:Key="MipecLubricationConfirmStart" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulierte Schmierung mit Werkzeug T{0} starten?</sys:String>
+    <sys:String x:Key="MipecLubricationConfirmStart" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulierte Schmierung in neun Etappen mit T{0} starten? Gesamtdauer {1}.</sys:String>
     <sys:String x:Key="MipecLubricationNoTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Im simulierten Magazin ist kein Werkzeug verfügbar.</sys:String>
     <sys:String x:Key="MipecLubricationRunning" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulierte Schmierung läuft.</sys:String>
     <sys:String x:Key="MipecLubricationCompleted" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulierte Schmierung abgeschlossen.</sys:String>
@@ -532,7 +531,7 @@
     <sys:String x:Key="MachineHintLubricate" xmlns:sys="clr-namespace:System;assembly=mscorlib">Öffnet den Schmierablauf der Spindel im Simulator.</sys:String>
     <sys:String x:Key="MachineHintOpen" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simuliert das Öffnen der Spannzange.</sys:String>
     <sys:String x:Key="MachineHintClose" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simuliert das Schließen der Spannzange.</sys:String>
-    <sys:String x:Key="MachineHintRelease" xmlns:sys="clr-namespace:System;assembly=mscorlib">Löst das Werkzeug in der simulierten Spindel.</sys:String>
+    <sys:String x:Key="MachineHintRelease" xmlns:sys="clr-namespace:System;assembly=mscorlib">Im Simulator die Spannzange öffnen und das Werkzeug ohne Maschinenbewegung entnehmen. Manuelles Zurücklegen an der gewählten Magazinposition erfassen.</sys:String>
     <sys:String x:Key="MachineHintStart" xmlns:sys="clr-namespace:System;assembly=mscorlib">Startet den vorbereiteten Vorgang oder setzt ihn nach einer Pause fort.</sys:String>
     <sys:String x:Key="MachineHintPause" xmlns:sys="clr-namespace:System;assembly=mscorlib">Pausiert den aktuellen Vorgang, damit er fortgesetzt werden kann.</sys:String>
     <sys:String x:Key="MachineHintStop" xmlns:sys="clr-namespace:System;assembly=mscorlib">Bricht den aktuellen Vorgang ab.</sys:String>
@@ -627,4 +626,11 @@
     <sys:String x:Key="MipecDiagnosticValue" xmlns:sys="clr-namespace:System;assembly=mscorlib">Wert</sys:String>
     <sys:String x:Key="MipecDiagnosticRefresh" xmlns:sys="clr-namespace:System;assembly=mscorlib">Steuerungsdaten lesen</sys:String>
     <sys:String x:Key="MipecDiagnosticOverview" xmlns:sys="clr-namespace:System;assembly=mscorlib">Aktueller Zustand</sys:String>
+    <sys:String x:Key="MipecSpindleRunning" xmlns:sys="clr-namespace:System;assembly=mscorlib">Eingeschaltet</sys:String>
+    <sys:String x:Key="MipecSpindleStopped" xmlns:sys="clr-namespace:System;assembly=mscorlib">Ausgeschaltet</sys:String>
+    <sys:String x:Key="MipecRestoreTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Manuell in Position einsetzen</sys:String>
+    <sys:String x:Key="MipecRestoreToolHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Im Simulator ein manuell entnommenes Werkzeug als in seine gewählte zugewiesene Position zurückgelegt markieren. Keine Bewegung und kein Schließen der Spannzange.</sys:String>
+    <sys:String x:Key="MipecRestoreToolConfirm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Manuelles Einsetzen von T{0} in die simulierte Position {1} bestätigen?</sys:String>
+    <sys:String x:Key="MipecLubricationPhaseRunning" xmlns:sys="clr-namespace:System;assembly=mscorlib">Etappe {0}/{1}: Spindel eingeschaltet, {2} % · Etappe noch {3} · insgesamt noch {4}</sys:String>
+    <sys:String x:Key="MipecLubricationPhasePause" xmlns:sys="clr-namespace:System;assembly=mscorlib">Etappe {0}/{1}: Pause, Spindel ausgeschaltet · Pause noch {3} · insgesamt noch {4}</sys:String>
 </ResourceDictionary>

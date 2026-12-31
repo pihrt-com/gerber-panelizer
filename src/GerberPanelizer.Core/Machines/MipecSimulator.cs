@@ -3,12 +3,15 @@ using GerberPanelizer.Core.Geometry;
 namespace GerberPanelizer.Core.Machines.Mipec;
 
 public enum MipecState { Initializing, Emergency, NotReferenced, Referencing, Idle, Active, Braking, Pause, Waiting, NoAir, Unknown }
-public enum MipecAction { Reference, Jog, Zero, GoToZero, SpindleOn, SpindleOff, Open, Close, Take, Return, Change, Release, Start, Pause, Stop, Recover, Advance }
+public enum MipecAction { Reference, Jog, Zero, GoToZero, SpindleOn, SpindleOff, Open, Close, Take, Return, Change, Release, RestoreTool, Start, Pause, Stop, Recover, Advance }
 public enum MipecOccupancy { Unknown, Empty, Occupied }
 public enum MipecSpindleTool { Unknown, Empty, Loaded, Changing, Error }
 public enum MipecFault { Cover, Air, Reference, Emergency }
 public readonly record struct MipecPosition(double X, double Y, double Z);
 public sealed record MipecSlot(int Position, MipecTool? Assignment, MipecOccupancy Occupancy);
+public sealed record MipecLubricationStage(int SpeedPercent, int Seconds);
+public sealed record MipecLubricationRun(int Stage, int StageCount, int SpeedPercent,
+    TimeSpan StageRemaining, TimeSpan Remaining, double Progress);
 public sealed record MipecReferenceRun(bool ZOnly, double Progress, string? ResultKey);
 public sealed record MipecSnapshot(bool Connected, MipecState State, bool? Referenced, bool? CoverClosed,
     bool? AirAvailable, bool? ColletClosed, bool SpindleOn, MipecSpindleTool ToolState,
@@ -47,14 +50,13 @@ public static class MipecSafetyInterlocks
         if (action != MipecAction.Reference && state.Referenced != true) return "MipecBlockedReference";
         if (!inventoryKnown || !toolMatches) return "MipecBlockedTool";
         if (!positionAllowed) return "MipecBlockedRange";
-        var mayHaveOpenCollet = action is MipecAction.Close or MipecAction.Release or MipecAction.Advance ||
+        var mayHaveOpenCollet = action is MipecAction.Close or MipecAction.Release or MipecAction.RestoreTool or MipecAction.Advance ||
             action == MipecAction.Start && state.State == MipecState.Pause;
         if (state.ColletClosed is null || !mayHaveOpenCollet && state.ColletClosed != true)
             return "MipecBlockedCollet";
         if (action == MipecAction.SpindleOn && !HasSecuredTool(state)) return "MipecBlockedTool";
-        if (action == MipecAction.Release && state.ColletClosed != false) return "MipecBlockedCollet";
         if (state.SpindleOn && action is MipecAction.Reference or MipecAction.Open or MipecAction.Close or
-            MipecAction.Take or MipecAction.Return or MipecAction.Change or MipecAction.Release)
+            MipecAction.Take or MipecAction.Return or MipecAction.Change or MipecAction.Release or MipecAction.RestoreTool)
             return "MipecBlockedSpindle";
         if (action == MipecAction.Start && (state.Total <= 0 || state.Progress >= state.Total))
             return "MipecBlockedJob";
@@ -78,11 +80,18 @@ public sealed class MipecSimulator
     private MipecPosition referenceStart;
     private const int ReferenceTickCount = 10;
     private int referenceTick;
-    private int lubricationTicksRemaining;
+    public static IReadOnlyList<MipecLubricationStage> LubricationStages { get; } = Array.AsReadOnly<MipecLubricationStage>([
+        new(25, 10), new(40, 10), new(60, 20), new(0, 10), new(40, 10),
+        new(60, 10), new(0, 10), new(60, 10), new(80, 20),
+    ]);
+    public static TimeSpan LubricationDuration => TimeSpan.FromSeconds(LubricationStages.Sum(stage => stage.Seconds));
+    private int lubricationStage;
+    private TimeSpan lubricationStageElapsed;
+    public MipecLubricationRun? LubricationRun { get; private set; }
     public MipecSnapshot Snapshot { get; private set; } = Offline();
     public MipecReferenceRun? ReferenceRun { get; private set; }
     public bool IsReferencing => ReferenceRun is { ResultKey: null };
-    public bool IsLubricating => lubricationTicksRemaining > 0;
+    public bool IsLubricating => LubricationStatusKey == "MipecLubricationRunning";
     public string? LubricationStatusKey { get; private set; }
     public bool IsReturningToZero => returnWaypoints.Count > 0;
     public bool IsPanelSimulationOpen => panelPlayback is not null && Snapshot.State is MipecState.Active or MipecState.Pause;
@@ -117,6 +126,7 @@ public sealed class MipecSimulator
         missingTools.Clear();
         ReferenceRun = null;
         LubricationStatusKey = null;
+        LubricationRun = null;
         Publish(Offline() with { Connected = true, State = MipecState.Initializing });
         Publish(Snapshot with { State = MipecState.NotReferenced, Referenced = false, CoverClosed = true,
             AirAvailable = true, ColletClosed = true, ToolState = MipecSpindleTool.Empty });
@@ -184,6 +194,7 @@ public sealed class MipecSimulator
             MipecAction.Take => slotOccupied && Snapshot.ToolNumber is null,
             MipecAction.Change => slotOccupied,
             MipecAction.Return or MipecAction.Release => Snapshot.ToolNumber.HasValue,
+            MipecAction.RestoreTool => slotTool is not null && missingTools.Contains(slotTool.Number) && slotTool.Number != Snapshot.ToolNumber,
             MipecAction.Start => panelPlayback is { } playback && playback.RequiredTools.All(HasAssignedTool) && playback.ToolsMatchLibrary(library.Tools) &&
                 (Snapshot.ToolNumber is not int held || HasAssignedTool(held)),
             MipecAction.Advance => panelPlayback is not null,
@@ -238,8 +249,12 @@ public sealed class MipecSimulator
                 Publish(state with { ToolState = MipecSpindleTool.Changing });
                 if (action == MipecAction.Release && state.ToolNumber is int released)
                     missingTools.Add(released);
-                Publish(state with { ToolNumber = tool, ColletClosed = true,
+                Publish(state with { ToolNumber = tool, ColletClosed = action != MipecAction.Release,
                     ToolState = tool.HasValue ? MipecSpindleTool.Loaded : MipecSpindleTool.Empty });
+                break;
+            case MipecAction.RestoreTool:
+                missingTools.Remove(library.Tools.Single(item => item.Slot == slot).Number);
+                Publish(state);
                 break;
             case MipecAction.Start:
                 if (state.State != MipecState.Pause)
@@ -325,24 +340,56 @@ public sealed class MipecSimulator
         var reason = Check(MipecAction.SpindleOn);
         if (reason is not null) return reason;
         if (Snapshot.SpindleOn) return "MipecBlockedSpindle";
-        lubricationTicksRemaining = 30;
+        lubricationStage = 0;
+        lubricationStageElapsed = TimeSpan.Zero;
         LubricationStatusKey = "MipecLubricationRunning";
+        UpdateLubricationRun();
         Publish(Snapshot with { SpindleOn = true });
         return null;
     }
 
-    public void AdvanceLubrication()
+    public void AdvanceLubrication() => AdvanceLubrication(TimeSpan.FromMilliseconds(DefaultSimulationIntervalMs));
+
+    public void AdvanceLubrication(TimeSpan elapsed)
     {
-        if (!IsLubricating || --lubricationTicksRemaining > 0) return;
-        LubricationStatusKey = "MipecLubricationCompleted";
-        Publish(Snapshot with { SpindleOn = false });
+        if (elapsed < TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(elapsed));
+        if (!IsLubricating || elapsed == TimeSpan.Zero) return;
+        while (IsLubricating && elapsed > TimeSpan.Zero)
+        {
+            var duration = TimeSpan.FromSeconds(LubricationStages[lubricationStage].Seconds);
+            var remaining = duration - lubricationStageElapsed;
+            var consumed = elapsed < remaining ? elapsed : remaining;
+            lubricationStageElapsed += consumed;
+            elapsed -= consumed;
+            if (lubricationStageElapsed == duration)
+            {
+                if (lubricationStage == LubricationStages.Count - 1)
+                {
+                    LubricationStatusKey = "MipecLubricationCompleted";
+                    LubricationRun = new(lubricationStage + 1, LubricationStages.Count,
+                        0, TimeSpan.Zero, TimeSpan.Zero, 100);
+                    break;
+                }
+                lubricationStage++;
+                lubricationStageElapsed = TimeSpan.Zero;
+            }
+            UpdateLubricationRun();
+        }
+        Publish(Snapshot with { SpindleOn = IsLubricating && LubricationStages[lubricationStage].SpeedPercent > 0 });
+    }
+
+    private void UpdateLubricationRun()
+    {
+        var stage = LubricationStages[lubricationStage];
+        var stageRemaining = TimeSpan.FromSeconds(stage.Seconds) - lubricationStageElapsed;
+        var remaining = stageRemaining + TimeSpan.FromSeconds(LubricationStages.Skip(lubricationStage + 1).Sum(next => next.Seconds));
+        LubricationRun = new(lubricationStage + 1, LubricationStages.Count, stage.SpeedPercent,
+            stageRemaining, remaining, (LubricationDuration - remaining).TotalSeconds / LubricationDuration.TotalSeconds * 100);
     }
 
     private void StopLubrication()
     {
-        if (!IsLubricating) return;
-        lubricationTicksRemaining = 0;
-        LubricationStatusKey = "MipecLubricationInterrupted";
+        if (IsLubricating) LubricationStatusKey = "MipecLubricationInterrupted";
     }
 
     public string? PreparePanelSimulation(MipecPanelSimulation plan, int simulationIntervalMs = DefaultSimulationIntervalMs,

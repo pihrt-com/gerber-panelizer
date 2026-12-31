@@ -22,6 +22,8 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     private readonly DispatcherTimer returnTimer;
     private readonly DispatcherTimer elapsedTimer;
     private readonly Stopwatch jobClock = new();
+    private readonly Stopwatch lubricationClock = new();
+    private readonly Func<string, string, bool> confirmAction;
     private double progress;
     private readonly Func<IReadOnlyList<BoardPlacement>?>? panelForPreview;
     private readonly Func<bool>? panelSimulationAvailable;
@@ -60,10 +62,13 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         Func<IReadOnlyList<BoardPlacement>?>? panelForPreview = null, Func<string[]>? getPortNames = null,
         Func<string, IProgress<MipecRecordedStatus>, CancellationToken, Task>? monitorMachine = null,
         Func<bool>? panelSimulationAvailable = null, Func<PcbSize>? panelWorkArea = null,
-        Func<bool>? validateMachine = null, Func<bool>? reserveMachine = null, Action? releaseMachine = null)
+        Func<bool>? validateMachine = null, Func<bool>? reserveMachine = null, Action? releaseMachine = null,
+        Func<string, string, bool>? confirmAction = null)
     {
         this.owner = owner;
         this.settings = settings;
+        this.confirmAction = confirmAction ?? ((message, title) => MessageBox.Show(owner, message, title,
+            MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes);
         useSimulator = settings().MipecUseSimulator;
         this.panelForPreview = panelForPreview;
         this.panelSimulationAvailable = panelSimulationAvailable;
@@ -84,7 +89,12 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         returnTimer.Tick += (_, _) =>
         {
             if (simulator.IsReferencing) simulator.AdvanceReference();
-            else if (simulator.IsLubricating) simulator.AdvanceLubrication();
+            else if (simulator.IsLubricating)
+            {
+                var elapsed = lubricationClock.Elapsed;
+                lubricationClock.Restart();
+                simulator.AdvanceLubrication(elapsed);
+            }
             else AdvanceReturnToZero();
         };
         ActionCommand = new(Perform, CanPerform);
@@ -218,13 +228,18 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
             return $"{scope} · {result}";
         }
     }
-    public string LubricationStatus => simulator.LubricationStatusKey is { } key ? L(key) : string.Empty;
+    public string LubricationStatus => simulator.IsLubricating && simulator.LubricationRun is { } run
+        ? string.Format(CultureInfo.CurrentCulture, L(run.SpeedPercent == 0 ? "MipecLubricationPhasePause" : "MipecLubricationPhaseRunning"),
+            run.Stage, run.StageCount, run.SpeedPercent, RemainingTime(run.StageRemaining), RemainingTime(run.Remaining))
+        : simulator.LubricationStatusKey is { } key ? L(key) : string.Empty;
+    public double LubricationProgress => simulator.LubricationRun?.Progress ?? 0;
+    private static string RemainingTime(TimeSpan time) => TimeSpan.FromSeconds(Math.Ceiling(time.TotalSeconds)).ToString(@"mm\:ss", CultureInfo.InvariantCulture);
     public Visibility LubricationStatusVisibility => UseSimulator && simulator.LubricationStatusKey is not null
         ? Visibility.Visible : Visibility.Collapsed;
     public string Air => Flag(Snapshot.AirAvailable);
     public string Referenced => Flag(Snapshot.Referenced);
     public string Collet => !SimulatorConnected ? string.Empty : Snapshot.ColletClosed switch { true => L("MipecColletClosed"), false => L("MipecColletOpen"), null => L("MipecUnknown") };
-    public string Spindle => Snapshot.Connected ? Flag(Snapshot.SpindleOn) : L("MipecUnknown");
+    public string Spindle => SimulatorConnected ? L(Snapshot.SpindleOn ? "MipecSpindleRunning" : "MipecSpindleStopped") : string.Empty;
     public string Tool => !SimulatorConnected ? string.Empty : Snapshot.ToolState == MipecSpindleTool.Loaded ? $"T{Snapshot.ToolNumber}" : L($"MipecTool{Snapshot.ToolState}");
     public string X => Position(Snapshot.Position.X, Snapshot.Origin.X);
     public string Y => Position(Snapshot.Position.Y, Snapshot.Origin.Y);
@@ -290,6 +305,9 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         {
             if (action == MipecAction.SpindleOn && Snapshot.ToolState == MipecSpindleTool.Empty &&
                 !OfferSimulatorTool(L("MipecSpindleOn"))) return;
+            if (action == MipecAction.RestoreTool &&
+                simulator.Slots[SelectedSlot].Assignment is { } restored &&
+                !confirmAction(string.Format(CultureInfo.CurrentCulture, L("MipecRestoreToolConfirm"), restored.Number, SelectedSlot + 1), L("MipecRestoreTool"))) return;
             Run(action, axis, delta);
             return;
         }
@@ -357,19 +375,11 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     private void LubricateSpindle()
     {
         var title = L("MipecLubricate");
-        if (Snapshot.ToolNumber is int current)
-        {
-            if (!ConfirmStep("MipecLubricationConfirmTool", current)) return;
-        }
-        else if (!OfferSimulatorTool(title)) return;
-
-        if (Snapshot.ToolNumber is int loaded && ConfirmStep("MipecLubricationConfirmStart", loaded) &&
+        if (Snapshot.ToolNumber is null && !OfferSimulatorTool(title)) return;
+        if (Snapshot.ToolNumber is int loaded && confirmAction(string.Format(CultureInfo.CurrentCulture,
+                L("MipecLubricationConfirmStart"), loaded, RemainingTime(MipecSimulator.LubricationDuration)), title) &&
             simulator.StartLubrication() is { } reason)
             ShowSpindleError(title, reason);
-
-        bool ConfirmStep(string key, int number) => MessageBox.Show(owner, string.Format(L(key), number), title,
-            MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
-
     }
 
     private bool OfferSimulatorTool(string title)
@@ -380,8 +390,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
             ShowSpindleError(title, "MipecLubricationNoTool");
             return false;
         }
-        if (MessageBox.Show(owner, string.Format(L("MipecLubricationLoadTool"), tool.Number), title,
-                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+        if (!confirmAction(string.Format(L("MipecLubricationLoadTool"), tool.Number), title))
             return false;
         if (simulator.Execute(MipecAction.Take, slot: candidate.Position) is not { } reason) return true;
         ShowSpindleError(title, reason);
@@ -506,6 +515,8 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
 
     private void SimulatorChanged()
     {
+        if (simulator.IsLubricating) { if (!lubricationClock.IsRunning) lubricationClock.Start(); }
+        else lubricationClock.Reset();
         var block = simulator.Check(MipecAction.Jog, "X");
         if (lastState != Snapshot.State) AddDiagnostic(null);
         if (block is not null && block != lastBlock) AddDiagnostic(block);
@@ -645,6 +656,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         elapsedTimer.Stop();
 
         jobClock.Stop();
+        lubricationClock.Stop();
         LocalizationService.Instance.PropertyChanged -= LanguageChanged;
     }
 }

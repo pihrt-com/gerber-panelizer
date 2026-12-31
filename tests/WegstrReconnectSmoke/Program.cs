@@ -163,6 +163,8 @@ internal static class Program
             string[] portNames = ["COM9", "COM4"];
             string? openedPort = null;
             IProgress<MipecRecordedStatus>? liveProgress = null;
+            var confirmations = new List<string>();
+            var allowConfirmation = true;
             var reply = new TaskCompletionSource<MipecRecordedStatus>(TaskCreationOptions.RunContinuationsAsynchronously);
             using var vm = new MipecViewModel(owner, () => configuration, path, () => [], () => portNames,
                 async (port, progress, token) =>
@@ -171,13 +173,14 @@ internal static class Program
                     liveProgress = progress;
                     progress.Report(await reply.Task.WaitAsync(token));
                     await Task.Delay(Timeout.Infinite, token);
-                });
+                }, confirmAction: (message, _) => { confirmations.Add(message); return allowConfirmation; });
             var view = new MipecMachineView { DataContext = vm };
             Window? faultDiagnostics = null;
             foreach (var language in new[] { "cs", "en", "de", "fr" })
             {
                 LocalizationService.Instance.SetLanguage(language);
                 Render();
+                CheckCardAlignment();
                 var connect = ButtonFor("Connect");
                 if (!Equals(connect.Content, LocalizationService.Instance["WegstrConnect"]))
                     throw new Exception($"Incorrect shared connect label in {language}");
@@ -361,6 +364,54 @@ internal static class Program
             Execute("Take");
             if (magazine.SelectedIndex != 0 || vm.MagazinePositions[0].Occupancy != MipecOccupancy.Empty)
                 throw new Exception("Taking the tool did not clear the selected magazine position");
+            CheckCardAlignment();
+            if (vm.Spindle != LocalizationService.Instance["MipecSpindleStopped"])
+                throw new Exception("Spindle did not show an explicit Off state");
+            Execute("SpindleOn");
+            if (vm.Spindle != LocalizationService.Instance["MipecSpindleRunning"])
+                throw new Exception("Spindle did not show an explicit On state");
+            Execute("SpindleOff");
+            Execute("Release");
+            if (vm.Collet != LocalizationService.Instance["MipecColletOpen"] || vm.MagazinePositions[0].Occupancy != MipecOccupancy.Empty)
+                throw new Exception("Manual release did not leave the collet open and rack slot empty");
+            allowConfirmation = false;
+            Execute("RestoreTool");
+            if (vm.MagazinePositions[0].Occupancy != MipecOccupancy.Empty)
+                throw new Exception("Declining manual placement changed the inventory");
+            allowConfirmation = true;
+            Execute("RestoreTool");
+            if (vm.MagazinePositions[0].Occupancy != MipecOccupancy.Occupied || vm.Collet != LocalizationService.Instance["MipecColletOpen"])
+                throw new Exception("Manual placement did not restore the assigned slot independently from the collet");
+            Execute("Close");
+            Execute("Take");
+            var internalSimulator = (MipecSimulator)typeof(MipecViewModel).GetField("simulator", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(vm)!;
+            confirmations.Clear();
+            allowConfirmation = false;
+            Execute("Lubricate");
+            if (internalSimulator.IsLubricating || vm.Spindle != LocalizationService.Instance["MipecSpindleStopped"])
+                throw new Exception("Declining the lubrication start changed spindle state");
+            allowConfirmation = true;
+            confirmations.Clear();
+            Execute("Lubricate");
+            if (confirmations.Count != 1 || !confirmations[0].Contains("T1") || !confirmations[0].Contains("01:50") ||
+                !vm.LubricationStatus.Contains("1/9") || !vm.LubricationStatus.Contains("25"))
+                throw new Exception("Lubrication repeated the known-tool question or omitted stage and countdown information");
+            internalSimulator.AdvanceLubrication(TimeSpan.FromSeconds(40));
+            Render();
+            if (vm.Spindle != LocalizationService.Instance["MipecSpindleStopped"] || !vm.LubricationStatus.Contains("4/9") ||
+                vm.LubricationProgress is < 30 or > 40 || ButtonFor("Jog X +").IsEnabled)
+                throw new Exception("Lubrication pause did not show spindle Off and keep movement blocked");
+            CheckCardAlignment();
+            Execute("Stop");
+            if (vm.LubricationStatus != LocalizationService.Instance["MipecLubricationInterrupted"])
+                throw new Exception("STOP did not interrupt lubrication");
+            Execute("Lubricate");
+            internalSimulator.AdvanceLubrication(TimeSpan.FromMinutes(2));
+            Render();
+            if (vm.LubricationStatus != LocalizationService.Instance["MipecLubricationCompleted"] || vm.LubricationProgress != 100 ||
+                vm.Spindle != LocalizationService.Instance["MipecSpindleStopped"])
+                throw new Exception("Completed lubrication did not reach 100% with the spindle off");
+            CheckCardAlignment();
             if (LogicalChildren(view).OfType<ButtonBase>().Any(button => Equals(button.CommandParameter, "Prepare")) || ButtonFor("Start").IsEnabled)
                 throw new Exception("The MIPEC demo job is still available");
             Execute("Fault Cover");
@@ -603,6 +654,23 @@ internal static class Program
 
             ButtonBase ButtonFor(string parameter) => LogicalChildren(view).Concat(faultDiagnostics is null ? [] : LogicalChildren(faultDiagnostics)).OfType<ButtonBase>()
                 .Single(button => Equals(button.CommandParameter, parameter));
+
+            void CheckCardAlignment()
+            {
+                var spindle = (FrameworkElement)ButtonFor("SpindleOn");
+                var collet = (FrameworkElement)ButtonFor("Open");
+                if (Math.Abs(spindle.TranslatePoint(new Point(), view).Y - collet.TranslatePoint(new Point(), view).Y) > .5 ||
+                    Math.Abs(spindle.ActualHeight - collet.ActualHeight) > .5)
+                    throw new Exception("Spindle and collet primary buttons are not aligned");
+                var lubrication = (FrameworkElement)ButtonFor("Lubricate");
+                var release = (FrameworkElement)ButtonFor("Release");
+                if (Math.Abs(lubrication.TranslatePoint(new Point(), view).Y - release.TranslatePoint(new Point(), view).Y) > .5 ||
+                    Math.Abs(lubrication.ActualHeight - release.ActualHeight) > .5)
+                    throw new Exception("Spindle and collet secondary buttons are not aligned");
+                if (Math.Abs(((FrameworkElement)view.FindName("SpindleCard")).ActualHeight -
+                    ((FrameworkElement)view.FindName("ColletCard")).ActualHeight) > .5)
+                    throw new Exception("Spindle and collet card heights differ");
+            }
 
             void CheckWrappedCaption(string parameter)
             {

@@ -471,9 +471,8 @@
     <sys:String x:Key="PanelPinLegend" xmlns:sys="clr-namespace:System;assembly=mscorlib">Kolíky Ø4 mm s ochranným poloměrem 12,5 mm</sys:String>
     <sys:String x:Key="PanelPinCollision" xmlns:sys="clr-namespace:System;assembly=mscorlib">Deska zasahuje do oblasti upínacího kolíku MIPEC.</sys:String>
     <sys:String x:Key="MipecLubricate" xmlns:sys="clr-namespace:System;assembly=mscorlib">Promazat ložiska vřetena</sys:String>
-    <sys:String x:Key="MipecLubricationConfirmTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Je v simulované kleštině vložen nástroj T{0}?</sys:String>
     <sys:String x:Key="MipecLubricationLoadTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulovaná kleština je prázdná. Převzít ze zásobníku nástroj T{0}?</sys:String>
-    <sys:String x:Key="MipecLubricationConfirmStart" xmlns:sys="clr-namespace:System;assembly=mscorlib">Spustit simulované promazání s nástrojem T{0}?</sys:String>
+    <sys:String x:Key="MipecLubricationConfirmStart" xmlns:sys="clr-namespace:System;assembly=mscorlib">Spustit simulovanou devítietapovou sekvenci mazání s nástrojem T{0}? Celková doba {1}.</sys:String>
     <sys:String x:Key="MipecLubricationNoTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">V simulovaném zásobníku není žádný dostupný nástroj.</sys:String>
     <sys:String x:Key="MipecLubricationRunning" xmlns:sys="clr-namespace:System;assembly=mscorlib">Probíhá simulované promazání.</sys:String>
     <sys:String x:Key="MipecLubricationCompleted" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simulované promazání dokončeno.</sys:String>
@@ -532,7 +531,7 @@
     <sys:String x:Key="MachineHintLubricate" xmlns:sys="clr-namespace:System;assembly=mscorlib">Spustí průvodce mazáním vřetena v simulátoru.</sys:String>
     <sys:String x:Key="MachineHintOpen" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simuluje otevření kleštiny.</sys:String>
     <sys:String x:Key="MachineHintClose" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simuluje zavření kleštiny.</sys:String>
-    <sys:String x:Key="MachineHintRelease" xmlns:sys="clr-namespace:System;assembly=mscorlib">Uvolní nástroj držený v simulovaném vřetenu.</sys:String>
+    <sys:String x:Key="MachineHintRelease" xmlns:sys="clr-namespace:System;assembly=mscorlib">V simulátoru otevře kleštinu a vyjme nástroj bez pohybu stroje. Ruční vrácení zaznamenáte u vybrané pozice zásobníku.</sys:String>
     <sys:String x:Key="MachineHintStart" xmlns:sys="clr-namespace:System;assembly=mscorlib">Spustí připravenou operaci nebo pokračuje po pozastavení.</sys:String>
     <sys:String x:Key="MachineHintPause" xmlns:sys="clr-namespace:System;assembly=mscorlib">Pozastaví aktuální operaci, aby šla obnovit.</sys:String>
     <sys:String x:Key="MachineHintStop" xmlns:sys="clr-namespace:System;assembly=mscorlib">Přeruší aktuální operaci.</sys:String>
@@ -627,4 +626,11 @@
     <sys:String x:Key="MipecDiagnosticValue" xmlns:sys="clr-namespace:System;assembly=mscorlib">Hodnota</sys:String>
     <sys:String x:Key="MipecDiagnosticRefresh" xmlns:sys="clr-namespace:System;assembly=mscorlib">Načíst údaje řadiče</sys:String>
     <sys:String x:Key="MipecDiagnosticOverview" xmlns:sys="clr-namespace:System;assembly=mscorlib">Aktuální stav</sys:String>
+    <sys:String x:Key="MipecSpindleRunning" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zapnuto</sys:String>
+    <sys:String x:Key="MipecSpindleStopped" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vypnuto</sys:String>
+    <sys:String x:Key="MipecRestoreTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Ručně vložit do pozice</sys:String>
+    <sys:String x:Key="MipecRestoreToolHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">V simulátoru označí ručně vyjmutý nástroj jako vrácený do jeho vybrané pozice. Neprovádí pohyb ani nezavírá kleštinu.</sys:String>
+    <sys:String x:Key="MipecRestoreToolConfirm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Potvrdit ruční vložení nástroje T{0} do simulované pozice {1}?</sys:String>
+    <sys:String x:Key="MipecLubricationPhaseRunning" xmlns:sys="clr-namespace:System;assembly=mscorlib">Etapa {0}/{1}: vřeteno zapnuto, {2} % · do konce etapy {3} · celkem zbývá {4}</sys:String>
+    <sys:String x:Key="MipecLubricationPhasePause" xmlns:sys="clr-namespace:System;assembly=mscorlib">Etapa {0}/{1}: pauza, vřeteno vypnuto · do konce pauzy {3} · celkem zbývá {4}</sys:String>
 </ResourceDictionary>

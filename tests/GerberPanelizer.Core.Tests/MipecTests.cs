@@ -149,7 +149,7 @@ public sealed class MipecTests
         Assert.True(simulator.Snapshot.SpindleOn);
         Assert.NotNull(simulator.Execute(MipecAction.Jog, "Z", 1));
         if (fault) simulator.ToggleFault(MipecFault.Cover);
-        for (var tick = 0; tick < 30; tick++) simulator.AdvanceLubrication();
+        simulator.AdvanceLubrication(MipecSimulator.LubricationDuration);
         Assert.False(simulator.IsLubricating);
         Assert.False(simulator.Snapshot.SpindleOn);
         Assert.Equal(1, simulator.Snapshot.ToolNumber);

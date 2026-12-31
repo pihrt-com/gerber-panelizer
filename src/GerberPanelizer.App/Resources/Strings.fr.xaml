@@ -471,9 +471,8 @@
     <sys:String x:Key="PanelPinLegend" xmlns:sys="clr-namespace:System;assembly=mscorlib">Pions Ø4 mm avec un rayon d’exclusion de 12,5 mm</sys:String>
     <sys:String x:Key="PanelPinCollision" xmlns:sys="clr-namespace:System;assembly=mscorlib">Une carte chevauche une goupille de fixation MIPEC.</sys:String>
     <sys:String x:Key="MipecLubricate" xmlns:sys="clr-namespace:System;assembly=mscorlib">Lubrifier les roulements de la broche</sys:String>
-    <sys:String x:Key="MipecLubricationConfirmTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">L’outil T{0} est-il dans la pince simulée ?</sys:String>
     <sys:String x:Key="MipecLubricationLoadTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">La pince simulée est vide. Prendre l’outil T{0} dans le magasin ?</sys:String>
-    <sys:String x:Key="MipecLubricationConfirmStart" xmlns:sys="clr-namespace:System;assembly=mscorlib">Démarrer la lubrification simulée avec l’outil T{0} ?</sys:String>
+    <sys:String x:Key="MipecLubricationConfirmStart" xmlns:sys="clr-namespace:System;assembly=mscorlib">Démarrer la lubrification simulée en neuf étapes avec T{0} ? Durée totale {1}.</sys:String>
     <sys:String x:Key="MipecLubricationNoTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Aucun outil disponible dans le magasin simulé.</sys:String>
     <sys:String x:Key="MipecLubricationRunning" xmlns:sys="clr-namespace:System;assembly=mscorlib">Lubrification simulée en cours.</sys:String>
     <sys:String x:Key="MipecLubricationCompleted" xmlns:sys="clr-namespace:System;assembly=mscorlib">Lubrification simulée terminée.</sys:String>
@@ -532,7 +531,7 @@
     <sys:String x:Key="MachineHintLubricate" xmlns:sys="clr-namespace:System;assembly=mscorlib">Ouvre la procédure guidée de lubrification de la broche dans le simulateur.</sys:String>
     <sys:String x:Key="MachineHintOpen" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simule l’ouverture de la pince.</sys:String>
     <sys:String x:Key="MachineHintClose" xmlns:sys="clr-namespace:System;assembly=mscorlib">Simule la fermeture de la pince.</sys:String>
-    <sys:String x:Key="MachineHintRelease" xmlns:sys="clr-namespace:System;assembly=mscorlib">Libère l’outil tenu par la broche simulée.</sys:String>
+    <sys:String x:Key="MachineHintRelease" xmlns:sys="clr-namespace:System;assembly=mscorlib">Dans le simulateur, ouvrir la pince et retirer l’outil sans déplacer la machine. Enregistrer son retour manuel à la position sélectionnée du magasin.</sys:String>
     <sys:String x:Key="MachineHintStart" xmlns:sys="clr-namespace:System;assembly=mscorlib">Lance l’opération préparée ou la reprend après une pause.</sys:String>
     <sys:String x:Key="MachineHintPause" xmlns:sys="clr-namespace:System;assembly=mscorlib">Met l’opération en pause pour permettre sa reprise.</sys:String>
     <sys:String x:Key="MachineHintStop" xmlns:sys="clr-namespace:System;assembly=mscorlib">Interrompt l’opération en cours.</sys:String>
@@ -627,4 +626,11 @@
     <sys:String x:Key="MipecDiagnosticValue" xmlns:sys="clr-namespace:System;assembly=mscorlib">Valeur</sys:String>
     <sys:String x:Key="MipecDiagnosticRefresh" xmlns:sys="clr-namespace:System;assembly=mscorlib">Lire les données du contrôleur</sys:String>
     <sys:String x:Key="MipecDiagnosticOverview" xmlns:sys="clr-namespace:System;assembly=mscorlib">État actuel</sys:String>
+    <sys:String x:Key="MipecSpindleRunning" xmlns:sys="clr-namespace:System;assembly=mscorlib">En marche</sys:String>
+    <sys:String x:Key="MipecSpindleStopped" xmlns:sys="clr-namespace:System;assembly=mscorlib">Arrêtée</sys:String>
+    <sys:String x:Key="MipecRestoreTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Placer manuellement dans la position</sys:String>
+    <sys:String x:Key="MipecRestoreToolHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Dans le simulateur, marquer un outil retiré manuellement comme replacé dans sa position affectée sélectionnée. Aucun mouvement ni fermeture de pince.</sys:String>
+    <sys:String x:Key="MipecRestoreToolConfirm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Confirmer le placement manuel de T{0} dans la position simulée {1} ?</sys:String>
+    <sys:String x:Key="MipecLubricationPhaseRunning" xmlns:sys="clr-namespace:System;assembly=mscorlib">Étape {0}/{1} : broche en marche, {2} % · étape restante {3} · total restant {4}</sys:String>
+    <sys:String x:Key="MipecLubricationPhasePause" xmlns:sys="clr-namespace:System;assembly=mscorlib">Étape {0}/{1} : pause, broche arrêtée · pause restante {3} · total restant {4}</sys:String>
 </ResourceDictionary>

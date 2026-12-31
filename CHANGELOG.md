@@ -1,5 +1,12 @@
 # Change log
 
+## 0.3.22 - 2026-12-31
+
+- Align the MIPEC spindle and collet cards in disconnected, connected and lubrication states. Show explicit spindle On/Off labels.
+- Reuse a known loaded simulator tool without repeating the presence question. Show the recorded nine-stage, 110-second lubrication sequence with running/pause states, requested speed percentages, stage and total countdowns and progress.
+- Use elapsed time for lubrication and keep movement blocked during its pause stages. STOP, spindle off, faults and disconnect interrupt the sequence without resuming automatically.
+- Release a virtual tool by opening the collet without XYZ motion, and allow explicit confirmed manual placement back into its assigned magazine slot without moving or closing the collet.
+
 ## 0.3.21 - 2026-12-31
 
 - Restrict MIPEC operation tools by kind in the selector, automatic assignment, path generation and simulator-library checks. Drills cannot mill and mills cannot drill.

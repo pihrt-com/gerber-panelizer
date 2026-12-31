@@ -78,7 +78,7 @@ Gerber Panelizer připravuje souřadnicová data a ze samostatné záložky Wegs
 
 V **Přímém řízení MIPEC** zvolte fyzický stroj nebo zaškrtněte **Simulátor** a stiskněte **Připojit**. Zaškrtnutí simulátoru samo spojení nenaváže. **Nastavení výrobní úlohy** lze otevřít i bez připojení a přiřadit nástroje nebo vynechat jednotlivé operace. Bez připojení je tlačítko spuštění skryté a dialog vyzve k připojení stroje nebo simulace. Příprava ani spuštění úlohy automaticky nezmění režim a nepřipojí simulátor.
 
-S připojeným simulátorem se zobrazí **Spustit simulaci výroby**. Musí být zahrnuta alespoň jedna operace a každá zahrnutá operace musí mít nástroj s přiřazenou pozicí v zásobníku. S fyzickým strojem se zobrazí **Spustit výrobu**; ve verzi 0.3.21 je toto tlačítko neaktivní, protože živé připojení zatím umožňuje pouze čtení diagnostiky. Změna nebo ztráta připojení se promítne také do otevřeného dialogu a opět se kontroluje při spuštění.
+S připojeným simulátorem se zobrazí **Spustit simulaci výroby**. Musí být zahrnuta alespoň jedna operace a každá zahrnutá operace musí mít nástroj s přiřazenou pozicí v zásobníku. S fyzickým strojem se zobrazí **Spustit výrobu**; ve verzi 0.3.22 je toto tlačítko neaktivní, protože živé připojení zatím umožňuje pouze čtení diagnostiky. Změna nebo ztráta připojení se promítne také do otevřeného dialogu a opět se kontroluje při spuštění.
 
 MIPEC neposkytuje fyzickou zpětnou vazbu o nástroji ve vřetenu ani o otevření nebo zavření kleštiny. Panelizer tyto stavy ze stroje nenačítá ani je neodvozuje ze stavových bitů. Dřívější potvrzování upnutého nástroje bylo odstraněno. Otevření a zavření představují pouze povely; fyzické povely zůstávají v této verzi nedostupné. Virtuální stavy kleštiny a nástroje patří pouze připojenému simulátoru.
 
@@ -131,3 +131,25 @@ Pokud ještě neexistuje uložená kalibrace zásobníku, editor vyplní všech 
 ## Novinky v nabídce aktualizace
 
 Od 0.3.21 nabídka dostupné aktualizace zobrazuje také text změn načtený z příslušného GitHub Release. Text lze označit, kopírovat a posouvat a okno lze zvětšit. Zůstává v jazyce autora vydání. Pokud poznámky chybí, zobrazí se příslušná zpráva. Zobrazení poznámek nespouští HTML ani skripty a funguje i u vydání bez Setup EXE. Tlačítka pro stažení, stažení s instalací nebo otevření stránky vydání zůstávají podle dostupných souborů.
+
+## Vřeteno, mazání a ruční návrat nástroje od 0.3.22
+
+Karty **Vřeteno** a **Kleština a nástroj** mají shodně vysoký nadpis a stavový řádek, takže odpovídající tlačítka zůstávají ve stejné výšce i bez připojení. Připojený simulátor uvádí u vřetena **Zapnuto / Vypnuto** a u kleštiny **Otevřená / Zavřená**. Zobrazené stavy patří simulátoru; fyzické povely a snímání kleštiny či nástroje tím nevznikají.
+
+**Promazat ložiska vřetena** používá již evidovaný vložený nástroj a znovu se neptá na jeho přítomnost. Potvrzuje se pouze spuštění sekvence. Pokud je simulovaná kleština prázdná, aplikace nejprve nabídne převzetí dostupného nástroje. Sekvence přehrává devět doložených etap TrackMakeru, nominálně celkem 110 sekund. Procenta vyjadřují simulovaný požadavek vůči maximálním otáčkám, nikoliv naměřené fyzické RPM.
+
+| Etapa | Otáčky (%) | Doba (s) |
+| --- | --- | --- |
+| 1 | 25 | 10 |
+| 2 | 40 | 10 |
+| 3 | 60 | 20 |
+| 4 | 0 – pauza | 10 |
+| 5 | 40 | 10 |
+| 6 | 60 | 10 |
+| 7 | 0 – pauza | 10 |
+| 8 | 60 | 10 |
+| 9 | 80 | 20 |
+
+Pod tlačítkem je vidět etapa, běh nebo pauza vřetena, procento otáček, zbývající čas etapy a celé sekvence a průběh. Odpočet používá skutečně uplynulý čas, takže zpožděný překreslovací krok sekvenci neprodlužuje. Během pauz zůstávají pohyb a manipulace s nástrojem zablokované. STOP, vypnutí vřetena, odpojení nebo simulovaná porucha sekvenci ukončí bez automatického pokračování. Po dokončení se vřeteno vypne a nástroj zůstane vložený.
+
+**Uvolnit nástroj** v simulátoru samo otevře kleštinu a vyjme nástroj bez pohybu XYZ; jeho přiřazená pozice v zásobníku zůstane prázdná. Pro ruční vrácení vyberte původní pozici a použijte **Ručně vložit do pozice**. Po potvrzení se obnoví obsazenost pouze této přiřazené pozice. Souřadnice ani stav kleštiny se nezmění. Ruční vložení nelze potvrdit do jiné nebo již obsazené pozice ani pro nástroj stále držený ve vřetenu. Před dalším automatickým převzetím zavřete kleštinu tlačítkem **Zavřít**. Tato evidence je dostupná jen v připojeném simulátoru.

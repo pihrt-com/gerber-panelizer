@@ -102,7 +102,7 @@ Gerber Panelizer can prepare coordinate data and, from the dedicated Wegstr tab,
 
 In **Direct MIPEC control**, select the physical machine or check **Simulator**, then press **Connect**. Checking Simulator alone does not establish a connection. **Manufacturing job settings** can be opened while disconnected to assign tools or skip individual operations. Without a connection, the start button is hidden and the dialog asks you to connect the machine or simulator. Preparing or starting a job never selects or connects the simulator automatically.
 
-A connected simulator shows **Start manufacturing simulation**. At least one operation must be included, and every included operation needs a tool with an assigned magazine slot. A connected physical machine shows **Start production**; in 0.3.21 this button is disabled because live access currently supports diagnostic reads only. An open job dialog follows connection changes and checks the connection again at start.
+A connected simulator shows **Start manufacturing simulation**. At least one operation must be included, and every included operation needs a tool with an assigned magazine slot. A connected physical machine shows **Start production**; in 0.3.22 this button is disabled because live access currently supports diagnostic reads only. An open job dialog follows connection changes and checks the connection again at start.
 
 MIPEC provides no physical feedback for the tool in the spindle or the open/closed collet state. Panelizer neither reads these states from the machine nor infers them from status bits. The former operator tool-confirmation workflow has been removed. Open and close are commands only; physical commands remain unavailable in this version. Virtual tool and collet states belong only to the connected simulator.
 
@@ -155,3 +155,25 @@ Without a saved rack calibration, the editor fills all 12 positions from the rec
 ## Release notes in update offers
 
 From 0.3.21, an available-update offer also displays the notes from that GitHub Release. Text is selectable, copyable and scrollable, and the window can be resized. Notes retain the release author’s language. Missing notes receive an explicit fallback. The text display executes no HTML or scripts and is available for releases without a Setup EXE too. Download, download-and-install or release-page actions remain available according to the published files.
+
+## Spindle, lubrication and manual tool placement from 0.3.22
+
+The **Spindle** and **Collet and tool** cards use matching heading and status-row heights, keeping corresponding buttons aligned even while disconnected. A connected simulator shows **On / Off** for the spindle and **Open / Closed** for the collet. These are simulator states; this does not add physical commands or tool/collet sensing.
+
+**Lubricate spindle bearings** uses the already recorded loaded tool without asking again whether it is present. Only starting the sequence needs confirmation. An empty simulated collet first offers to take an available tool. The sequence follows the nine recorded TrackMaker stages, totalling a nominal 110 seconds. Percentages describe a simulated request relative to maximum spindle speed, rather than measured physical RPM.
+
+| Stage | Speed (%) | Duration (s) |
+| --- | --- | --- |
+| 1 | 25 | 10 |
+| 2 | 40 | 10 |
+| 3 | 60 | 20 |
+| 4 | 0 – pause | 10 |
+| 5 | 40 | 10 |
+| 6 | 60 | 10 |
+| 7 | 0 – pause | 10 |
+| 8 | 60 | 10 |
+| 9 | 80 | 20 |
+
+The card shows the stage, spindle running or paused, speed percentage, stage and total time remaining, and progress. Timing uses elapsed time so a delayed UI tick does not extend the sequence. Motion and tool manipulation remain blocked during pause stages. STOP, spindle off, disconnect or a simulated fault interrupts the sequence without automatic continuation. Completion switches the spindle off and retains the loaded tool.
+
+**Release tool** opens the simulated collet and removes the tool without XYZ motion, leaving its assigned rack slot empty. Select that original slot and use **Place in slot manually** to record its return. Confirmation restores occupancy only in that assigned slot, without movement or closing the collet. A wrong or occupied slot, or a tool still held in the spindle, cannot be marked as manually returned. Close the collet using **Close** before the next automatic pickup. This inventory action is available only in the connected simulator.
