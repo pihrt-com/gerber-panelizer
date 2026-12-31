@@ -27,7 +27,7 @@ Tlačítko **Načíst diagnostiku řadiče** přečte hodnotu spínačů příka
 
 Okno **Diagnostika MIPEC** zobrazuje odeslané a přijaté bajty a údaje o neúplných nebo neočekávaných odpovědích. Stejné bajty najdete pod značkou MIPEC v `gerber-panelizer.log` a jeho předchozí rotované verzi. Log se ukládá vedle programu, pokud tam má zápis, jinak do `%LOCALAPPDATA%\GerberPanelizer\logs`. Záznam obsahuje čas UTC a společný identifikátor relace. Export z okna dál vynechává surová data.
 
-Vyberte skutečně upnutý nástroj v knihovně a stiskněte **Potvrdit upnutý nástroj**. K potvrzení musí řadič hlásit klid. Panelizer označí číslo nástroje jako potvrzené obsluhou. Potvrzení zanikne při odpojení, zastaralém vzorku, ohlášeném otevření krytu, změně indexu vektorů, změně výstupů, přechodu z klidu nebo ručním zrušení. Po připojení je stav nástroje vždy neznámý.
+MIPEC nevrací fyzickou přítomnost nástroje ve vřetenu ani stav kleštiny. Panelizer tyto stavy nenačítá a nenabízí jejich potvrzování. Otevření a zavření jsou pouze povely, které zůstávají v aktuálním živém připojení nedostupné; virtuální stavy se zobrazují pouze v připojeném simulátoru.
 
 V **Kalibraci zásobníku** můžete zadat strojní X, Y, Z převzetí a Z odložení pro každou z 12 stanic v milimetrech podle měření nebo zobrazení v TrackMakeru. Celý řádek může zůstat prázdný. Panelizer odmítne neúplné a nečíselné souřadnice nebo dvě stanice se stejnou polohou XY. Kalibrace se ukládá do samostatného souboru `%LOCALAPPDATA%\GerberPanelizer\mipec-rack-calibration.json`. Automatické načtení živých souřadnic ze stroje vyžaduje ověření měřítka, znamének os a počátku.
 
@@ -61,15 +61,15 @@ Z konzistentní dvojice stavových odpovědí `0x28` ukazuje Panelizer otevřen�
 
 Tlačítka **Referovat Z** a **Referovat všechny osy** jsou aktivní v simulátoru. Referování Z posouvá pouze Z na simulovanou strojní nulu a zachová polohu i pracovní nulu X/Y. Samo nepotvrdí referování všech os. Společná simulace postupně přejde k nule všech os a zobrazí výsledek. Zobrazený pohyb je vizualizace bez určení skutečného pořadí os MIPEC. Otevření krytu, nedostatek vzduchu, ztráta reference, nouzový stav, STOP nebo odpojení simulované referování přeruší.
 
-## Náhled výrobní úlohy
+## Nastavení výrobní úlohy
 
-Tlačítko **Náhled výrobní úlohy** načte desky umístěné celé v pracovní ploše podle pravidel výrobního exportu. Přehled odděluje izolaci horní a spodní mědi, vrtání podle průměrů a frézování obrysu. Uvádí rozsah souřadnic v panelu po aplikaci posunu, rotace a zrcadlení. Rozsah vychází ze zdrojových bodů a nezahrnuje poloměr nástroje ani kompenzaci dráhy. Odhad vrtání používá tři logické pohyby na otvor, tedy přesun, zanoření a vytažení.
+Tlačítko **Nastavení výrobní úlohy** načte desky umístěné celé v pracovní ploše podle pravidel výrobního exportu. Přehled odděluje izolaci horní a spodní mědi, vrtání podle průměrů a frézování obrysu. Uvádí rozsah souřadnic v panelu po aplikaci posunu, rotace a zrcadlení. Rozsah vychází ze zdrojových bodů a nezahrnuje poloměr nástroje ani kompenzaci dráhy. Odhad vrtání používá tři logické pohyby na otvor, tedy přesun, zanoření a vytažení.
 
 Ve sloupci **Číslo nástroje** vyberte nástroj nebo možnost **Vynechat** pro každý řádek zvlášť. Horní a spodní měď mají vlastní výběr, stejně jako obrys a každá skupina otvorů. U vrtání je výchozí volba **Automaticky podle průměru**, která hledá shodu do 0,001 mm. Výběrem konkrétního nástroje můžete například použít stejný vrták pro otvory 0,8 a 1,0 mm. Náhled zachová jmenovité průměry z Excellonu a u rozdílné volby zobrazí upozornění.
 
-Přehled označuje chybějící, nepřiřazené nebo více možných nástrojů a přepočítá sled použitých nástrojů. Soubory s oblouky v Gerberu nebo drážkami v Excellonu vynechává a započítá upozornění. Krokové kódy MIPEC, kompenzované dráhy a skutečné parametry obrábění nejsou součástí tohoto výstupu.
+Přehled označuje chybějící, nepřiřazené nebo více možných nástrojů a přepočítá sled použitých nástrojů. Soubory s oblouky v Gerberu nebo drážkami v Excellonu vynechává a započítá upozornění. Přehled neposílá krokové kódy MIPEC. Parametry pro připravovanou simulaci se berou ze samostatného profilu Stroj MIPEC a zobrazují se v souhrnu dialogu.
 
-Až bude mít každá zahrnutá operace nástroj s pozicí v zásobníku, stiskněte **Spustit simulaci výroby**. Výběr musí obsahovat alespoň jednu operaci. Můžete například vyvrtat otvory a vynechat obrys. Aplikace se přepne na kartu **Panel** a přehraje pouze zahrnuté operace. Ukazatel uvádí aktuální nástroj, operaci, souřadnice XYZ, uběhnutý čas ve formátu `hh:mm:ss` a procenta průběhu. Čas zahrnuje pauzu stejně jako u Wegstr. Simulaci lze přímo v panelu pozastavit, obnovit nebo zastavit. Menší interval kroku simulace v **Nastavení → Stroj MIPEC** zrychlí další běh.
+Nejdříve výslovně připojte simulátor v přímém řízení MIPEC. Bez připojení dialog ukáže výzvu a skryje spuštění; při připojení fyzického stroje ukáže neaktivní Spustit výrobu s vysvětlením omezení na čtení. Až bude mít každá zahrnutá operace nástroj s pozicí v zásobníku, stiskněte **Spustit simulaci výroby**. Výběr musí obsahovat alespoň jednu operaci. Můžete například vyvrtat otvory a vynechat obrys. Aplikace se přepne na kartu **Panel** a přehraje pouze zahrnuté operace. Ukazatel uvádí aktuální nástroj, operaci, souřadnice XYZ, uběhnutý čas ve formátu `hh:mm:ss` a procenta průběhu. Čas zahrnuje pauzu stejně jako u Wegstr. Simulaci lze přímo v panelu pozastavit, obnovit nebo zastavit. Menší interval kroku simulace v **Nastavení → Stroj MIPEC** zrychlí další běh.
 
 ## Podložka MIPEC
 
@@ -84,3 +84,32 @@ Krátký stisk směrového tlačítka posune osu o zvolený krok. Držení opaku
 Ruční **Zapnout vřeteno** při prázdné simulované kleštině nabídne převzetí prvního dostupného nástroje. Vřeteno se zapne až po potvrzeném převzetí a zavření kleštiny. Prázdný zásobník nebo odmítnutí ponechá vřeteno vypnuté. Simulace výrobní úlohy používá nástroj přiřazený právě přehrávané operaci. Před výměnou vřeteno vypne a pokračuje až po vložení správného nástroje.
 
 Při simulaci výrobní úlohy je pod panelem očíslovaný virtuální zásobník. Převzetí nástroje probíhá přejezdem nad pozici s vypnutým vřetenem, otevřením kleštiny, sjezdem, upnutím a zdvihem. Pokud sousední operace používají stejný nástroj, simulace ho ponechá v kleštině. Při výměně i po poslední operaci vypne vřeteno, přejede k přiřazené pozici, sjede a uvolní nástroj. Před přejezdem na další pozici zvedne Z. Průběh ukáže 100 % po vrácení posledního nástroje, zdvihu a zavření prázdné kleštiny. Znázorněné souřadnice zásobníku slouží pouze k animaci.
+
+## MIPEC: připojení a nastavení výrobní úlohy
+
+V **Přímém řízení MIPEC** zvolte fyzický stroj nebo zaškrtněte **Simulátor** a stiskněte **Připojit**. Zaškrtnutí simulátoru samo spojení nenaváže. **Nastavení výrobní úlohy** lze otevřít i bez připojení a přiřadit nástroje nebo vynechat jednotlivé operace. Bez připojení je tlačítko spuštění skryté a dialog vyzve k připojení stroje nebo simulace. Příprava ani spuštění úlohy automaticky nezmění režim a nepřipojí simulátor.
+
+S připojeným simulátorem se zobrazí **Spustit simulaci výroby**. Musí být zahrnuta alespoň jedna operace a každá zahrnutá operace musí mít nástroj s přiřazenou pozicí v zásobníku. S fyzickým strojem se zobrazí **Spustit výrobu**; ve verzi 0.3.20 je toto tlačítko neaktivní, protože živé připojení zatím umožňuje pouze čtení diagnostiky. Změna nebo ztráta připojení se promítne také do otevřeného dialogu a opět se kontroluje při spuštění.
+
+MIPEC neposkytuje fyzickou zpětnou vazbu o nástroji ve vřetenu ani o otevření nebo zavření kleštiny. Panelizer tyto stavy ze stroje nenačítá ani je neodvozuje ze stavových bitů. Dřívější potvrzování upnutého nástroje bylo odstraněno. Otevření a zavření představují pouze povely; fyzické povely zůstávají v této verzi nedostupné. Virtuální stavy kleštiny a nástroje patří pouze připojenému simulátoru.
+
+Diagnostika živé relace a simulátoru uvádí místní datum a čas ve formátu `yyyy-MM-dd HH:mm:ss.fff zzz`, včetně milisekund a časového posunu vůči UTC. Čas události se zachová při opětovném otevření okna i při exportu. Přehrávání starších JSON Lines obsahuje pouze čas od začátku záznamu, proto se zobrazuje jako `d.hh:mm:ss.fff` bez doplnění neznámého data. Souborový log používá UTC.
+
+## Profil MIPEC
+
+Karta **Stroj MIPEC** uchovává samostatné hodnoty, které nemění profil Wegstr. Uložení i import a export nastavení zahrnují oba profily. Parametry se použijí při další přípravě simulace; již spuštěná úloha má vlastní kopii nastavení.
+
+| Pole | Význam | Výchozí hodnota |
+| --- | --- | --- |
+| Tloušťka materiálu | Informace o materiálu; sama nepřepočítává hloubky | 1,5 mm |
+| Bezpečné Z | Výška přejezdů nad povrchem | 2 mm |
+| Hloubka izolace | Cílové Z izolace mědi | -0,15 mm |
+| Odsazení středu nástroje | Odstup izolační dráhy od mědi | 0,1 mm |
+| Hloubka obrysu | Cílové Z vyříznutí desky | -1,6 mm |
+| Hloubka vrtání | Cílové Z vrtání | -1,6 mm |
+| Frézovací posuv | Posuv izolace a obrysu | 1800 mm/min |
+| Posuv do materiálu | Svislý pracovní posuv | 1320 mm/min |
+
+Hloubky jsou záporné absolutní souřadnice vůči povrchu `Z = 0`. Tloušťka, bezpečné Z, odsazení a posuvy musí být kladná konečná čísla. Výchozí posuvy zachovávají rychlost dřívější vizualizace a nejsou doporučením pro fyzický stroj. Průměr pro kompenzaci obrysu vychází z nástroje přiřazeného konkrétní operaci v knihovně. Souhrn v **Nastavení výrobní úlohy** uvádí materiál, bezpečné Z a všechny tři hloubky. Simulace používá zadané hloubky, odsazení a posuvy.
+
+Karta obsahuje také volbu simulátoru pro příští připojení, interval simulace a krok ručního pohybu. Volba simulátoru nenavazuje spojení. Interval simulace mění rychlost přehrávání a je nezávislý na posuvech v mm/min.

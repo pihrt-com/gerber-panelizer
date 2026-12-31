@@ -140,12 +140,6 @@
                             <Button Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecLiveReadouts]}" Command="{Binding ActionCommand}" CommandParameter="LiveReadouts" Visibility="{Binding HardwareControlsVisibility}" Margin="0,6,0,0" ToolTip="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecLiveReadoutsHint]}" ToolTipService.ShowOnDisabled="True" />
                             <StackPanel Margin="0,10,0,0" Visibility="{Binding HardwareControlsVisibility}">
                                 <TextBlock Text="{Binding LiveToolLabel, Mode=OneWay}" Style="{StaticResource MipecStatusValue}" TextWrapping="Wrap" />
-                                <Button Command="{Binding ActionCommand}" CommandParameter="LiveConfirmTool" Style="{StaticResource MipecWrappingButton}" Margin="0,7,0,0"
-                                        Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecLiveConfirmTool]}"
-                                        ToolTip="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecLiveConfirmHint]}" ToolTipService.ShowOnDisabled="True" />
-                                <Button Command="{Binding ActionCommand}" CommandParameter="LiveClearTool" Style="{StaticResource MipecWrappingButton}" Margin="0,7,0,0"
-                                        Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecLiveClearTool]}"
-                                        ToolTip="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecLiveClearHint]}" ToolTipService.ShowOnDisabled="True" />
                                 <Button Command="{Binding ActionCommand}" CommandParameter="LiveCalibration" Style="{StaticResource MipecWrappingButton}" Margin="0,7,0,0"
                                         Content="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecLiveCalibration]}"
                                         ToolTip="{Binding Source={x:Static local:LocalizationService.Instance}, Path=[MipecLiveCalibrationSaveHint]}" ToolTipService.ShowOnDisabled="True" />

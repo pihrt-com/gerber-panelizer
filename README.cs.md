@@ -65,7 +65,7 @@ Aktualizátor po spuštění nové verze odstraní nepotřebné instalátory z v
 
 Podrobný postup zadávání nástrojů, výběr pozice zásobníku, diagnostika a náhled úlohy jsou popsány v [návodu k MIPEC](docs/cs/MIPEC_OFFLINE.md).
 
-V živém režimu MIPEC lze ručně potvrdit upnutý nástroj a místně uložit naměřené souřadnice zásobníku. Sériové připojení slouží ke čtení stavu. Návod k MIPEC obsahuje postup pasivního záznamu USB při ovládání z TrackMakeru.
+Nastavení výrobní úlohy MIPEC vyžaduje před spuštěním výslovné připojení stroje nebo simulátoru. Samostatný profil MIPEC obsahuje tloušťku materiálu, bezpečné Z, hloubky, odsazení izolace a posuvy. Živé připojení slouží pouze ke čtení: fyzická výroba je nedostupná a řadič nevrací přítomnost nástroje ve vřetenu ani stav kleštiny. Naměřené souřadnice zásobníku lze uložit místně. Diagnostika uvádí datum a čas s milisekundami. Viz [návod MIPEC ve Wiki](https://github.com/pihrt-com/gerber-panelizer/wiki/CS-Prime-rizeni-MIPEC).
 
 Na kartě **Přímé řízení MIPEC** vyberte port COM řadiče a stiskněte **Připojit**. Připojení slouží ke čtení stavu řadiče a indexu vektorů. Náhled výrobní úlohy spouští offline simulaci panelu a zobrazuje čas i procenta průběhu. Databáze se ukládá pro každého uživatele Windows a lze ji importovat nebo exportovat jako JSON. Karta **Stroj MIPEC** v Nastavení určuje interval simulace a výchozí krok posuvu.
 

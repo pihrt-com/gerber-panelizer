@@ -21,8 +21,6 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     private readonly DispatcherTimer timer;
     private readonly DispatcherTimer returnTimer;
     private readonly DispatcherTimer elapsedTimer;
-    private readonly DispatcherTimer liveEvidenceTimer;
-    private readonly MipecLiveToolEvidence liveTool = new();
     private readonly Stopwatch jobClock = new();
     private double progress;
     private readonly Func<IReadOnlyList<BoardPlacement>?>? panelForPreview;
@@ -78,11 +76,6 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         this.libraryPath = libraryPath ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "GerberPanelizer", "mipec-tools.json");
         calibrationPath = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(this.libraryPath))!, "mipec-rack-calibration.json");
-        liveEvidenceTimer = new DispatcherTimer(DispatcherPriority.Background, owner.Dispatcher) { Interval = TimeSpan.FromMilliseconds(250) };
-        liveEvidenceTimer.Tick += (_, _) =>
-        {
-            if (liveTool.Expire(diagnosticClock.Elapsed)) Refresh();
-        };
         timer = new DispatcherTimer(DispatcherPriority.Background, owner.Dispatcher) { Interval = TimeSpan.FromMilliseconds(MipecSimulator.PanelTickMilliseconds) };
         timer.Tick += (_, _) => Run(MipecAction.Advance);
         elapsedTimer = new DispatcherTimer(DispatcherPriority.Background, owner.Dispatcher) { Interval = TimeSpan.FromSeconds(1) };
@@ -116,7 +109,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     public bool IsPanelSimulationCompleted => simulator.IsPanelSimulationCompleted;
     public MipecPanelFrame? PanelFrame => simulator.PanelFrame;
     public MipecPanelMagazine? PanelMagazine => simulator.PanelMagazine;
-    public bool CanStartPanelSimulation => !disposed && libraryReadable && machineSession is null &&
+    public bool CanStartPanelSimulation => !disposed && libraryReadable && UseSimulator && SimulatorConnected && machineSession is null &&
         !simulator.IsReturningToZero && !simulator.IsLubricating &&
         Snapshot.State is MipecState.Unknown or MipecState.NotReferenced or MipecState.Idle &&
         (panelSimulationAvailable?.Invoke() ?? true);
@@ -189,9 +182,11 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     public bool Connected => SimulatorConnected || liveStatus is not null;
     public string ConnectionButtonText => L(Connected ? "WegstrUsbConnected" : "WegstrConnect");
     public string ConnectedLabel => Flag(Connected);
-    public string LiveToolLabel => liveTool.ToolNumber is int number && liveTool.CanConfirm(diagnosticClock.Elapsed)
-        ? string.Format(CultureInfo.CurrentCulture, L("MipecLiveToolConfirmed"), number)
-        : L("MipecLiveToolUnknown");
+    public string LiveToolLabel => L("MipecToolFeedbackUnavailable");
+    public string PanelStartLabel => L(SimulatorConnected ? "MipecStartPanelSimulation" : "MipecStartProduction");
+    public Visibility PanelStartVisibility => Connected ? Visibility.Visible : Visibility.Collapsed;
+    public string PanelStartStatus => L(!Connected ? "MipecConnectBeforeJob" : !SimulatorConnected
+        ? "MipecProductionUnavailable" : "MipecPanelSimulationUnavailable");
     private MipecSnapshot Snapshot => simulator.Snapshot;
     public string State => simulator.IsReturningToZero ? L("MipecReturningToZero")
         : L($"MipecState{(UseSimulator ? Snapshot.State : liveStatus?.State ?? MipecState.Unknown)}");
@@ -229,9 +224,9 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         ? Visibility.Visible : Visibility.Collapsed;
     public string Air => Flag(Snapshot.AirAvailable);
     public string Referenced => Flag(Snapshot.Referenced);
-    public string Collet => Snapshot.ColletClosed switch { true => L("MipecColletClosed"), false => L("MipecColletOpen"), null => L("MipecUnknown") };
+    public string Collet => !SimulatorConnected ? L("MipecColletFeedbackUnavailable") : Snapshot.ColletClosed switch { true => L("MipecColletClosed"), false => L("MipecColletOpen"), null => L("MipecUnknown") };
     public string Spindle => Snapshot.Connected ? Flag(Snapshot.SpindleOn) : L("MipecUnknown");
-    public string Tool => Snapshot.ToolState == MipecSpindleTool.Loaded ? $"T{Snapshot.ToolNumber}" : L($"MipecTool{Snapshot.ToolState}");
+    public string Tool => !SimulatorConnected ? L("MipecToolFeedbackUnavailable") : Snapshot.ToolState == MipecSpindleTool.Loaded ? $"T{Snapshot.ToolNumber}" : L($"MipecTool{Snapshot.ToolState}");
     public string X => Position(Snapshot.Position.X, Snapshot.Origin.X);
     public string Y => Position(Snapshot.Position.Y, Snapshot.Origin.Y);
     public string Z => Position(Snapshot.Position.Z, Snapshot.Origin.Z);
@@ -272,8 +267,6 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
             "Diagnostics" => true,
             "LiveReadouts" => !UseSimulator && liveStatus is not null && monitorMachine is null &&
                 machineSession is { IsCancellationRequested: false } && Volatile.Read(ref inspectionPending) == 0,
-            "LiveConfirmTool" => !UseSimulator && SelectedTool is not null && liveTool.CanConfirm(diagnosticClock.Elapsed),
-            "LiveClearTool" => !UseSimulator && liveTool.ToolNumber.HasValue,
             "LiveCalibration" => !UseSimulator,
             "RefreshPorts" => CanSelectPort,
             "PreviewPanel" => panelForPreview is not null,
@@ -313,7 +306,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
                 break;
             case "Disconnect" when machineSession is not null:
                 liveStatus = null;
-                liveTool.Reset();
+
                 status = "MipecLiveDisconnecting";
                 machineSession.Cancel();
                 break;
@@ -334,13 +327,11 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
             case "ExportTools": ExportTools(); break;
             case "Diagnostics": new MipecDiagnosticsWindow(owner, diagnostics).ShowDialog(); break;
             case "LiveReadouts": Volatile.Write(ref inspectionPending, 1); break;
-            case "LiveConfirmTool": ConfirmLiveTool(); break;
-            case "LiveClearTool": liveTool.Clear(); break;
             case "LiveCalibration": EditLiveCalibration(); break;
             case "PreviewPanel":
                 if (validateMachine?.Invoke() == false) break;
                 if (panelForPreview?.Invoke() is { } placements)
-                    new MipecPlanWindow(owner, placements, Tools, () => CanStartPanelSimulation, StartPanelSimulation).ShowDialog();
+                    new MipecPlanWindow(owner, placements, Tools, this, settings().MipecMachiningProfile()).ShowDialog();
                 else
                     MessageBox.Show(owner, L("MipecPanelUnavailable"), L("MipecPanelJobPreview"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 break;
@@ -355,12 +346,6 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     public string? StartPanelSimulation(MipecPanelSimulation plan)
     {
         if (validateMachine?.Invoke() == false || !CanStartPanelSimulation) return "MipecPanelSimulationUnavailable";
-        if (!SimulatorConnected)
-        {
-            UseSimulator = true;
-            Perform("Connect");
-            if (!SimulatorConnected) return "MipecPanelSimulationUnavailable";
-        }
         if (Snapshot.Referenced != true && simulator.Execute(MipecAction.Reference) is { } referenceError)
             return referenceError;
         if (simulator.PreparePanelSimulation(plan, settings().MipecSimulationTickMs, panelWorkArea?.Invoke()) is { } preparationError)
@@ -409,18 +394,6 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         MessageBox.Show(owner, L(reason), title, MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
-    private void ConfirmLiveTool()
-    {
-        if (SelectedTool is not { } tool) return;
-        var revision = liveTool.Revision;
-        var confirmation = string.Format(CultureInfo.CurrentCulture, L("MipecLiveToolPrompt"), tool.Number, tool.Name);
-        if (MessageBox.Show(owner, confirmation, L("MipecLiveConfirmTool"), MessageBoxButton.YesNo,
-            MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
-        if (!liveTool.Confirm(tool.Number, revision, diagnosticClock.Elapsed))
-            MessageBox.Show(owner, L("MipecLiveToolStateChanged"), L("MipecLiveConfirmTool"),
-                MessageBoxButton.OK, MessageBoxImage.Warning);
-    }
-
     private void EditLiveCalibration()
     {
         try
@@ -446,8 +419,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         using var session = new CancellationTokenSource();
         machineSession = session;
         Volatile.Write(ref inspectionPending, 0);
-        liveTool.Reset();
-        liveEvidenceTimer.Start();
+
         status = "MipecLiveConnecting";
         Refresh();
         var progress = new Progress<MipecRecordedStatus>(sample =>
@@ -459,7 +431,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
                     liveStatus is null ? "MipecLiveConnected" : "MipecReplayStableStatus",
                     IsLive: true, Sample: sample, PreviousState: liveStatus?.State));
             liveStatus = sample;
-            liveTool.Observe(sample, diagnosticClock.Elapsed);
+
             status = "MipecLiveConnected";
             Refresh();
         });
@@ -495,8 +467,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         finally
         {
             liveStatus = null;
-            liveTool.Reset();
-            liveEvidenceTimer.Stop();
+
             machineSession = null;
             releaseMachine?.Invoke();
             if (!disposed)
@@ -677,8 +648,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         timer.Stop();
         returnTimer.Stop();
         elapsedTimer.Stop();
-        liveEvidenceTimer.Stop();
-        liveTool.Reset();
+
         jobClock.Stop();
         LocalizationService.Instance.PropertyChanged -= LanguageChanged;
     }

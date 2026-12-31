@@ -49,7 +49,7 @@ internal sealed class MipecPlanWindow : Window
     }
 
     public MipecPlanWindow(Window owner, IReadOnlyList<BoardPlacement> boards, IReadOnlyList<MipecTool> tools,
-        Func<bool> canStartSimulation, Func<MipecPanelSimulation, string?> startSimulation)
+        MipecViewModel machine, MipecMachiningProfile profile)
     {
         Owner = owner;
         Title = L("MipecPanelJobPreview");
@@ -64,6 +64,8 @@ internal sealed class MipecPlanWindow : Window
         DockPanel.SetDock(top, Dock.Top);
         panel.Children.Add(top);
         top.Children.Add(new TextBlock { Text = L("MipecJobPreviewHint"), TextWrapping = TextWrapping.Wrap });
+        top.Children.Add(new TextBlock { Text = string.Format(L("MipecMachiningSummary"), profile.MaterialThicknessMm, profile.SafeZMm,
+            profile.IsolationDepthMm, profile.OutlineDepthMm, profile.DrillingDepthMm), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
         var noTool = new ToolChoice(null, L("MipecPlanSkipOperation"));
         var autoTool = new ToolChoice(null, L("MipecPlanAutomaticTool"), Automatic: true);
         ToolChoice[] manualChoices = [noTool, .. tools.Select(tool => new ToolChoice(tool.Number, $"T{tool.Number} · {tool.Name} · {tool.Diameter:0.###} mm"))];
@@ -73,7 +75,7 @@ internal sealed class MipecPlanWindow : Window
         var actions = new DockPanel { Margin = new Thickness(0, 10, 0, 0), LastChildFill = true };
         DockPanel.SetDock(actions, Dock.Bottom);
         panel.Children.Add(actions);
-        var start = new Button { Content = L("MipecStartPanelSimulation"), ToolTip = L("MachineHintStart"), IsEnabled = false, Margin = new Thickness(8, 0, 0, 0) };
+        var start = new Button { Content = machine.PanelStartLabel, ToolTip = L("MachineHintStart"), IsEnabled = false, Margin = new Thickness(8, 0, 0, 0) };
         ToolTipService.SetShowOnDisabled(start, true);
         DockPanel.SetDock(start, Dock.Right);
         actions.Children.Add(start);
@@ -108,10 +110,17 @@ internal sealed class MipecPlanWindow : Window
         MipecPanelPlan? selectedPlan = null;
         PlanRow[] rows = [];
         var closed = false;
-        Closed += (_, _) => closed = true;
+        var preparing = false;
+        machine.PropertyChanged += ConnectionChanged;
+        Closed += (_, _) => { closed = true; machine.PropertyChanged -= ConnectionChanged; };
+        void ConnectionChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
+        {
+            if (!preparing) Refresh();
+        }
         start.Click += async (_, _) =>
         {
-            if (selectedPlan is not { } plan || !MipecPanelSimulation.CanBuild(plan) || !canStartSimulation()) return;
+            if (selectedPlan is not { } plan || !MipecPanelSimulation.CanBuild(plan, profile) || !machine.CanStartPanelSimulation) return;
+            preparing = true;
             start.IsEnabled = false;
             grid.IsEnabled = false;
             simulationStatus.Text = L("MipecPanelSimulationPreparing");
@@ -119,11 +128,11 @@ internal sealed class MipecPlanWindow : Window
             string? preparationError = null;
             try
             {
-                simulation = await Task.Run(() => MipecPanelSimulation.Build(plan)).ConfigureAwait(false);
+                simulation = await Task.Run(() => MipecPanelSimulation.Build(plan, profile)).ConfigureAwait(false);
             }
             catch (Exception exception) when (exception is InvalidOperationException or ArithmeticException or ArgumentException)
             {
-                preparationError = exception.Message.StartsWith("MipecPanelSimulation", StringComparison.Ordinal)
+                preparationError = (exception.Message.StartsWith("MipecPanelSimulation", StringComparison.Ordinal) || exception.Message == "MipecInvalidMachiningSettings")
                     ? exception.Message : "MipecPanelSimulationNoGeometry";
                 AppLog.Warning("MIPEC panel simulation could not construct virtual toolpaths.", exception);
             }
@@ -131,17 +140,19 @@ internal sealed class MipecPlanWindow : Window
             await Dispatcher.InvokeAsync(() =>
             {
                 if (closed) return;
-                var error = simulation is null ? preparationError : startSimulation(simulation);
+                var error = simulation is null ? preparationError : machine.StartPanelSimulation(simulation);
                 if (error is null)
                 {
                     Close();
                     return;
                 }
-                simulationStatus.Text = L(error);
+                preparing = false;
                 grid.IsEnabled = true;
-                start.IsEnabled = canStartSimulation();
+                Refresh();
+                if (machine.CanStartPanelSimulation) simulationStatus.Text = L(error);
             });
         };
+        Refresh();
         ContentRendered += async (_, _) =>
         {
             if (geometry is not null) return;
@@ -165,7 +176,10 @@ internal sealed class MipecPlanWindow : Window
 
         void Refresh()
         {
-            if (geometry is null || closed) return;
+            if (closed) return;
+            start.Content = machine.PanelStartLabel;
+            start.Visibility = machine.PanelStartVisibility;
+            if (geometry is null) { simulationStatus.Text = machine.PanelStartStatus; return; }
             var overrides = rows.Where(row => !row.Selection.Automatic)
                 .ToDictionary(row => row.Number - 1, row => row.Selection.Number);
             var plan = MipecPanelPlanner.AssignTools(geometry, tools, overrides: overrides);
@@ -182,10 +196,11 @@ internal sealed class MipecPlanWindow : Window
             }
             summary.Text = string.Format(L("MipecPlanSummary"), plan.Boards,
                 included.Operations.Count, plan.SourceWarnings, string.Join(" → ", sequence));
-            start.IsEnabled = MipecPanelSimulation.CanBuild(included) && canStartSimulation();
-            simulationStatus.Text = included.Operations.Count == 0 ? L("MipecPlanNothingSelected") :
+            start.IsEnabled = MipecPanelSimulation.CanBuild(included, profile) && machine.CanStartPanelSimulation;
+            simulationStatus.Text = !machine.Connected || !machine.SimulatorConnected ? machine.PanelStartStatus :
+                !profile.IsValid ? L("MipecInvalidMachiningSettings") : included.Operations.Count == 0 ? L("MipecPlanNothingSelected") :
                 !MipecPanelSimulation.CanBuild(included) ? L("MipecPanelSimulationNeedsTools")
-                : !start.IsEnabled ? L("MipecPanelSimulationUnavailable") : string.Empty;
+                : !start.IsEnabled ? machine.PanelStartStatus : string.Empty;
         }
     }
 

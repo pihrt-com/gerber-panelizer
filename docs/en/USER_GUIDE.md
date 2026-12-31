@@ -96,4 +96,33 @@ Warnings, handled errors, background-task failures, and unexpected crashes are w
 
 ## Safety note
 
-Gerber Panelizer can prepare coordinate data and, from the dedicated Wegstr tab, operate a connected machine. The simulator is the default and physical control requires an explicit port confirmation, but these safeguards do not replace a reachable emergency stop or operator supervision. Verify all dimensions, calibration, axis directions, origin, tool diameters, material setup, clamps, safe Z, and spindle clearance before every CNC job.
+Gerber Panelizer can prepare coordinate data and, from the dedicated Wegstr tab, operate a connected machine. The simulator must be selected and connected explicitly, and physical control requires an explicit port confirmation, but these safeguards do not replace a reachable emergency stop or operator supervision. Verify all dimensions, calibration, axis directions, origin, tool diameters, material setup, clamps, safe Z, and spindle clearance before every CNC job.
+
+## MIPEC connection and manufacturing job settings
+
+In **Direct MIPEC control**, select the physical machine or check **Simulator**, then press **Connect**. Checking Simulator alone does not establish a connection. **Manufacturing job settings** can be opened while disconnected to assign tools or skip individual operations. Without a connection, the start button is hidden and the dialog asks you to connect the machine or simulator. Preparing or starting a job never selects or connects the simulator automatically.
+
+A connected simulator shows **Start manufacturing simulation**. At least one operation must be included, and every included operation needs a tool with an assigned magazine slot. A connected physical machine shows **Start production**; in 0.3.20 this button is disabled because live access currently supports diagnostic reads only. An open job dialog follows connection changes and checks the connection again at start.
+
+MIPEC provides no physical feedback for the tool in the spindle or the open/closed collet state. Panelizer neither reads these states from the machine nor infers them from status bits. The former operator tool-confirmation workflow has been removed. Open and close are commands only; physical commands remain unavailable in this version. Virtual tool and collet states belong only to the connected simulator.
+
+Live-session and simulator diagnostics use local date and time in `yyyy-MM-dd HH:mm:ss.fff zzz` format, including milliseconds and the UTC offset. Event timestamps remain unchanged when reopening the window or exporting. Older JSON Lines captures contain elapsed time only, shown as `d.hh:mm:ss.fff` without inventing a recording date. The file log uses UTC.
+
+## MIPEC profile
+
+The **MIPEC machine** tab stores separate parameters without changing the Wegstr profile. Saving, importing and exporting settings includes both profiles. Values apply when preparing the next simulation; a running job retains its own settings snapshot.
+
+| Field | Purpose | Default |
+| --- | --- | --- |
+| Material thickness | Material reference; does not recalculate depths | 1.5 mm |
+| Safe Z | Travel height above the surface | 2 mm |
+| Isolation depth | Copper-isolation target Z | -0.15 mm |
+| Tool-centre offset | Isolation path clearance from copper | 0.1 mm |
+| Outline depth | Board-cut target Z | -1.6 mm |
+| Drilling depth | Drill target Z | -1.6 mm |
+| Milling feed | Isolation and outline feed | 1800 mm/min |
+| Plunge feed | Vertical cutting feed | 1320 mm/min |
+
+Depths are negative absolute coordinates relative to the surface `Z = 0`. Thickness, safe Z, offset and feeds must be positive finite numbers. Default feeds preserve the earlier visualization speed and are not physical-machine recommendations. Outline compensation uses the diameter of the library tool assigned to the operation. **Manufacturing job settings** summarizes the material, safe Z and all three depths. Simulation uses the configured depths, offset and feeds.
+
+This tab also contains the simulator preference for the next connection, simulation interval and manual jog step. Selecting Simulator does not connect it. The simulation interval changes playback speed independently of feeds in mm/min.

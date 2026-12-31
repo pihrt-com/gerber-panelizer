@@ -13,7 +13,10 @@ using Microsoft.Win32;
 namespace GerberPanelizer.App;
 
 internal sealed record MipecSessionDiagnostic(TimeSpan Time, MipecState? State, string EventKey,
-    bool IsLive = false, MipecRecordedStatus? Sample = null, MipecState? PreviousState = null, MipecWireEvent? Wire = null);
+    bool IsLive = false, MipecRecordedStatus? Sample = null, MipecState? PreviousState = null, MipecWireEvent? Wire = null)
+{
+    public DateTimeOffset Timestamp { get; init; } = DateTimeOffset.Now;
+}
 
 internal sealed class MipecDiagnosticsWindow : Window
 {
@@ -220,10 +223,10 @@ internal sealed class MipecDiagnosticsWindow : Window
     private static DiagnosticRow SessionRow(MipecSessionDiagnostic entry)
     {
         if (entry.Wire is { } wire)
-            return new(FormatTime(entry.Time), wire.Direction, Hex(wire.Command), Hex(wire.Selector),
+            return new(entry.Timestamp.ToString("yyyy-MM-dd HH:mm:ss.fff zzz", System.Globalization.CultureInfo.InvariantCulture), wire.Direction, Hex(wire.Command), Hex(wire.Selector),
                 wire.Length, wire.Hex, wire.Details ?? L(entry.EventKey), null, null);
         var sample = entry.Sample;
-        return WithSample(new(FormatTime(entry.Time),
+        return WithSample(new(entry.Timestamp.ToString("yyyy-MM-dd HH:mm:ss.fff zzz", System.Globalization.CultureInfo.InvariantCulture),
             L(entry.IsLive ? "MipecLiveSource" : "WegstrSimulatorLabel"),
             sample is null ? null : Hex(MipecStatusParser.Command), null,
             sample is null ? null : MipecStatusParser.ReplyLength,
@@ -280,7 +283,7 @@ internal sealed class MipecDiagnosticsWindow : Window
         }
     }
 
-    private static string FormatTime(TimeSpan time) => time.TotalSeconds.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture);
+    private static string FormatTime(TimeSpan time) => time.ToString(@"d\.hh\:mm\:ss\.fff", System.Globalization.CultureInfo.InvariantCulture);
     private static string? Hex(byte? value) => value is byte number ? $"0x{number:X2}" : null;
     private static string L(string key) => LocalizationService.Instance[key];
 }

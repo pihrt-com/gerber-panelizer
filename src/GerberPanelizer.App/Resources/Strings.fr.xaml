@@ -436,7 +436,7 @@
     <sys:String x:Key="MipecCaptureRewind" xmlns:sys="clr-namespace:System;assembly=mscorlib">Retour au début</sys:String>
     <sys:String x:Key="MipecCaptureInterrupt" xmlns:sys="clr-namespace:System;assembly=mscorlib">Interrompre la lecture</sys:String>
     <sys:String x:Key="MipecExportDiagnostics" xmlns:sys="clr-namespace:System;assembly=mscorlib">Exporter le diagnostic sans données brutes</sys:String>
-    <sys:String x:Key="MipecColumnTime" xmlns:sys="clr-namespace:System;assembly=mscorlib">Temps (s)</sys:String>
+    <sys:String x:Key="MipecColumnTime" xmlns:sys="clr-namespace:System;assembly=mscorlib">Date et heure</sys:String>
     <sys:String x:Key="MipecColumnDirection" xmlns:sys="clr-namespace:System;assembly=mscorlib">Sens</sys:String>
     <sys:String x:Key="MipecColumnCommand" xmlns:sys="clr-namespace:System;assembly=mscorlib">Commande</sys:String>
     <sys:String x:Key="MipecColumnSelector" xmlns:sys="clr-namespace:System;assembly=mscorlib">Sélecteur</sys:String>
@@ -458,7 +458,7 @@
     <sys:String x:Key="MipecReplayFirstStatus" xmlns:sys="clr-namespace:System;assembly=mscorlib">Première réponse, seconde attendue</sys:String>
     <sys:String x:Key="MipecReplayUnstableStatus" xmlns:sys="clr-namespace:System;assembly=mscorlib">Les octets d’état diffèrent</sys:String>
     <sys:String x:Key="MipecReplayStableStatus" xmlns:sys="clr-namespace:System;assembly=mscorlib">Les deux réponses d’état concordent</sys:String>
-    <sys:String x:Key="MipecPanelJobPreview" xmlns:sys="clr-namespace:System;assembly=mscorlib">Aperçu de la tâche de fabrication</sys:String>
+    <sys:String x:Key="MipecPanelJobPreview" xmlns:sys="clr-namespace:System;assembly=mscorlib">Paramètres de la tâche de fabrication</sys:String>
     <sys:String x:Key="MipecPanelUnavailable" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vérifiez le placement des cartes et les détails dans le journal d’état.</sys:String>
     <sys:String x:Key="MipecJobPreviewHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Choisissez un outil ou Ignorer pour chaque opération. Le même outil peut être utilisé sur plusieurs lignes. Les écarts de diamètre sont signalés pour le perçage.</sys:String>
     <sys:String x:Key="MipecReturningToZero" xmlns:sys="clr-namespace:System;assembly=mscorlib">Retour au zéro pièce en cours.</sys:String>
@@ -596,14 +596,6 @@
     <sys:String x:Key="MachineSettingHintWegstrAutoLevelSafeZMm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Saisissez la hauteur de dégagement Z entre les points de palpage en mm.</sys:String>
     <sys:String x:Key="MachineSettingHintWegstrAutoLevelZBacklashSteps" xmlns:sys="clr-namespace:System;assembly=mscorlib">Saisissez la correction du jeu de l’axe Z en pas machine.</sys:String>
     <sys:String x:Key="MachineSettingHintMipecSimulationTickMs" xmlns:sys="clr-namespace:System;assembly=mscorlib">Saisissez l’intervalle de mise à jour de la simulation en millisecondes.</sys:String>
-    <sys:String x:Key="MipecLiveToolConfirmed" xmlns:sys="clr-namespace:System;assembly=mscorlib">Outil T{0} dans la broche · confirmé par l’opérateur</sys:String>
-    <sys:String x:Key="MipecLiveToolUnknown" xmlns:sys="clr-namespace:System;assembly=mscorlib">Outil dans la broche · inconnu</sys:String>
-    <sys:String x:Key="MipecLiveConfirmTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Confirmer l’outil monté</sys:String>
-    <sys:String x:Key="MipecLiveConfirmHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Choisissez un outil dans la bibliothèque et connectez le contrôleur au repos. Vérifiez l’outil réel avant de confirmer.</sys:String>
-    <sys:String x:Key="MipecLiveToolPrompt" xmlns:sys="clr-namespace:System;assembly=mscorlib">Avez-vous vérifié que T{0} ({1}) est monté et serré dans la broche ? La confirmation enregistre votre vérification dans Panelizer.</sys:String>
-    <sys:String x:Key="MipecLiveToolStateChanged" xmlns:sys="clr-namespace:System;assembly=mscorlib">L’état de la machine a changé ou n’est plus à jour. Vérifiez l’outil et confirmez de nouveau.</sys:String>
-    <sys:String x:Key="MipecLiveClearTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Effacer la confirmation de l’outil</sys:String>
-    <sys:String x:Key="MipecLiveClearHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Remet l’outil enregistré dans la broche à l’état inconnu.</sys:String>
     <sys:String x:Key="MipecLiveCalibration" xmlns:sys="clr-namespace:System;assembly=mscorlib">Étalonnage du magasin</sys:String>
     <sys:String x:Key="MipecLiveCalibrationHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Saisissez X, Y, Z de prise et Z de dépose en millimètres pour chaque poste à partir des mesures ou de TrackMaker. Laissez les lignes non étalonnées vides. Les valeurs sont enregistrées localement pour cette configuration MIPEC.</sys:String>
     <sys:String x:Key="MipecLiveCalibrationSaveHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Permet de modifier et d’enregistrer localement les coordonnées mesurées du magasin.</sys:String>
@@ -620,4 +612,12 @@
     <sys:String x:Key="MipecLiveRawIo" xmlns:sys="clr-namespace:System;assembly=mscorlib">Entrées : 0x{0:X2} · sorties : 0x{1:X2} · capot : 0x{2:X2}</sys:String>
     <sys:String x:Key="MipecLiveReadouts" xmlns:sys="clr-namespace:System;assembly=mscorlib">Lire le diagnostic du contrôleur</sys:String>
     <sys:String x:Key="MipecLiveReadoutsHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Lit les états des interrupteurs, la vitesse de broche et la configuration des axes XYZ. Les résultats figurent dans le diagnostic et le journal.</sys:String>
+    <sys:String x:Key="MipecStartProduction" xmlns:sys="clr-namespace:System;assembly=mscorlib">Démarrer la fabrication</sys:String>
+    <sys:String x:Key="MipecConnectBeforeJob" xmlns:sys="clr-namespace:System;assembly=mscorlib">Connectez la machine ou le simulateur dans la commande directe MIPEC.</sys:String>
+    <sys:String x:Key="MipecProductionUnavailable" xmlns:sys="clr-namespace:System;assembly=mscorlib">La machine est connectée pour lire les diagnostics. Le lancement de la fabrication physique est encore indisponible.</sys:String>
+    <sys:String x:Key="MipecToolFeedbackUnavailable" xmlns:sys="clr-namespace:System;assembly=mscorlib">La machine ne fournit pas de retour sur l’outil dans la broche.</sys:String>
+    <sys:String x:Key="MipecColletFeedbackUnavailable" xmlns:sys="clr-namespace:System;assembly=mscorlib">La machine ne fournit pas de retour sur la pince. Ouvrir et fermer sont uniquement des commandes.</sys:String>
+    <sys:String x:Key="MipecInvalidMachiningSettings" xmlns:sys="clr-namespace:System;assembly=mscorlib">Paramètres MIPEC invalides : épaisseur, Z de sécurité, décalage et avances doivent être positifs et finis ; les profondeurs doivent être négatives.</sys:String>
+    <sys:String x:Key="MipecMachiningSettingsHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Paramètres MIPEC distincts pour la tâche et la simulation. Les profondeurs sont absolues par rapport à la surface Z = 0 ; l’épaisseur ne les modifie pas automatiquement. Le diamètre provient de l’outil affecté.</sys:String>
+    <sys:String x:Key="MipecMachiningSummary" xmlns:sys="clr-namespace:System;assembly=mscorlib">Matériau {0:0.###} mm · Z de sécurité {1:0.###} mm · isolation {2:0.###} mm · contour {3:0.###} mm · perçage {4:0.###} mm</sys:String>
 </ResourceDictionary>

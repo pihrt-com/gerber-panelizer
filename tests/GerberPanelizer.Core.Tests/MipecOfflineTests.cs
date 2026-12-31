@@ -9,6 +9,89 @@ namespace GerberPanelizer.Core.Tests;
 
 public sealed class MipecOfflineTests
 {
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void MachiningProfileRejectsInvalidPositiveParameters(double value)
+    {
+        Assert.False((new MipecMachiningProfile { MaterialThicknessMm = value }).IsValid);
+        Assert.False((new MipecMachiningProfile { SafeZMm = value }).IsValid);
+        Assert.False((new MipecMachiningProfile { IsolationOffsetMm = value }).IsValid);
+        Assert.False((new MipecMachiningProfile { MillingFeedMmPerMinute = value }).IsValid);
+        Assert.False((new MipecMachiningProfile { PlungeFeedMmPerMinute = value }).IsValid);
+    }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.NegativeInfinity)]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void MachiningProfileRejectsInvalidDepths(double value)
+    {
+        Assert.False((new MipecMachiningProfile { IsolationDepthMm = value }).IsValid);
+        Assert.False((new MipecMachiningProfile { OutlineDepthMm = value }).IsValid);
+        Assert.False((new MipecMachiningProfile { DrillingDepthMm = value }).IsValid);
+    }
+
+    [Fact]
+    public void PanelPlaybackUsesConfiguredDepthsClearanceAndFeedRates()
+    {
+        const string outline = "%MOMM*%\n%FSLAX34Y34*%\n%ADD10C,0.200*%\nD10*X0Y0D02*X100000Y0D01*X100000Y50000D01*X0Y50000D01*X0Y0D01*M02*";
+        const string drill = "M48\nMETRIC,TZ,000.000\nT1C0.800\n%\nT1\nX2000Y1000\nM30\n";
+        var bounds = new PcbBounds(0, 0, 10, 5);
+        var board = new ImportedBoard("profile", "Test", [
+            new("top.gtl", "", ManufacturingLayerKind.CopperTop, FileFormat.Gerber, outline, bounds, []),
+            new("outline.gko", "", ManufacturingLayerKind.Profile, FileFormat.Gerber, outline, bounds, []),
+            new("drill.drl", "", ManufacturingLayerKind.Drill, FileFormat.Excellon, drill, bounds, []),
+        ], bounds);
+        MipecTool[] tools = [new(1, "Test", "Mill", 0.8, 30, 0, "", 1)];
+        var geometry = MipecPanelPlanner.AssignTools(MipecPanelPlanner.ReadGeometry(
+            [new BoardPlacement(board, new PcbPoint(10, 10))]), tools, 1, 1);
+        var profile = new MipecMachiningProfile { MaterialThicknessMm = 2.2, SafeZMm = 4.25,
+            IsolationDepthMm = -0.25, OutlineDepthMm = -2.4, DrillingDepthMm = -2.5,
+            IsolationOffsetMm = 0.3, MillingFeedMmPerMinute = 1800, PlungeFeedMmPerMinute = 1320 };
+        var plan = MipecPanelSimulation.Build(geometry, profile);
+        Assert.Equal(profile, plan.Profile);
+        Assert.Throws<InvalidOperationException>(() => MipecPanelSimulation.Build(geometry, profile with { SafeZMm = double.NaN }));
+        var fastTicks = Run(plan, verify: true);
+        var slowTicks = Run(MipecPanelSimulation.Build(geometry, profile with
+            { MillingFeedMmPerMinute = 150, PlungeFeedMmPerMinute = 100 }), verify: false);
+        Assert.True(slowTicks > fastTicks);
+
+        int Run(MipecPanelSimulation simulation, bool verify)
+        {
+            var simulator = new MipecSimulator();
+            simulator.LoadLibrary(new MipecToolLibrary(tools));
+            simulator.Connect();
+            Assert.Null(simulator.Execute(MipecAction.Reference));
+            Assert.Null(simulator.PreparePanelSimulation(simulation, simulationIntervalMs: 2000));
+            Assert.Null(simulator.Execute(MipecAction.Start));
+            var depths = new Dictionary<MipecOperationKind, double>();
+            var ticks = 0;
+            var safeHeightSeen = false;
+            for (; ticks < 100000 && simulator.IsPanelSimulationOpen; ticks++)
+            {
+                Assert.Null(simulator.Execute(MipecAction.Advance));
+                if (simulator.PanelFrame is { Phase: MipecPanelPhase.Machining } frame)
+                {
+                    safeHeightSeen |= frame.Position.Z == profile.SafeZMm;
+                    depths[frame.Operation] = Math.Min(depths.GetValueOrDefault(frame.Operation), frame.Position.Z);
+                }
+            }
+            Assert.True(simulator.IsPanelSimulationCompleted);
+            if (verify)
+            {
+                Assert.True(safeHeightSeen);
+                Assert.InRange(depths[MipecOperationKind.CopperTop], profile.IsolationDepthMm, profile.IsolationDepthMm + 0.05);
+                Assert.InRange(depths[MipecOperationKind.Outline], profile.OutlineDepthMm, profile.OutlineDepthMm + 0.05);
+                Assert.InRange(depths[MipecOperationKind.Drill], profile.DrillingDepthMm, profile.DrillingDepthMm + 0.05);
+            }
+            return ticks;
+        }
+    }
+
     [Fact]
     public void LiveReaderSendsOnlyStatusRequestsAndRetriesATransition()
     {

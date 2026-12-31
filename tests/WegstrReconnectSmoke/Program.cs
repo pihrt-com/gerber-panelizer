@@ -230,15 +230,16 @@ internal static class Program
                 throw new Exception("Live cover was not decoded from the accepted sample");
             if (!ButtonFor("LiveCalibration").IsEnabled)
                 throw new Exception("Rack calibration is unavailable in live mode");
-            if (ButtonFor("LiveConfirmTool").IsEnabled || ButtonFor("LiveClearTool").IsEnabled)
-                throw new Exception("Live tool evidence was available without a selected tool");
-            vm.SelectedTool = vm.Tools.Single();
-            if (ButtonFor("LiveConfirmTool").IsEnabled)
-                throw new Exception("Live tool confirmation was enabled with an open cover");
+            if (LogicalChildren(view).OfType<ButtonBase>().Any(button =>
+                Equals(button.CommandParameter, "LiveConfirmTool") || Equals(button.CommandParameter, "LiveClearTool")))
+                throw new Exception("Physical tool confirmation must not be offered without hardware feedback");
+            if (vm.Collet != LocalizationService.Instance["MipecColletFeedbackUnavailable"] ||
+                vm.LiveToolLabel != LocalizationService.Instance["MipecToolFeedbackUnavailable"] || vm.CanStartPanelSimulation)
+                throw new Exception("Live mode inferred tool or collet feedback or enabled simulation");
             var subsequentPayload = (byte[])livePayload.Clone();
             subsequentPayload[0x2E] = 0;
             liveProgress!.Report(new(0, 4, MipecState.Idle, 17, subsequentPayload));
-            WaitUntil(() => ButtonFor("LiveConfirmTool").IsEnabled);
+            Render();
             foreach (var action in new[] { "Reference", "Reference Z", "Jog X +", "SpindleOn", "SpindleOff",
                 "Open", "Close", "Lubricate", "Take", "Return", "Change", "Start", "Stop" })
                 if (ButtonFor(action).IsEnabled) throw new Exception($"Live read-only mode enabled {action}");
@@ -258,8 +259,25 @@ internal static class Program
             if (!diagnosticEvent.Contains(LocalizationService.Instance["MipecStateNoAir"]) ||
                 vm.Cover != LocalizationService.Instance["MipecCoverUnconfirmed"])
                 throw new Exception("Live state transition or unconfirmed cover did not reach diagnostics");
-            if (ButtonFor("LiveConfirmTool").IsEnabled)
-                throw new Exception("Live tool confirmation was enabled after the controller reported No air");
+            var diagnosticTime = (string)diagnosticRow.GetType().GetProperty("Time")!.GetValue(diagnosticRow)!;
+            if (!DateTimeOffset.TryParseExact(diagnosticTime, "yyyy-MM-dd HH:mm:ss.fff zzz",
+                System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var diagnosticDate) ||
+                Math.Abs((diagnosticDate - DateTimeOffset.Now).TotalSeconds) > 15)
+                throw new Exception("MIPEC diagnostics lost the actual date, milliseconds or time zone");
+            var relativeTime = diagnostics.GetMethod("FormatTime", BindingFlags.NonPublic | BindingFlags.Static)!
+                .Invoke(null, [TimeSpan.FromDays(2) + TimeSpan.FromMilliseconds(3723004)]);
+            if (!Equals(relativeTime, "2.01:02:03.004"))
+                throw new Exception("Relative replay timing must retain days and milliseconds");
+            var livePlanner = assembly.GetType("GerberPanelizer.App.MipecPlanWindow", throwOnError: true)!;
+            var livePlanWindow = (Window)Activator.CreateInstance(livePlanner, owner, Array.Empty<BoardPlacement>(),
+                vm.Tools, vm, configuration.MipecMachiningProfile())!;
+            livePlanWindow.Show();
+            var productionButton = LogicalChildren(livePlanWindow).OfType<Button>().Single(button =>
+                Equals(button.Content, LocalizationService.Instance["MipecStartProduction"]));
+            if (productionButton.Visibility != Visibility.Visible || productionButton.IsEnabled ||
+                !LogicalChildren(livePlanWindow).OfType<TextBlock>().Any(block => block.Text == LocalizationService.Instance["MipecProductionUnavailable"]))
+                throw new Exception("Connected live job must explain unavailable physical production without offering simulation");
+            livePlanWindow.Close();
             diagnosticWindow.Close();
             if (vm.ControllerStatusVisibility != Visibility.Visible || vm.SimulatorStatusVisibility != Visibility.Collapsed)
                 throw new Exception("Live status showed undocumented simulator-only fields");
@@ -357,15 +375,15 @@ internal static class Program
             ], bounds);
             var planWindow = (Window)Activator.CreateInstance(planner, owner,
                 new[] { new BoardPlacement(board, new PcbPoint(3, 5)) }, vm.Tools,
-                new Func<bool>(() => vm.CanStartPanelSimulation), new Func<MipecPanelSimulation, string?>(vm.StartPanelSimulation))!;
+                vm, configuration.MipecMachiningProfile())!;
             if (planWindow.Title != LocalizationService.Instance["MipecPanelJobPreview"])
                 throw new Exception("Offline panel preview window failed to initialize");
             planWindow.Show();
             var planGrid = LogicalChildren(planWindow).OfType<DataGrid>().Single();
             WaitUntil(() => planGrid.Items.Count == 3);
             var startSimulation = LogicalChildren(planWindow).OfType<Button>().Single(button =>
-                Equals(button.Content, LocalizationService.Instance["MipecStartPanelSimulation"]));
-            if (startSimulation.IsEnabled) throw new Exception("Panel simulation was available with an unassigned operation");
+                Equals(button.Content, LocalizationService.Instance["MipecStartProduction"]));
+            if (startSimulation.IsEnabled || startSimulation.Visibility != Visibility.Collapsed) throw new Exception("Panel simulation was available with an unassigned operation");
             planGrid.UpdateLayout();
             for (var index = 0; index < 2; index++)
             {
@@ -385,7 +403,32 @@ internal static class Program
             var omitted = planGrid.Items[2];
             if (!Equals(omitted.GetType().GetProperty("Check")?.GetValue(omitted), LocalizationService.Instance["MipecPlanSkipOperation"]))
                 throw new Exception("Outline was not explicitly marked as skipped");
-            if (!startSimulation.IsEnabled) throw new Exception("Skipped outline blocked the assigned drill operations");
+            if (startSimulation.IsEnabled || startSimulation.Visibility != Visibility.Collapsed || vm.Connected ||
+                vm.CanStartPanelSimulation || !LogicalChildren(planWindow).OfType<TextBlock>()
+                    .Any(block => block.Text == LocalizationService.Instance["MipecConnectBeforeJob"]))
+                throw new Exception("Assigned tools must not enable an offline job or connect a simulator");
+            var assignedDrill = MipecPanelPlanner.AssignTools(MipecPanelPlanner.ReadGeometry(
+                [new BoardPlacement(board, new PcbPoint(3, 5))]), vm.Tools);
+            var standalonePlan = MipecPanelSimulation.Build(assignedDrill with
+                { Operations = assignedDrill.Operations.Take(1).ToArray() });
+            vm.UseSimulator = false;
+            if (vm.StartPanelSimulation(standalonePlan) is null || vm.UseSimulator || vm.Connected)
+                throw new Exception("Direct job start implicitly selected or connected simulation");
+            vm.UseSimulator = true;
+            if (vm.StartPanelSimulation(standalonePlan) is null || vm.Connected || startSimulation.IsEnabled)
+                throw new Exception("Checking Simulator without connecting it enabled job start");
+            Execute("Connect");
+            Render();
+            if (!startSimulation.IsEnabled || startSimulation.Visibility != Visibility.Visible ||
+                !Equals(startSimulation.Content, LocalizationService.Instance["MipecStartPanelSimulation"]))
+                throw new Exception("Explicit simulator connection did not enable the assigned job");
+            Execute("Disconnect");
+            Render();
+            if (startSimulation.IsEnabled || startSimulation.Visibility != Visibility.Collapsed ||
+                vm.StartPanelSimulation(standalonePlan) is null || vm.Connected)
+                throw new Exception("Disconnect did not invalidate a prepared job");
+            Execute("Connect");
+            Render();
             startSimulation.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, startSimulation));
             WaitUntil(() => vm.IsPanelSimulationOpen);
             WaitUntil(() => vm.PanelFrame is { Phase: MipecPanelPhase.Pickup } &&
@@ -413,7 +456,27 @@ internal static class Program
             editor.Close();
 
             var settings = new SettingsWindow(configuration);
-            var presets = ((SettingsViewModel)settings.DataContext).WorkAreaPresets;
+            var settingsVm = (SettingsViewModel)settings.DataContext;
+            settingsVm.MipecMaterialThicknessMm = 2.2;
+            settingsVm.MipecSafeZMm = 4.5;
+            settingsVm.MipecIsolationDepthMm = -0.12;
+            settingsVm.MipecIsolationOffsetMm = 0.25;
+            settingsVm.MipecOutlineDepthMm = -2.4;
+            settingsVm.MipecDrillingDepthMm = -2.5;
+            settingsVm.MipecMillingFeedMmPerMinute = 500;
+            settingsVm.MipecPlungeFeedMmPerMinute = 250;
+            var savedSettings = (AppSettings)typeof(SettingsViewModel).GetMethod("ToSettings", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(settingsVm, null)!;
+            var roundTrip = System.Text.Json.JsonSerializer.Deserialize<AppSettings>(System.Text.Json.JsonSerializer.Serialize(savedSettings))!;
+            var restoredVm = new SettingsViewModel(roundTrip, new Window());
+            var restoredSettings = (AppSettings)typeof(SettingsViewModel).GetMethod("ToSettings", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .Invoke(restoredVm, null)!;
+            if (restoredSettings.MipecMachiningProfile() != new MipecMachiningProfile
+                { MaterialThicknessMm = 2.2, SafeZMm = 4.5, IsolationDepthMm = -0.12, IsolationOffsetMm = 0.25,
+                  OutlineDepthMm = -2.4, DrillingDepthMm = -2.5, MillingFeedMmPerMinute = 500, PlungeFeedMmPerMinute = 250 } ||
+                restoredSettings.WegstrDrillingDepthMm != configuration.WegstrDrillingDepthMm)
+                throw new Exception("MIPEC settings did not round-trip independently from Wegstr");
+            var presets = settingsVm.WorkAreaPresets;
             if (!presets.Any(p => p.Name == WorkAreaPreset.WegstrName && !p.IsEditable && p.WidthMm == 140 && p.HeightMm == 200) ||
                 !presets.Any(p => p.Name == WorkAreaPreset.MipecName && !p.IsEditable && p.WidthMm == 220 && p.HeightMm == 150) ||
                 !presets.Any(p => p.IsEditable))
@@ -456,7 +519,14 @@ internal static class Program
                 if (settings.DataContext is not SettingsViewModel { WegstrUseSimulator: true, WegstrSimulationIntervalMs: 85 })
                     throw new Exception("The Wegstr simulator controls did not update settings");
             }
+            var mipecInputs = LogicalChildren(tabs[2]).OfType<NumericInput>().ToArray();
+            if (mipecInputs.Length != 9) throw new Exception("MIPEC machining settings fields are missing");
+            var safeInput = mipecInputs.Single(input => Equals(input.ToolTip, LocalizationService.Instance["MachineSettingHintWegstrSafeZMm"]));
+            safeInput.SetCurrentValue(NumericInput.DoubleValueProperty, 3.75);
+            if (settingsVm.MipecSafeZMm != 3.75) throw new Exception("MIPEC safe Z editor is not bound to settings");
             var oldSettings = System.Text.Json.JsonSerializer.Deserialize<AppSettings>("{}");
+            if (oldSettings?.MipecMachiningProfile().IsValid != true)
+                throw new Exception("Legacy settings received invalid MIPEC machining defaults");
             if (oldSettings is not { WegstrUseSimulator: false, WegstrSimulationIntervalMs: 59 })
                 throw new Exception("Legacy settings received incorrect Wegstr simulator defaults");
             owner.Close();

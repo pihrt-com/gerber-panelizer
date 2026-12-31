@@ -72,4 +72,33 @@ Varování, zachycené chyby, chyby úloh na pozadí a neočekávané pády se z
 | Stroj export odmítá | Zachovejte zdrojový archiv, ověřte názvy vrstev a vrtání očekávané strojem a proveďte malý testovací panel. |
 
 ## Bezpečnostní upozornění
-Gerber Panelizer připravuje souřadnicová data a ze samostatné záložky Wegstr může ovládat připojený stroj. Simulátor je výchozí a fyzické připojení vyžaduje výslovné potvrzení portu, tato opatření však nenahrazují dostupné nouzové zastavení ani dohled obsluhy. Před každou úlohou ověřte rozměry, kalibraci, směry os, počátek, průměry nástrojů, materiál, upnutí, bezpečné Z a volný prostor vřetena.
+Gerber Panelizer připravuje souřadnicová data a ze samostatné záložky Wegstr může ovládat připojený stroj. Simulátor je nutné výslovně zvolit a připojit; fyzické připojení vyžaduje výslovné potvrzení portu, tato opatření však nenahrazují dostupné nouzové zastavení ani dohled obsluhy. Před každou úlohou ověřte rozměry, kalibraci, směry os, počátek, průměry nástrojů, materiál, upnutí, bezpečné Z a volný prostor vřetena.
+
+## MIPEC: připojení a nastavení výrobní úlohy
+
+V **Přímém řízení MIPEC** zvolte fyzický stroj nebo zaškrtněte **Simulátor** a stiskněte **Připojit**. Zaškrtnutí simulátoru samo spojení nenaváže. **Nastavení výrobní úlohy** lze otevřít i bez připojení a přiřadit nástroje nebo vynechat jednotlivé operace. Bez připojení je tlačítko spuštění skryté a dialog vyzve k připojení stroje nebo simulace. Příprava ani spuštění úlohy automaticky nezmění režim a nepřipojí simulátor.
+
+S připojeným simulátorem se zobrazí **Spustit simulaci výroby**. Musí být zahrnuta alespoň jedna operace a každá zahrnutá operace musí mít nástroj s přiřazenou pozicí v zásobníku. S fyzickým strojem se zobrazí **Spustit výrobu**; ve verzi 0.3.20 je toto tlačítko neaktivní, protože živé připojení zatím umožňuje pouze čtení diagnostiky. Změna nebo ztráta připojení se promítne také do otevřeného dialogu a opět se kontroluje při spuštění.
+
+MIPEC neposkytuje fyzickou zpětnou vazbu o nástroji ve vřetenu ani o otevření nebo zavření kleštiny. Panelizer tyto stavy ze stroje nenačítá ani je neodvozuje ze stavových bitů. Dřívější potvrzování upnutého nástroje bylo odstraněno. Otevření a zavření představují pouze povely; fyzické povely zůstávají v této verzi nedostupné. Virtuální stavy kleštiny a nástroje patří pouze připojenému simulátoru.
+
+Diagnostika živé relace a simulátoru uvádí místní datum a čas ve formátu `yyyy-MM-dd HH:mm:ss.fff zzz`, včetně milisekund a časového posunu vůči UTC. Čas události se zachová při opětovném otevření okna i při exportu. Přehrávání starších JSON Lines obsahuje pouze čas od začátku záznamu, proto se zobrazuje jako `d.hh:mm:ss.fff` bez doplnění neznámého data. Souborový log používá UTC.
+
+## Profil MIPEC
+
+Karta **Stroj MIPEC** uchovává samostatné hodnoty, které nemění profil Wegstr. Uložení i import a export nastavení zahrnují oba profily. Parametry se použijí při další přípravě simulace; již spuštěná úloha má vlastní kopii nastavení.
+
+| Pole | Význam | Výchozí hodnota |
+| --- | --- | --- |
+| Tloušťka materiálu | Informace o materiálu; sama nepřepočítává hloubky | 1,5 mm |
+| Bezpečné Z | Výška přejezdů nad povrchem | 2 mm |
+| Hloubka izolace | Cílové Z izolace mědi | -0,15 mm |
+| Odsazení středu nástroje | Odstup izolační dráhy od mědi | 0,1 mm |
+| Hloubka obrysu | Cílové Z vyříznutí desky | -1,6 mm |
+| Hloubka vrtání | Cílové Z vrtání | -1,6 mm |
+| Frézovací posuv | Posuv izolace a obrysu | 1800 mm/min |
+| Posuv do materiálu | Svislý pracovní posuv | 1320 mm/min |
+
+Hloubky jsou záporné absolutní souřadnice vůči povrchu `Z = 0`. Tloušťka, bezpečné Z, odsazení a posuvy musí být kladná konečná čísla. Výchozí posuvy zachovávají rychlost dřívější vizualizace a nejsou doporučením pro fyzický stroj. Průměr pro kompenzaci obrysu vychází z nástroje přiřazeného konkrétní operaci v knihovně. Souhrn v **Nastavení výrobní úlohy** uvádí materiál, bezpečné Z a všechny tři hloubky. Simulace používá zadané hloubky, odsazení a posuvy.
+
+Karta obsahuje také volbu simulátoru pro příští připojení, interval simulace a krok ručního pohybu. Volba simulátoru nenavazuje spojení. Interval simulace mění rychlost přehrávání a je nezávislý na posuvech v mm/min.

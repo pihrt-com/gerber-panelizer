@@ -65,7 +65,7 @@ The updater removes obsolete installer downloads from its private cache when the
 
 See the [MIPEC guide (Czech)](docs/cs/MIPEC_OFFLINE.md) for tool entry and magazine selection, the passive capture format, live controller readouts and TX/RX logs, and panel job preview.
 
-Use the live MIPEC setup to record an operator-confirmed spindle tool and store measured rack coordinates locally. The serial connection remains status-only. The MIPEC guide includes a passive USB capture procedure for TrackMaker.
+MIPEC job settings require an explicit machine or simulator connection before starting. The separate MIPEC machining profile contains material thickness, safe Z, depths, isolation offset and feeds. Live MIPEC access remains read-only: physical production is disabled, and the controller provides no spindle-tool or collet-state feedback. Measured rack coordinates can be stored locally. Diagnostics show full date/time with milliseconds. See the [MIPEC Wiki guide](https://github.com/pihrt-com/gerber-panelizer/wiki/EN-Direct-MIPEC-control).
 
 In **Direct MIPEC control**, select the controller's COM port and click **Connect** to monitor its state and reported vector index. The serial connection is read-only. Use the manufacturing preview to simulate a panel job offline and follow its elapsed time and progress. The tool library is saved per Windows user and can be imported or exported as JSON. MIPEC settings control the simulation interval and default jog step.
 

@@ -1,5 +1,13 @@
 # Change log
 
+## 0.3.20 - 2026-12-31
+
+- Rename the MIPEC preview to Manufacturing job settings and require an explicit connection. Never select or connect simulation automatically.
+- Match the start action to the connected mode; explain the diagnostic-only physical connection without enabling production.
+- Remove live spindle-tool confirmation. MIPEC supplies no physical tool or collet-state feedback; virtual state stays simulator-only.
+- Add a separate persistent MIPEC material, clearance, depth, isolation-offset and feed profile, and apply it to simulation paths.
+- Display full date/time, milliseconds and UTC offset in session diagnostics; retain relative day/hour/minute/second/millisecond timing for older captures.
+
 ## 0.3.19 - 2026-12-30
 
 - Identify the MIPEC controller on the selected COM port and display raw XYZ coordinates and controller status.

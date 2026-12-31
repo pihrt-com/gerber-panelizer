@@ -14,6 +14,27 @@ public sealed class AppSettings
     public bool MipecUseSimulator { get; set; }
     public int MipecSimulationTickMs { get; set; } = GerberPanelizer.Core.Machines.Mipec.MipecSimulator.DefaultSimulationIntervalMs;
     public int MipecStepIndex { get; set; } = 2;
+    public double MipecMaterialThicknessMm { get; set; } = 1.5;
+    public double MipecSafeZMm { get; set; } = 2;
+    public double MipecIsolationDepthMm { get; set; } = -0.15;
+    public double MipecIsolationOffsetMm { get; set; } = 0.1;
+    public double MipecOutlineDepthMm { get; set; } = -1.6;
+    public double MipecDrillingDepthMm { get; set; } = -1.6;
+    public double MipecMillingFeedMmPerMinute { get; set; } = 1800;
+    public double MipecPlungeFeedMmPerMinute { get; set; } = 1320;
+
+    public GerberPanelizer.Core.Machines.Mipec.MipecMachiningProfile MipecMachiningProfile() => new()
+    {
+        MaterialThicknessMm = MipecMaterialThicknessMm,
+        SafeZMm = MipecSafeZMm,
+        IsolationDepthMm = MipecIsolationDepthMm,
+        IsolationOffsetMm = MipecIsolationOffsetMm,
+        OutlineDepthMm = MipecOutlineDepthMm,
+        DrillingDepthMm = MipecDrillingDepthMm,
+        MillingFeedMmPerMinute = MipecMillingFeedMmPerMinute,
+        PlungeFeedMmPerMinute = MipecPlungeFeedMmPerMinute,
+    };
+
     public double WorkAreaWidthMm { get; set; } = 200;
     public double WorkAreaHeightMm { get; set; } = 130;
     public List<WorkAreaPreset> WorkAreaPresets { get; set; } = [];

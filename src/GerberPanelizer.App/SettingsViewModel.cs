@@ -84,6 +84,15 @@ public sealed class SettingsViewModel : ObservableObject
         MipecUseSimulator = settings.MipecUseSimulator;
         MipecSimulationTickMs = settings.MipecSimulationTickMs;
         MipecStepIndex = settings.MipecStepIndex;
+        MipecMaterialThicknessMm = settings.MipecMaterialThicknessMm;
+        MipecSafeZMm = settings.MipecSafeZMm;
+        MipecIsolationDepthMm = settings.MipecIsolationDepthMm;
+        MipecIsolationOffsetMm = settings.MipecIsolationOffsetMm;
+        MipecOutlineDepthMm = settings.MipecOutlineDepthMm;
+        MipecDrillingDepthMm = settings.MipecDrillingDepthMm;
+        MipecMillingFeedMmPerMinute = settings.MipecMillingFeedMmPerMinute;
+        MipecPlungeFeedMmPerMinute = settings.MipecPlungeFeedMmPerMinute;
+
         wegstrIncludeDrilling = settings.WegstrIncludeDrilling;
         wegstrIncludeOutline = settings.WegstrIncludeOutline;
         wegstrIncludeOutlineInCopper = settings.WegstrIncludeOutlineInCopper;
@@ -135,6 +144,23 @@ public sealed class SettingsViewModel : ObservableObject
     public bool MipecUseSimulator { get => mipecUseSimulator; set => SetProperty(ref mipecUseSimulator, value); }
     public int MipecStepIndex { get => mipecStepIndex; set => SetProperty(ref mipecStepIndex, Math.Clamp(value, 0, 3)); }
 
+    private double mipecMaterialThicknessMm;
+    public double MipecMaterialThicknessMm { get => mipecMaterialThicknessMm; set => SetProperty(ref mipecMaterialThicknessMm, value); }
+    private double mipecSafeZMm;
+    public double MipecSafeZMm { get => mipecSafeZMm; set => SetProperty(ref mipecSafeZMm, value); }
+    private double mipecIsolationDepthMm;
+    public double MipecIsolationDepthMm { get => mipecIsolationDepthMm; set => SetProperty(ref mipecIsolationDepthMm, value); }
+    private double mipecIsolationOffsetMm;
+    public double MipecIsolationOffsetMm { get => mipecIsolationOffsetMm; set => SetProperty(ref mipecIsolationOffsetMm, value); }
+    private double mipecOutlineDepthMm;
+    public double MipecOutlineDepthMm { get => mipecOutlineDepthMm; set => SetProperty(ref mipecOutlineDepthMm, value); }
+    private double mipecDrillingDepthMm;
+    public double MipecDrillingDepthMm { get => mipecDrillingDepthMm; set => SetProperty(ref mipecDrillingDepthMm, value); }
+    private double mipecMillingFeedMmPerMinute;
+    public double MipecMillingFeedMmPerMinute { get => mipecMillingFeedMmPerMinute; set => SetProperty(ref mipecMillingFeedMmPerMinute, value); }
+    private double mipecPlungeFeedMmPerMinute;
+    public double MipecPlungeFeedMmPerMinute { get => mipecPlungeFeedMmPerMinute; set => SetProperty(ref mipecPlungeFeedMmPerMinute, value); }
+
     public RelayCommand SaveCommand { get; }
     public RelayCommand PickColorCommand { get; }
     public RelayCommand AddWorkAreaPresetCommand { get; }
@@ -164,6 +190,11 @@ public sealed class SettingsViewModel : ObservableObject
             MessageBox.Show(LocalizationService.Instance["InvalidWegstrSettings"], "Gerber Panelizer", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
+        if (!ToSettings().MipecMachiningProfile().IsValid)
+        {
+            MessageBox.Show(LocalizationService.Instance["MipecInvalidMachiningSettings"], "Gerber Panelizer", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
         AppSettingsService.Save(ToSettings());
         LocalizationService.Instance.SetLanguage(Language);
         window.DialogResult = true;
@@ -185,6 +216,15 @@ public sealed class SettingsViewModel : ObservableObject
         MipecUseSimulator = MipecUseSimulator,
         MipecSimulationTickMs = MipecSimulationTickMs,
         MipecStepIndex = MipecStepIndex,
+        MipecMaterialThicknessMm = MipecMaterialThicknessMm,
+        MipecSafeZMm = MipecSafeZMm,
+        MipecIsolationDepthMm = MipecIsolationDepthMm,
+        MipecIsolationOffsetMm = MipecIsolationOffsetMm,
+        MipecOutlineDepthMm = MipecOutlineDepthMm,
+        MipecDrillingDepthMm = MipecDrillingDepthMm,
+        MipecMillingFeedMmPerMinute = MipecMillingFeedMmPerMinute,
+        MipecPlungeFeedMmPerMinute = MipecPlungeFeedMmPerMinute,
+
         WorkAreaPresets = WorkAreaPresets.Select(preset => preset.ToSettings()).ToList(),
         ActiveWorkAreaPresetName = SelectedWorkAreaPreset?.Name,
         BoardSpacingMm = BoardSpacingMm,
@@ -278,6 +318,15 @@ public sealed class SettingsViewModel : ObservableObject
             MipecUseSimulator = imported.MipecUseSimulator;
             MipecSimulationTickMs = imported.MipecSimulationTickMs;
             MipecStepIndex = imported.MipecStepIndex;
+            MipecMaterialThicknessMm = imported.MipecMaterialThicknessMm;
+            MipecSafeZMm = imported.MipecSafeZMm;
+            MipecIsolationDepthMm = imported.MipecIsolationDepthMm;
+            MipecIsolationOffsetMm = imported.MipecIsolationOffsetMm;
+            MipecOutlineDepthMm = imported.MipecOutlineDepthMm;
+            MipecDrillingDepthMm = imported.MipecDrillingDepthMm;
+            MipecMillingFeedMmPerMinute = imported.MipecMillingFeedMmPerMinute;
+            MipecPlungeFeedMmPerMinute = imported.MipecPlungeFeedMmPerMinute;
+
             LoadWorkAreaPresets(imported);
             BoardSpacingMm = imported.BoardSpacingMm;
             SafetyMarginMm = imported.SafetyMarginMm;

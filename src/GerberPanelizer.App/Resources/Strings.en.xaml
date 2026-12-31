@@ -436,7 +436,7 @@
     <sys:String x:Key="MipecCaptureRewind" xmlns:sys="clr-namespace:System;assembly=mscorlib">Rewind</sys:String>
     <sys:String x:Key="MipecCaptureInterrupt" xmlns:sys="clr-namespace:System;assembly=mscorlib">Interrupt playback</sys:String>
     <sys:String x:Key="MipecExportDiagnostics" xmlns:sys="clr-namespace:System;assembly=mscorlib">Export diagnostics without raw data</sys:String>
-    <sys:String x:Key="MipecColumnTime" xmlns:sys="clr-namespace:System;assembly=mscorlib">Time (s)</sys:String>
+    <sys:String x:Key="MipecColumnTime" xmlns:sys="clr-namespace:System;assembly=mscorlib">Date and time</sys:String>
     <sys:String x:Key="MipecColumnDirection" xmlns:sys="clr-namespace:System;assembly=mscorlib">Direction</sys:String>
     <sys:String x:Key="MipecColumnCommand" xmlns:sys="clr-namespace:System;assembly=mscorlib">Command</sys:String>
     <sys:String x:Key="MipecColumnSelector" xmlns:sys="clr-namespace:System;assembly=mscorlib">Selector</sys:String>
@@ -458,7 +458,7 @@
     <sys:String x:Key="MipecReplayFirstStatus" xmlns:sys="clr-namespace:System;assembly=mscorlib">First reply, waiting for the second</sys:String>
     <sys:String x:Key="MipecReplayUnstableStatus" xmlns:sys="clr-namespace:System;assembly=mscorlib">Status bytes differ</sys:String>
     <sys:String x:Key="MipecReplayStableStatus" xmlns:sys="clr-namespace:System;assembly=mscorlib">Paired status replies match</sys:String>
-    <sys:String x:Key="MipecPanelJobPreview" xmlns:sys="clr-namespace:System;assembly=mscorlib">Manufacturing job preview</sys:String>
+    <sys:String x:Key="MipecPanelJobPreview" xmlns:sys="clr-namespace:System;assembly=mscorlib">Manufacturing job settings</sys:String>
     <sys:String x:Key="MipecPanelUnavailable" xmlns:sys="clr-namespace:System;assembly=mscorlib">Check board placement on the panel and details in the status log.</sys:String>
     <sys:String x:Key="MipecJobPreviewHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Select a tool or Skip for each operation. The same tool can be used in several rows. Drilling shows a warning when the diameters differ.</sys:String>
     <sys:String x:Key="MipecReturningToZero" xmlns:sys="clr-namespace:System;assembly=mscorlib">Returning to work zero.</sys:String>
@@ -596,14 +596,6 @@
     <sys:String x:Key="MachineSettingHintWegstrAutoLevelSafeZMm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enter the Z clearance between probing moves in mm.</sys:String>
     <sys:String x:Key="MachineSettingHintWegstrAutoLevelZBacklashSteps" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enter the Z backlash compensation in machine steps.</sys:String>
     <sys:String x:Key="MachineSettingHintMipecSimulationTickMs" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enter the time between simulation updates in milliseconds.</sys:String>
-    <sys:String x:Key="MipecLiveToolConfirmed" xmlns:sys="clr-namespace:System;assembly=mscorlib">Spindle tool T{0} · operator confirmed</sys:String>
-    <sys:String x:Key="MipecLiveToolUnknown" xmlns:sys="clr-namespace:System;assembly=mscorlib">Spindle tool · unknown</sys:String>
-    <sys:String x:Key="MipecLiveConfirmTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Confirm mounted tool</sys:String>
-    <sys:String x:Key="MipecLiveConfirmHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Select a tool in the library and connect to an idle controller. Confirm only after checking the actual tool.</sys:String>
-    <sys:String x:Key="MipecLiveToolPrompt" xmlns:sys="clr-namespace:System;assembly=mscorlib">Have you checked that T{0} ({1}) is fitted and secured in the spindle? Confirming records your check in Panelizer.</sys:String>
-    <sys:String x:Key="MipecLiveToolStateChanged" xmlns:sys="clr-namespace:System;assembly=mscorlib">The machine state changed or expired during confirmation. Check the tool and try again.</sys:String>
-    <sys:String x:Key="MipecLiveClearTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Clear tool confirmation</sys:String>
-    <sys:String x:Key="MipecLiveClearHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Set the recorded spindle tool to unknown.</sys:String>
     <sys:String x:Key="MipecLiveCalibration" xmlns:sys="clr-namespace:System;assembly=mscorlib">Rack calibration</sys:String>
     <sys:String x:Key="MipecLiveCalibrationHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enter each station’s machine X, Y, pickup Z and drop Z in millimetres as measured or displayed in TrackMaker. Leave uncalibrated rows empty. The values are saved locally for this MIPEC setup.</sys:String>
     <sys:String x:Key="MipecLiveCalibrationSaveHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Edit and store measured rack coordinates locally.</sys:String>
@@ -620,4 +612,12 @@
     <sys:String x:Key="MipecLiveRawIo" xmlns:sys="clr-namespace:System;assembly=mscorlib">Inputs: 0x{0:X2} · outputs: 0x{1:X2} · cover: 0x{2:X2}</sys:String>
     <sys:String x:Key="MipecLiveReadouts" xmlns:sys="clr-namespace:System;assembly=mscorlib">Read controller diagnostics</sys:String>
     <sys:String x:Key="MipecLiveReadoutsHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Reads switch states, spindle speed and XYZ axis configuration on the selected port. See Diagnostics and the application log.</sys:String>
+    <sys:String x:Key="MipecStartProduction" xmlns:sys="clr-namespace:System;assembly=mscorlib">Start production</sys:String>
+    <sys:String x:Key="MipecConnectBeforeJob" xmlns:sys="clr-namespace:System;assembly=mscorlib">Connect the machine or simulator in Direct MIPEC control.</sys:String>
+    <sys:String x:Key="MipecProductionUnavailable" xmlns:sys="clr-namespace:System;assembly=mscorlib">The machine is connected for diagnostic reads. Starting physical production is not supported yet.</sys:String>
+    <sys:String x:Key="MipecToolFeedbackUnavailable" xmlns:sys="clr-namespace:System;assembly=mscorlib">The machine does not report the tool in the spindle.</sys:String>
+    <sys:String x:Key="MipecColletFeedbackUnavailable" xmlns:sys="clr-namespace:System;assembly=mscorlib">The machine does not report collet state. Open and close are commands only.</sys:String>
+    <sys:String x:Key="MipecInvalidMachiningSettings" xmlns:sys="clr-namespace:System;assembly=mscorlib">Invalid MIPEC machining settings: thickness, safe Z, offset and feeds must be positive finite numbers; depths must be negative.</sys:String>
+    <sys:String x:Key="MipecMachiningSettingsHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Separate MIPEC job and simulation parameters. Depths are absolute relative to the surface Z = 0; material thickness does not change them automatically. Tool diameter comes from the assigned library entry.</sys:String>
+    <sys:String x:Key="MipecMachiningSummary" xmlns:sys="clr-namespace:System;assembly=mscorlib">Material {0:0.###} mm · safe Z {1:0.###} mm · isolation {2:0.###} mm · outline {3:0.###} mm · drilling {4:0.###} mm</sys:String>
 </ResourceDictionary>

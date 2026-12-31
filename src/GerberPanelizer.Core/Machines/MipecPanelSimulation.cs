@@ -17,25 +17,26 @@ public sealed record MipecPanelMagazine(PcbSize WorkArea)
 
 public sealed class MipecPanelSimulation
 {
-    private const double SafeZ = 2;
     private const double TraverseSpeed = 70;
-    private const double PlungeSpeed = 22;
-    private const double CutSpeed = 30;
-    internal static MipecPosition StartPosition => new(0, 0, SafeZ);
+    internal MipecPosition StartPosition => new(0, 0, Profile.SafeZMm);
+    public MipecMachiningProfile Profile { get; }
     internal IReadOnlyList<Move> Moves { get; }
     internal sealed record Move(MipecPosition Target, MipecOperationKind Operation, int ToolNumber, double Speed);
 
-    private MipecPanelSimulation(IReadOnlyList<Move> moves) => Moves = moves;
+    private MipecPanelSimulation(IReadOnlyList<Move> moves, MipecMachiningProfile profile)
+    { Moves = moves; Profile = profile; }
 
-    public static bool CanBuild(MipecPanelPlan plan) => plan.Operations.Count > 0 &&
+    public static bool CanBuild(MipecPanelPlan plan, MipecMachiningProfile? profile = null) => (profile?.IsValid ?? true) && plan.Operations.Count > 0 &&
         plan.Operations.All(operation => operation.ToolMatch == MipecToolMatch.Assigned && operation.Tool?.Slot is not null);
 
-    public static MipecPanelSimulation Build(MipecPanelPlan plan)
+    public static MipecPanelSimulation Build(MipecPanelPlan plan, MipecMachiningProfile? profile = null)
     {
         if (!CanBuild(plan)) throw new InvalidOperationException("MipecPanelSimulationNeedsTools");
+        profile ??= new();
+        if (!profile.IsValid) throw new InvalidOperationException("MipecInvalidMachiningSettings");
         var moves = new List<Move>();
         var warnings = new List<string>();
-        var previous = StartPosition;
+        var previous = new MipecPosition(0, 0, profile.SafeZMm);
         foreach (var operation in plan.Operations)
         {
             var tool = operation.Tool!;
@@ -44,28 +45,28 @@ public sealed class MipecPanelSimulation
             {
                 foreach (var point in operation.DrillPoints.OrderBy(point => point.Y).ThenBy(point => point.X))
                 {
-                    Add(point, SafeZ, TraverseSpeed);
-                    Add(point, -1.6, PlungeSpeed);
-                    Add(point, SafeZ, PlungeSpeed);
+                    Add(point, profile.SafeZMm, TraverseSpeed);
+                    Add(point, profile.DrillingDepthMm, profile.PlungeFeedMmPerMinute / 60);
+                    Add(point, profile.SafeZMm, profile.PlungeFeedMmPerMinute / 60);
                 }
             }
             else
             {
                 var outline = operation.Kind == MipecOperationKind.Outline;
-                var depth = outline ? -1.6 : -0.15;
+                var depth = outline ? profile.OutlineDepthMm : profile.IsolationDepthMm;
                 foreach (var source in operation.Contours)
                 {
                     var paths = outline
                         ? WegstrGCodeExportService.BuildOutlineGeometry(source.Document, source.Name, tool.Diameter / 2, warnings)
-                        : WegstrGCodeExportService.BuildIsolationGeometry(source.Document, source.Name, tool.Diameter / 2, warnings);
+                        : WegstrGCodeExportService.BuildIsolationGeometry(source.Document, source.Name, profile.IsolationOffsetMm, warnings);
                     foreach (var path in paths.Where(path => path.Count >= 3))
                     {
                         var start = Transform(0);
-                        Add(start, SafeZ, TraverseSpeed);
-                        Add(start, depth, PlungeSpeed);
-                        for (var index = 1; index < path.Count; index++) Add(Transform(index), depth, CutSpeed);
-                        Add(start, depth, CutSpeed);
-                        Add(start, SafeZ, PlungeSpeed);
+                        Add(start, profile.SafeZMm, TraverseSpeed);
+                        Add(start, depth, profile.PlungeFeedMmPerMinute / 60);
+                        for (var index = 1; index < path.Count; index++) Add(Transform(index), depth, profile.MillingFeedMmPerMinute / 60);
+                        Add(start, depth, profile.MillingFeedMmPerMinute / 60);
+                        Add(start, profile.SafeZMm, profile.PlungeFeedMmPerMinute / 60);
 
                         PcbPoint Transform(int index) => source.Placement.TransformPoint(new PcbPoint(path[index].x, path[index].y));
                     }
@@ -83,7 +84,7 @@ public sealed class MipecPanelSimulation
                 previous = target;
             }
         }
-        return new(moves.AsReadOnly());
+        return new(moves.AsReadOnly(), profile);
     }
 }
 
@@ -98,7 +99,7 @@ internal sealed class MipecPanelPlayback(MipecPanelSimulation plan, MipecPanelMa
     private const double ActionSeconds = 0.10;
     private const double RackDepth = -4;
     private readonly List<Step> steps = [];
-    private MipecPosition position = MipecPanelSimulation.StartPosition;
+    private MipecPosition position = plan.StartPosition;
     private int next;
     private double actionTime;
 
@@ -123,7 +124,7 @@ internal sealed class MipecPanelPlayback(MipecPanelSimulation plan, MipecPanelMa
 
     public void Begin(int? loadedTool, IReadOnlyDictionary<int, int> slots)
     {
-        var target = MipecPanelSimulation.StartPosition;
+        var target = plan.StartPosition;
         var loaded = loadedTool;
         var operation = plan.Moves[0].Operation;
         var spindleStarted = false;
@@ -182,7 +183,7 @@ internal sealed class MipecPanelPlayback(MipecPanelSimulation plan, MipecPanelMa
         void Lower(int tool, int slot, MipecPanelPhase phase) =>
             Move(target with { Z = RackDepth }, tool, slot, phase, RackVerticalSpeed);
         void Lift(int tool, int slot, MipecPanelPhase phase) =>
-            Move(target with { Z = MipecPanelSimulation.StartPosition.Z }, tool, slot, phase, RackVerticalSpeed);
+            Move(target with { Z = plan.StartPosition.Z }, tool, slot, phase, RackVerticalSpeed);
         void Move(MipecPosition destination, int tool, int slot, MipecPanelPhase phase, double speed)
         {
             if (destination == target) return;
