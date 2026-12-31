@@ -102,7 +102,7 @@ Gerber Panelizer can prepare coordinate data and, from the dedicated Wegstr tab,
 
 In **Direct MIPEC control**, select the physical machine or check **Simulator**, then press **Connect**. Checking Simulator alone does not establish a connection. **Manufacturing job settings** can be opened while disconnected to assign tools or skip individual operations. Without a connection, the start button is hidden and the dialog asks you to connect the machine or simulator. Preparing or starting a job never selects or connects the simulator automatically.
 
-A connected simulator shows **Start manufacturing simulation**. At least one operation must be included, and every included operation needs a tool with an assigned magazine slot. A connected physical machine shows **Start production**; in 0.3.20 this button is disabled because live access currently supports diagnostic reads only. An open job dialog follows connection changes and checks the connection again at start.
+A connected simulator shows **Start manufacturing simulation**. At least one operation must be included, and every included operation needs a tool with an assigned magazine slot. A connected physical machine shows **Start production**; in 0.3.21 this button is disabled because live access currently supports diagnostic reads only. An open job dialog follows connection changes and checks the connection again at start.
 
 MIPEC provides no physical feedback for the tool in the spindle or the open/closed collet state. Panelizer neither reads these states from the machine nor infers them from status bits. The former operator tool-confirmation workflow has been removed. Open and close are commands only; physical commands remain unavailable in this version. Virtual tool and collet states belong only to the connected simulator.
 
@@ -126,3 +126,32 @@ The **MIPEC machine** tab stores separate parameters without changing the Wegstr
 Depths are negative absolute coordinates relative to the surface `Z = 0`. Thickness, safe Z, offset and feeds must be positive finite numbers. Default feeds preserve the earlier visualization speed and are not physical-machine recommendations. Outline compensation uses the diameter of the library tool assigned to the operation. **Manufacturing job settings** summarizes the material, safe Z and all three depths. Simulation uses the configured depths, offset and feeds.
 
 This tab also contains the simulator preference for the next connection, simulation interval and manual jog step. Selecting Simulator does not connect it. The simulation interval changes playback speed independently of feeds in mm/min.
+
+## Tools, diagnostics and calibration defaults from 0.3.21
+
+**Manufacturing job settings** offers drills for drilling, mills for outlines, and mills or engraving bits for Top and Bottom copper isolation. Unknown custom types cannot be used for these operations; select the appropriate standard library type. Automatic assignment and path building enforce the same rule. A drill can still be selected for a different hole diameter with a warning, but cannot be used for milling.
+
+**Diagnostics** opens one table containing current connection, controller, cover, air and reference status, events and communication. **Read controller data** is inside this window and requests the supported diagnostic reads from a connected physical controller. Results appear in the same table’s Value column. Simulator fault controls are also in this window. Capture playback, raw-byte inspection and export remain available. The application does not sense physical tool or collet state and the main tab no longer displays explanatory no-feedback messages.
+
+Both machines place the manual-motion indicator on the right of the manual-control heading. Wegstr shows continuous motion with its speed percentage or stepping; MIPEC shows stepped manual motion with the selected step in mm. Switching between work and machine coordinates remains a separate button.
+
+Without a saved rack calibration, the editor fills all 12 positions from the recorded TrackMaker calibration. These are stored thousandths of a millimetre converted to mm, rather than newly interpolated positions. Existing user calibration is preserved. **Restore defaults** fills all default rows in the editor; only **Save** writes changes to disk. Physical motion commands remain unavailable.
+
+| Slot | X (mm) | Y (mm) | Pickup Z (mm) | Drop Z (mm) |
+| --- | --- | --- | --- | --- |
+| 1 | 5.968 | 3.114 | 46.300 | 42.000 |
+| 2 | 25.976 | 3.122 | 46.300 | 42.000 |
+| 3 | 45.985 | 3.131 | 46.300 | 42.000 |
+| 4 | 65.994 | 3.139 | 46.300 | 42.000 |
+| 5 | 86.003 | 3.148 | 46.300 | 42.000 |
+| 6 | 106.012 | 3.157 | 46.300 | 42.000 |
+| 7 | 126.021 | 3.165 | 46.300 | 42.000 |
+| 8 | 146.030 | 3.174 | 46.300 | 42.000 |
+| 9 | 166.039 | 3.183 | 46.300 | 42.000 |
+| 10 | 186.048 | 3.191 | 46.300 | 42.000 |
+| 11 | 206.057 | 3.200 | 46.300 | 42.000 |
+| 12 | 226.066 | 3.208 | 46.300 | 42.000 |
+
+## Release notes in update offers
+
+From 0.3.21, an available-update offer also displays the notes from that GitHub Release. Text is selectable, copyable and scrollable, and the window can be resized. Notes retain the release author’s language. Missing notes receive an explicit fallback. The text display executes no HTML or scripts and is available for releases without a Setup EXE too. Download, download-and-install or release-page actions remain available according to the published files.

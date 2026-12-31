@@ -91,3 +91,5 @@ Po publikaci se spouští `GerberPanelizer.App.exe` ve složce `publish\win-x64`
 ## Licence
 
 Viz [LICENSE](LICENSE).
+
+Verze 0.3.21 omezuje výběr nástrojů MIPEC podle operace, sjednocuje diagnostiku do jedné tabulky, předvyplňuje upravitelnou kalibraci 12 pozic zásobníku a v nabídce aktualizace zobrazuje novinky z vydání.

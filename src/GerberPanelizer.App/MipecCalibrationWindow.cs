@@ -30,6 +30,9 @@ internal sealed class MipecCalibrationWindow : Window
         var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
         var cancel = new Button { Content = L("Cancel"), IsCancel = true, ToolTip = L("MachineHintCancel"), Margin = new Thickness(0, 0, 8, 0) };
         var save = new Button { Content = L("Save"), IsDefault = true, ToolTip = L("MipecLiveCalibrationSaveHint") };
+        var defaults = new Button { Content = L("MipecCalibrationDefaults"), ToolTip = L("MipecCalibrationDefaultsHint"), Margin = new Thickness(0, 0, 12, 0) };
+        defaults.Click += (_, _) => Fill(MipecMagazineCalibration.CreateDefault());
+        actions.Children.Add(defaults);
         actions.Children.Add(cancel);
         actions.Children.Add(save);
         DockPanel.SetDock(actions, Dock.Bottom);
@@ -107,6 +110,17 @@ internal sealed class MipecCalibrationWindow : Window
             Grid.SetRow(element, row);
             Grid.SetColumn(element, column);
             grid.Children.Add(element);
+        }
+    }
+
+    private void Fill(MipecMagazineCalibration calibration)
+    {
+        for (var index = 0; index < fields.GetLength(0); index++)
+        {
+            var slot = calibration.Slots.Single(entry => entry.Number == index + 1);
+            double[] values = [slot.X, slot.Y, slot.PickupZ, slot.DropZ];
+            for (var column = 0; column < values.Length; column++)
+                fields[index, column].Text = values[column].ToString("G", CultureInfo.CurrentCulture);
         }
     }
 

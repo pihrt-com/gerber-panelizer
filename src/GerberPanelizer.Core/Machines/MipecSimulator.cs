@@ -184,7 +184,7 @@ public sealed class MipecSimulator
             MipecAction.Take => slotOccupied && Snapshot.ToolNumber is null,
             MipecAction.Change => slotOccupied,
             MipecAction.Return or MipecAction.Release => Snapshot.ToolNumber.HasValue,
-            MipecAction.Start => panelPlayback is { } playback && playback.RequiredTools.All(HasAssignedTool) &&
+            MipecAction.Start => panelPlayback is { } playback && playback.RequiredTools.All(HasAssignedTool) && playback.ToolsMatchLibrary(library.Tools) &&
                 (Snapshot.ToolNumber is not int held || HasAssignedTool(held)),
             MipecAction.Advance => panelPlayback is not null,
             _ => true,
@@ -351,7 +351,7 @@ public sealed class MipecSimulator
         var reason = Check(MipecAction.Jog, "X");
         if (reason is not null) return reason;
         var playback = new MipecPanelPlayback(plan, new(workArea ?? new PcbSize(20, 20)));
-        if (!playback.RequiredTools.All(HasAssignedTool)) return "MipecBlockedTool";
+        if (!playback.RequiredTools.All(HasAssignedTool) || !playback.ToolsMatchLibrary(library.Tools)) return "MipecBlockedTool";
         panelPlayback = playback;
         panelTimeStep = TimeSpan.FromMilliseconds(PanelTickMilliseconds * (double)DefaultSimulationIntervalMs /
             Math.Clamp(simulationIntervalMs, 20, 2000));

@@ -844,7 +844,9 @@ public sealed class MainViewModel : ObservableObject
             {
                 AddStatus(StatusSeverity.Information, L("StatusUpdateAvailable", latestVersion));
                 var setupAsset = FindSetupInstaller(document.RootElement);
-                var dialog = new UpdateAvailableWindow(latestVersion, setupAsset is not null) { Owner = owner };
+                var dialog = new UpdateAvailableWindow(latestVersion, setupAsset is not null,
+                    document.RootElement.TryGetProperty("body", out var releaseBody) && releaseBody.ValueKind == JsonValueKind.String
+                        ? releaseBody.GetString() : null) { Owner = owner };
                 dialog.ShowDialog();
                 switch (dialog.Action)
                 {

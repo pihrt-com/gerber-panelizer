@@ -27,7 +27,8 @@ public sealed class MipecPanelSimulation
     { Moves = moves; Profile = profile; }
 
     public static bool CanBuild(MipecPanelPlan plan, MipecMachiningProfile? profile = null) => (profile?.IsValid ?? true) && plan.Operations.Count > 0 &&
-        plan.Operations.All(operation => operation.ToolMatch == MipecToolMatch.Assigned && operation.Tool?.Slot is not null);
+        plan.Operations.All(operation => operation.ToolMatch == MipecToolMatch.Assigned && operation.Tool is { Slot: not null } tool &&
+            MipecPanelPlanner.IsToolCompatible(operation.Kind, tool));
 
     public static MipecPanelSimulation Build(MipecPanelPlan plan, MipecMachiningProfile? profile = null)
     {
@@ -99,6 +100,8 @@ internal sealed class MipecPanelPlayback(MipecPanelSimulation plan, MipecPanelMa
     private const double ActionSeconds = 0.10;
     private const double RackDepth = -4;
     private readonly List<Step> steps = [];
+    private readonly (int Number, MipecOperationKind Operation)[] requiredOperations =
+        plan.Moves.Select(move => (move.ToolNumber, move.Operation)).Distinct().ToArray();
     private MipecPosition position = plan.StartPosition;
     private int next;
     private double actionTime;
@@ -118,6 +121,9 @@ internal sealed class MipecPanelPlayback(MipecPanelSimulation plan, MipecPanelMa
             return new(position, step.Operation, step.Tool, step.Phase, step.Slot);
         }
     }
+
+    public bool ToolsMatchLibrary(IReadOnlyList<MipecTool> tools) => requiredOperations.All(operation =>
+        tools.Any(tool => tool.Number == operation.Number && MipecPanelPlanner.IsToolCompatible(operation.Operation, tool)));
 
     public bool RequiresRunningSpindle => !Completed && steps[next] is
         { Phase: MipecPanelPhase.Machining, Action: Effect.None };

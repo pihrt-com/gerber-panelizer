@@ -46,7 +46,7 @@ public sealed class MipecOfflineTests
             new("outline.gko", "", ManufacturingLayerKind.Profile, FileFormat.Gerber, outline, bounds, []),
             new("drill.drl", "", ManufacturingLayerKind.Drill, FileFormat.Excellon, drill, bounds, []),
         ], bounds);
-        MipecTool[] tools = [new(1, "Test", "Mill", 0.8, 30, 0, "", 1)];
+        MipecTool[] tools = [new(1, "Test mill", "Mill", 0.8, 30, 0, "", 1), new(2, "Test drill", "Drill", 0.8, 30, 0, "", 2)];
         var geometry = MipecPanelPlanner.AssignTools(MipecPanelPlanner.ReadGeometry(
             [new BoardPlacement(board, new PcbPoint(10, 10))]), tools, 1, 1);
         var profile = new MipecMachiningProfile { MaterialThicknessMm = 2.2, SafeZMm = 4.25,
@@ -315,7 +315,7 @@ public sealed class MipecOfflineTests
         var expected = PcbBounds.Empty.Include(a.TransformPoint(new PcbPoint(2, 1))).Include(b.TransformPoint(new PcbPoint(2, 1)));
         Assert.Equal(expected, holes.Bounds);
         var ambiguous = MipecPanelPlanner.AssignTools(geometry, [
-            new(1, "One", "", 0.8, 1, 0, "", 1), new(2, "Two", "", 0.8, 1, 0, "", 2),
+            new(1, "One", "Drill", 0.8, 1, 0, "", 1), new(2, "Two", "Drill", 0.8, 1, 0, "", 2),
         ], null, null);
         Assert.Equal(MipecToolMatch.Missing, ambiguous.Operations[0].ToolMatch);
         Assert.Equal(MipecToolMatch.Ambiguous, ambiguous.Operations[1].ToolMatch);
@@ -334,16 +334,16 @@ public sealed class MipecOfflineTests
         MipecTool[] tools = [new(7, "Drill", "Drill", 0.8, 30, 0, "", 3), new(9, "Cutter", "Cutter", 1.2, 20, 0, "", 6)];
         var plan = MipecPanelPlanner.AssignTools(geometry, tools, overrides: new Dictionary<int, int?>
         {
-            [0] = 9, [1] = 7, [2] = 7, [3] = 7, [4] = null,
+            [0] = 9, [1] = 9, [2] = 7, [3] = 7, [4] = null,
         });
-        Assert.Equal(new int?[] { 9, 7, 7, 7, null }, plan.Operations.Select(operation => operation.Tool?.Number));
+        Assert.Equal(new int?[] { 9, 9, 7, 7, null }, plan.Operations.Select(operation => operation.Tool?.Number));
         Assert.False(plan.Operations[2].HasDrillDiameterMismatch);
         Assert.True(plan.Operations[3].HasDrillDiameterMismatch);
         Assert.Equal(MipecToolMatch.Assigned, plan.Operations[3].ToolMatch);
         Assert.Equal(3, plan.Operations[3].Tool?.Slot);
         Assert.Equal(1.0, plan.Operations[3].Diameter);
         Assert.Equal(MipecToolMatch.Missing, plan.Operations[4].ToolMatch);
-        Assert.Equal(9, MipecPanelPlanner.AssignTools(geometry, tools).Operations[4].Tool?.Number);
+        Assert.Equal(MipecToolMatch.Incompatible, MipecPanelPlanner.AssignTools(geometry, tools).Operations[4].ToolMatch);
     }
 
     [Fact]
@@ -428,7 +428,7 @@ public sealed class MipecOfflineTests
                 header + "X0Y0D02*X100000Y0D01*X100000Y50000D01*X0Y50000D01*X0Y0D01*M02*", bounds, []),
         ], bounds);
         var geometry = MipecPanelPlanner.ReadGeometry([new BoardPlacement(board, new PcbPoint(12, 14))]);
-        MipecTool[] tools = [new(1, "Isolation", "", .2, 20, 0, "", 1), new(2, "Outline", "", 1, 25, 0, "", 2)];
+        MipecTool[] tools = [new(1, "Isolation", "Engraver", .2, 20, 0, "", 1), new(2, "Outline", "Mill", 1, 25, 0, "", 2)];
         var assigned = MipecPanelPlanner.AssignTools(geometry, tools, copperTool: 1, outlineTool: 2);
         var plan = MipecPanelSimulation.Build(assigned);
         var simulator = new MipecSimulator();

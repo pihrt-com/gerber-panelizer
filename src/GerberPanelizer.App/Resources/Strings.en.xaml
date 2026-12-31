@@ -429,7 +429,7 @@
     <sys:String x:Key="MipecToolKindMill" xmlns:sys="clr-namespace:System;assembly=mscorlib">Mill</sys:String>
     <sys:String x:Key="MipecToolKindEngraver" xmlns:sys="clr-namespace:System;assembly=mscorlib">Engraving bit</sys:String>
     <sys:String x:Key="MipecToolKindOther" xmlns:sys="clr-namespace:System;assembly=mscorlib">Other tool</sys:String>
-    <sys:String x:Key="MipecDiagnostics" xmlns:sys="clr-namespace:System;assembly=mscorlib">MIPEC diagnostics</sys:String>
+    <sys:String x:Key="MipecDiagnostics" xmlns:sys="clr-namespace:System;assembly=mscorlib">Diagnostics</sys:String>
     <sys:String x:Key="MipecOpenCapture" xmlns:sys="clr-namespace:System;assembly=mscorlib">Open capture</sys:String>
     <sys:String x:Key="MipecCaptureHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">The JSON Lines capture plays at recorded timing. Select a row to inspect bytes. Export omits raw data and selectors.</sys:String>
     <sys:String x:Key="MipecCaptureStep" xmlns:sys="clr-namespace:System;assembly=mscorlib">Next record</sys:String>
@@ -460,7 +460,7 @@
     <sys:String x:Key="MipecReplayStableStatus" xmlns:sys="clr-namespace:System;assembly=mscorlib">Paired status replies match</sys:String>
     <sys:String x:Key="MipecPanelJobPreview" xmlns:sys="clr-namespace:System;assembly=mscorlib">Manufacturing job settings</sys:String>
     <sys:String x:Key="MipecPanelUnavailable" xmlns:sys="clr-namespace:System;assembly=mscorlib">Check board placement on the panel and details in the status log.</sys:String>
-    <sys:String x:Key="MipecJobPreviewHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Select a tool or Skip for each operation. The same tool can be used in several rows. Drilling shows a warning when the diameters differ.</sys:String>
+    <sys:String x:Key="MipecJobPreviewHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Drilling accepts drills only, outlines accept mills only, and isolation accepts mills or engraving bits. Operations can be skipped. A different drill diameter produces a warning.</sys:String>
     <sys:String x:Key="MipecReturningToZero" xmlns:sys="clr-namespace:System;assembly=mscorlib">Returning to work zero.</sys:String>
     <sys:String x:Key="MipecReturnZeroStopped" xmlns:sys="clr-namespace:System;assembly=mscorlib">Return to work zero stopped.</sys:String>
     <sys:String x:Key="MipecPlanAutomaticTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Match diameter automatically</sys:String>
@@ -597,7 +597,7 @@
     <sys:String x:Key="MachineSettingHintWegstrAutoLevelZBacklashSteps" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enter the Z backlash compensation in machine steps.</sys:String>
     <sys:String x:Key="MachineSettingHintMipecSimulationTickMs" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enter the time between simulation updates in milliseconds.</sys:String>
     <sys:String x:Key="MipecLiveCalibration" xmlns:sys="clr-namespace:System;assembly=mscorlib">Rack calibration</sys:String>
-    <sys:String x:Key="MipecLiveCalibrationHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Enter each station’s machine X, Y, pickup Z and drop Z in millimetres as measured or displayed in TrackMaker. Leave uncalibrated rows empty. The values are saved locally for this MIPEC setup.</sys:String>
+    <sys:String x:Key="MipecLiveCalibrationHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">The 12 default positions come from the recorded TrackMaker calibration. Edit X, Y, pickup Z and drop Z in mm and save them for this machine.</sys:String>
     <sys:String x:Key="MipecLiveCalibrationSaveHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Edit and store measured rack coordinates locally.</sys:String>
     <sys:String x:Key="MipecLivePickupZ" xmlns:sys="clr-namespace:System;assembly=mscorlib">Pickup Z (mm)</sys:String>
     <sys:String x:Key="MipecLiveDropZ" xmlns:sys="clr-namespace:System;assembly=mscorlib">Drop Z (mm)</sys:String>
@@ -615,9 +615,16 @@
     <sys:String x:Key="MipecStartProduction" xmlns:sys="clr-namespace:System;assembly=mscorlib">Start production</sys:String>
     <sys:String x:Key="MipecConnectBeforeJob" xmlns:sys="clr-namespace:System;assembly=mscorlib">Connect the machine or simulator in Direct MIPEC control.</sys:String>
     <sys:String x:Key="MipecProductionUnavailable" xmlns:sys="clr-namespace:System;assembly=mscorlib">The machine is connected for diagnostic reads. Starting physical production is not supported yet.</sys:String>
-    <sys:String x:Key="MipecToolFeedbackUnavailable" xmlns:sys="clr-namespace:System;assembly=mscorlib">The machine does not report the tool in the spindle.</sys:String>
-    <sys:String x:Key="MipecColletFeedbackUnavailable" xmlns:sys="clr-namespace:System;assembly=mscorlib">The machine does not report collet state. Open and close are commands only.</sys:String>
     <sys:String x:Key="MipecInvalidMachiningSettings" xmlns:sys="clr-namespace:System;assembly=mscorlib">Invalid MIPEC machining settings: thickness, safe Z, offset and feeds must be positive finite numbers; depths must be negative.</sys:String>
     <sys:String x:Key="MipecMachiningSettingsHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Separate MIPEC job and simulation parameters. Depths are absolute relative to the surface Z = 0; material thickness does not change them automatically. Tool diameter comes from the assigned library entry.</sys:String>
     <sys:String x:Key="MipecMachiningSummary" xmlns:sys="clr-namespace:System;assembly=mscorlib">Material {0:0.###} mm · safe Z {1:0.###} mm · isolation {2:0.###} mm · outline {3:0.###} mm · drilling {4:0.###} mm</sys:String>
+    <sys:String x:Key="MipecMatchIncompatible" xmlns:sys="clr-namespace:System;assembly=mscorlib">Incompatible tool type</sys:String>
+    <sys:String x:Key="MipecCalibrationDefaults" xmlns:sys="clr-namespace:System;assembly=mscorlib">Restore defaults</sys:String>
+    <sys:String x:Key="MipecCalibrationDefaultsHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Fill all 12 slots from the recorded TrackMaker calibration. Changes are written only after Save.</sys:String>
+    <sys:String x:Key="MachineManualStepMm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Stepped manual movement: {0:0.##} mm</sys:String>
+    <sys:String x:Key="UpdateWhatsNew" xmlns:sys="clr-namespace:System;assembly=mscorlib">What’s new in this version</sys:String>
+    <sys:String x:Key="UpdateNotesMissing" xmlns:sys="clr-namespace:System;assembly=mscorlib">The author did not provide release notes for this version.</sys:String>
+    <sys:String x:Key="MipecDiagnosticValue" xmlns:sys="clr-namespace:System;assembly=mscorlib">Value</sys:String>
+    <sys:String x:Key="MipecDiagnosticRefresh" xmlns:sys="clr-namespace:System;assembly=mscorlib">Read controller data</sys:String>
+    <sys:String x:Key="MipecDiagnosticOverview" xmlns:sys="clr-namespace:System;assembly=mscorlib">Current status</sys:String>
 </ResourceDictionary>

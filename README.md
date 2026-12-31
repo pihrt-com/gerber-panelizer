@@ -96,3 +96,4 @@ After publishing, run `GerberPanelizer.App.exe` from `publish\win-x64`. The inst
 
 See [LICENSE](LICENSE).
 
+Version 0.3.21 restricts MIPEC tool selection by operation, unifies diagnostics in one table, provides editable calibration defaults for all 12 rack slots, and shows release notes in update offers.

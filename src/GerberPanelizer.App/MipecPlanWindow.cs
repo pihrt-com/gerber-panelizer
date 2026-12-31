@@ -30,7 +30,7 @@ internal sealed class MipecPlanWindow : Window
         public ToolChoice Selection
         {
             get => selection;
-            set { if (value is not null && SetProperty(ref selection, value)) changed(); }
+            set { if (value is not null && Choices.Contains(value) && SetProperty(ref selection, value)) changed(); }
         }
         public string Slot => slot;
         public string Check => check;
@@ -68,8 +68,12 @@ internal sealed class MipecPlanWindow : Window
             profile.IsolationDepthMm, profile.OutlineDepthMm, profile.DrillingDepthMm), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0) });
         var noTool = new ToolChoice(null, L("MipecPlanSkipOperation"));
         var autoTool = new ToolChoice(null, L("MipecPlanAutomaticTool"), Automatic: true);
-        ToolChoice[] manualChoices = [noTool, .. tools.Select(tool => new ToolChoice(tool.Number, $"T{tool.Number} · {tool.Name} · {tool.Diameter:0.###} mm"))];
-        ToolChoice[] drillChoices = [autoTool, .. manualChoices];
+        IReadOnlyList<ToolChoice> ChoicesFor(MipecOperationKind operation)
+        {
+            ToolChoice[] compatible = [noTool, .. tools.Where(tool => MipecPanelPlanner.IsToolCompatible(operation, tool))
+                .Select(tool => new ToolChoice(tool.Number, $"T{tool.Number} · {tool.Name} · {tool.Diameter:0.###} mm"))];
+            return operation == MipecOperationKind.Drill ? [autoTool, .. compatible] : compatible;
+        }
         var summary = new TextBlock { Margin = new Thickness(0, 8, 0, 8), TextWrapping = TextWrapping.Wrap };
         top.Children.Add(summary);
         var actions = new DockPanel { Margin = new Thickness(0, 10, 0, 0), LastChildFill = true };
@@ -162,8 +166,8 @@ internal sealed class MipecPlanWindow : Window
                 geometry = await Task.Run(() => MipecPanelPlanner.ReadGeometry(boards));
                 if (closed) return;
                 rows = geometry.Operations.Select((operation, i) => operation.Kind == MipecOperationKind.Drill
-                    ? new PlanRow(i + 1, operation, drillChoices, autoTool, Refresh)
-                    : new PlanRow(i + 1, operation, manualChoices, noTool, Refresh)).ToArray();
+                    ? new PlanRow(i + 1, operation, ChoicesFor(operation.Kind), autoTool, Refresh)
+                    : new PlanRow(i + 1, operation, ChoicesFor(operation.Kind), noTool, Refresh)).ToArray();
                 Refresh();
                 grid.ItemsSource = rows;
             }

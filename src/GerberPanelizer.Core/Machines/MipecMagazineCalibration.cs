@@ -32,6 +32,28 @@ public sealed class MipecMagazineCalibration
 
     public IReadOnlyList<MipecCalibratedSlot> Slots { get; }
 
+    public static MipecMagazineCalibration CreateDefault() => new([
+        new(1, 5.968, 3.114, 46.300, 42.000),
+        new(2, 25.976, 3.122, 46.300, 42.000),
+        new(3, 45.985, 3.131, 46.300, 42.000),
+        new(4, 65.994, 3.139, 46.300, 42.000),
+        new(5, 86.003, 3.148, 46.300, 42.000),
+        new(6, 106.012, 3.157, 46.300, 42.000),
+        new(7, 126.021, 3.165, 46.300, 42.000),
+        new(8, 146.030, 3.174, 46.300, 42.000),
+        new(9, 166.039, 3.183, 46.300, 42.000),
+        new(10, 186.048, 3.191, 46.300, 42.000),
+        new(11, 206.057, 3.200, 46.300, 42.000),
+        new(12, 226.066, 3.208, 46.300, 42.000),
+    ]);
+
+    public static MipecMagazineCalibration LoadOrDefault(string path)
+    {
+        try { return Load(path); }
+        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+        { return CreateDefault(); }
+    }
+
     public static MipecMagazineCalibration Load(string path)
     {
         using var stream = File.OpenRead(path);

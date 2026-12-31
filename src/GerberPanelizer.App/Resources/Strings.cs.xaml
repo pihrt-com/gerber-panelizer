@@ -429,7 +429,7 @@
     <sys:String x:Key="MipecToolKindMill" xmlns:sys="clr-namespace:System;assembly=mscorlib">Fréza</sys:String>
     <sys:String x:Key="MipecToolKindEngraver" xmlns:sys="clr-namespace:System;assembly=mscorlib">Gravírovací hrot</sys:String>
     <sys:String x:Key="MipecToolKindOther" xmlns:sys="clr-namespace:System;assembly=mscorlib">Jiný nástroj</sys:String>
-    <sys:String x:Key="MipecDiagnostics" xmlns:sys="clr-namespace:System;assembly=mscorlib">Diagnostika MIPEC</sys:String>
+    <sys:String x:Key="MipecDiagnostics" xmlns:sys="clr-namespace:System;assembly=mscorlib">Diagnostika</sys:String>
     <sys:String x:Key="MipecOpenCapture" xmlns:sys="clr-namespace:System;assembly=mscorlib">Otevřít záznam</sys:String>
     <sys:String x:Key="MipecCaptureHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Záznam JSON Lines se přehrává v původním časování. Výběrem řádku zobrazíte bajty. Export vynechá surová data a selektory.</sys:String>
     <sys:String x:Key="MipecCaptureStep" xmlns:sys="clr-namespace:System;assembly=mscorlib">Další záznam</sys:String>
@@ -460,7 +460,7 @@
     <sys:String x:Key="MipecReplayStableStatus" xmlns:sys="clr-namespace:System;assembly=mscorlib">Dvojice stavových odpovědí souhlasí</sys:String>
     <sys:String x:Key="MipecPanelJobPreview" xmlns:sys="clr-namespace:System;assembly=mscorlib">Nastavení výrobní úlohy</sys:String>
     <sys:String x:Key="MipecPanelUnavailable" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zkontrolujte umístění desek na panelu a podrobnosti ve stavovém výpisu.</sys:String>
-    <sys:String x:Key="MipecJobPreviewHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">U každé operace vyberte nástroj nebo možnost Vynechat. Jeden nástroj lze použít ve více řádcích. U vrtání se zobrazí rozdíl průměrů.</sys:String>
+    <sys:String x:Key="MipecJobPreviewHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vrtání dovoluje pouze vrtáky, obrys pouze frézy a izolace frézy nebo gravírovací hroty. Operaci lze vynechat. Rozdílný průměr vrtáku zobrazí upozornění.</sys:String>
     <sys:String x:Key="MipecReturningToZero" xmlns:sys="clr-namespace:System;assembly=mscorlib">Návrat na pracovní nulu probíhá.</sys:String>
     <sys:String x:Key="MipecReturnZeroStopped" xmlns:sys="clr-namespace:System;assembly=mscorlib">Návrat na pracovní nulu byl zastaven.</sys:String>
     <sys:String x:Key="MipecPlanAutomaticTool" xmlns:sys="clr-namespace:System;assembly=mscorlib">Automaticky podle průměru</sys:String>
@@ -597,7 +597,7 @@
     <sys:String x:Key="MachineSettingHintWegstrAutoLevelZBacklashSteps" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte korekci vůle osy Z v krocích stroje.</sys:String>
     <sys:String x:Key="MachineSettingHintMipecSimulationTickMs" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte interval obnovy simulace v milisekundách.</sys:String>
     <sys:String x:Key="MipecLiveCalibration" xmlns:sys="clr-namespace:System;assembly=mscorlib">Kalibrace zásobníku</sys:String>
-    <sys:String x:Key="MipecLiveCalibrationHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Zadejte strojní X, Y, Z převzetí a Z odložení v milimetrech podle měření nebo TrackMakeru. Nezkalibrované řádky ponechte prázdné. Hodnoty se uloží místně pro tuto sestavu MIPEC.</sys:String>
+    <sys:String x:Key="MipecLiveCalibrationHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Výchozí souřadnice všech 12 pozic pocházejí z kalibrace TrackMakeru. X, Y, Z převzetí a Z odložení v mm lze upravit a uložit pro tuto sestavu.</sys:String>
     <sys:String x:Key="MipecLiveCalibrationSaveHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Umožní upravit a místně uložit naměřené souřadnice zásobníku.</sys:String>
     <sys:String x:Key="MipecLivePickupZ" xmlns:sys="clr-namespace:System;assembly=mscorlib">Z převzetí (mm)</sys:String>
     <sys:String x:Key="MipecLiveDropZ" xmlns:sys="clr-namespace:System;assembly=mscorlib">Z odložení (mm)</sys:String>
@@ -615,9 +615,16 @@
     <sys:String x:Key="MipecStartProduction" xmlns:sys="clr-namespace:System;assembly=mscorlib">Spustit výrobu</sys:String>
     <sys:String x:Key="MipecConnectBeforeJob" xmlns:sys="clr-namespace:System;assembly=mscorlib">Připojte stroj nebo simulaci v přímém řízení MIPEC.</sys:String>
     <sys:String x:Key="MipecProductionUnavailable" xmlns:sys="clr-namespace:System;assembly=mscorlib">Stroj je připojen pro čtení diagnostiky. Spuštění fyzické výroby zatím není podporováno.</sys:String>
-    <sys:String x:Key="MipecToolFeedbackUnavailable" xmlns:sys="clr-namespace:System;assembly=mscorlib">Stroj nevrací stav nástroje ve vřetenu.</sys:String>
-    <sys:String x:Key="MipecColletFeedbackUnavailable" xmlns:sys="clr-namespace:System;assembly=mscorlib">Stroj nevrací stav kleštiny. Otevření a zavření jsou pouze povely.</sys:String>
     <sys:String x:Key="MipecInvalidMachiningSettings" xmlns:sys="clr-namespace:System;assembly=mscorlib">Neplatné nastavení obrábění MIPEC: tloušťka, bezpečné Z, odsazení a posuvy musí být kladná konečná čísla; hloubky musí být záporné.</sys:String>
     <sys:String x:Key="MipecMachiningSettingsHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Samostatné parametry MIPEC pro výrobní úlohu a simulaci. Hloubky jsou absolutní vůči povrchu Z = 0; tloušťka je údaj o materiálu a sama hloubky nemění. Průměr nástroje vychází z přiřazené knihovny.</sys:String>
     <sys:String x:Key="MipecMachiningSummary" xmlns:sys="clr-namespace:System;assembly=mscorlib">Materiál {0:0.###} mm · bezpečné Z {1:0.###} mm · izolace {2:0.###} mm · vyříznutí {3:0.###} mm · vrtání {4:0.###} mm</sys:String>
+    <sys:String x:Key="MipecMatchIncompatible" xmlns:sys="clr-namespace:System;assembly=mscorlib">Nekompatibilní typ nástroje</sys:String>
+    <sys:String x:Key="MipecCalibrationDefaults" xmlns:sys="clr-namespace:System;assembly=mscorlib">Obnovit výchozí hodnoty</sys:String>
+    <sys:String x:Key="MipecCalibrationDefaultsHint" xmlns:sys="clr-namespace:System;assembly=mscorlib">Vyplní všech 12 pozic podle doložené kalibrace TrackMakeru. Změny se uloží až tlačítkem Uložit.</sys:String>
+    <sys:String x:Key="MachineManualStepMm" xmlns:sys="clr-namespace:System;assembly=mscorlib">Krokový ruční pohyb: {0:0.##} mm</sys:String>
+    <sys:String x:Key="UpdateWhatsNew" xmlns:sys="clr-namespace:System;assembly=mscorlib">Co je v nové verzi nového</sys:String>
+    <sys:String x:Key="UpdateNotesMissing" xmlns:sys="clr-namespace:System;assembly=mscorlib">Autor k tomuto vydání neuvedl seznam změn.</sys:String>
+    <sys:String x:Key="MipecDiagnosticValue" xmlns:sys="clr-namespace:System;assembly=mscorlib">Hodnota</sys:String>
+    <sys:String x:Key="MipecDiagnosticRefresh" xmlns:sys="clr-namespace:System;assembly=mscorlib">Načíst údaje řadiče</sys:String>
+    <sys:String x:Key="MipecDiagnosticOverview" xmlns:sys="clr-namespace:System;assembly=mscorlib">Aktuální stav</sys:String>
 </ResourceDictionary>

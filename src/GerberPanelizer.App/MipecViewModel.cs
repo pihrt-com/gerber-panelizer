@@ -182,7 +182,6 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     public bool Connected => SimulatorConnected || liveStatus is not null;
     public string ConnectionButtonText => L(Connected ? "WegstrUsbConnected" : "WegstrConnect");
     public string ConnectedLabel => Flag(Connected);
-    public string LiveToolLabel => L("MipecToolFeedbackUnavailable");
     public string PanelStartLabel => L(SimulatorConnected ? "MipecStartPanelSimulation" : "MipecStartProduction");
     public Visibility PanelStartVisibility => Connected ? Visibility.Visible : Visibility.Collapsed;
     public string PanelStartStatus => L(!Connected ? "MipecConnectBeforeJob" : !SimulatorConnected
@@ -224,12 +223,13 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
         ? Visibility.Visible : Visibility.Collapsed;
     public string Air => Flag(Snapshot.AirAvailable);
     public string Referenced => Flag(Snapshot.Referenced);
-    public string Collet => !SimulatorConnected ? L("MipecColletFeedbackUnavailable") : Snapshot.ColletClosed switch { true => L("MipecColletClosed"), false => L("MipecColletOpen"), null => L("MipecUnknown") };
+    public string Collet => !SimulatorConnected ? string.Empty : Snapshot.ColletClosed switch { true => L("MipecColletClosed"), false => L("MipecColletOpen"), null => L("MipecUnknown") };
     public string Spindle => Snapshot.Connected ? Flag(Snapshot.SpindleOn) : L("MipecUnknown");
-    public string Tool => !SimulatorConnected ? L("MipecToolFeedbackUnavailable") : Snapshot.ToolState == MipecSpindleTool.Loaded ? $"T{Snapshot.ToolNumber}" : L($"MipecTool{Snapshot.ToolState}");
+    public string Tool => !SimulatorConnected ? string.Empty : Snapshot.ToolState == MipecSpindleTool.Loaded ? $"T{Snapshot.ToolNumber}" : L($"MipecTool{Snapshot.ToolState}");
     public string X => Position(Snapshot.Position.X, Snapshot.Origin.X);
     public string Y => Position(Snapshot.Position.Y, Snapshot.Origin.Y);
     public string Z => Position(Snapshot.Position.Z, Snapshot.Origin.Z);
+    public string ManualModeLabel => string.Format(CultureInfo.CurrentCulture, L("MachineManualStepMm"), Steps[StepIndex]);
     public string CoordinateMode => L(machineCoordinates ? "MipecMachineCoordinates" : "MipecWorkCoordinates");
     public double Progress => progress;
     public string ElapsedTime
@@ -325,7 +325,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
                 break;
             case "ImportTools": ImportTools(); break;
             case "ExportTools": ExportTools(); break;
-            case "Diagnostics": new MipecDiagnosticsWindow(owner, diagnostics).ShowDialog(); break;
+            case "Diagnostics": new MipecDiagnosticsWindow(owner, diagnostics, this).ShowDialog(); break;
             case "LiveReadouts": Volatile.Write(ref inspectionPending, 1); break;
             case "LiveCalibration": EditLiveCalibration(); break;
             case "PreviewPanel":
@@ -398,12 +398,7 @@ public sealed class MipecViewModel : ObservableObject, IDisposable
     {
         try
         {
-            MipecMagazineCalibration calibration;
-            try { calibration = MipecMagazineCalibration.Load(calibrationPath); }
-            catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
-            {
-                calibration = new([]);
-            }
+            var calibration = MipecMagazineCalibration.LoadOrDefault(calibrationPath);
             new MipecCalibrationWindow(owner, calibration, calibrationPath).ShowDialog();
         }
         catch (Exception exception) when (IsFileError(exception))

@@ -1,5 +1,13 @@
 # Change log
 
+## 0.3.21 - 2026-12-31
+
+- Restrict MIPEC operation tools by kind in the selector, automatic assignment, path generation and simulator-library checks. Drills cannot mill and mills cannot drill.
+- Consolidate controller reads, current safety status, simulator fault controls and communication into one Diagnostics window and table.
+- Remove redundant tool/collet feedback messages and align the manual-motion indicator placement and terminology.
+- Fill all 12 rack stations from the recorded TrackMaker calibration by default, preserve saved values, and add an editable Restore defaults action.
+- Display the GitHub release notes in the update offer with selectable, scrollable text and a missing-notes fallback.
+
 ## 0.3.20 - 2026-12-31
 
 - Rename the MIPEC preview to Manufacturing job settings and require an explicit connection. Never select or connect simulation automatically.

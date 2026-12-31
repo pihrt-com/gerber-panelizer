@@ -173,6 +173,7 @@ internal static class Program
                     await Task.Delay(Timeout.Infinite, token);
                 });
             var view = new MipecMachineView { DataContext = vm };
+            Window? faultDiagnostics = null;
             foreach (var language in new[] { "cs", "en", "de", "fr" })
             {
                 LocalizationService.Instance.SetLanguage(language);
@@ -233,8 +234,7 @@ internal static class Program
             if (LogicalChildren(view).OfType<ButtonBase>().Any(button =>
                 Equals(button.CommandParameter, "LiveConfirmTool") || Equals(button.CommandParameter, "LiveClearTool")))
                 throw new Exception("Physical tool confirmation must not be offered without hardware feedback");
-            if (vm.Collet != LocalizationService.Instance["MipecColletFeedbackUnavailable"] ||
-                vm.LiveToolLabel != LocalizationService.Instance["MipecToolFeedbackUnavailable"] || vm.CanStartPanelSimulation)
+            if (!string.IsNullOrEmpty(vm.Collet) || !string.IsNullOrEmpty(vm.Tool) || vm.CanStartPanelSimulation)
                 throw new Exception("Live mode inferred tool or collet feedback or enabled simulation");
             var subsequentPayload = (byte[])livePayload.Clone();
             subsequentPayload[0x2E] = 0;
@@ -247,10 +247,17 @@ internal static class Program
             var assembly = typeof(MipecViewModel).Assembly;
             var diagnostics = assembly.GetType("GerberPanelizer.App.MipecDiagnosticsWindow", throwOnError: true)!;
             var log = typeof(MipecViewModel).GetField("diagnostics", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(vm);
-            var diagnosticWindow = (Window)Activator.CreateInstance(diagnostics, owner, log)!;
+            var diagnosticWindow = (Window)Activator.CreateInstance(diagnostics, owner, log, vm)!;
             if (diagnosticWindow.Title != LocalizationService.Instance["MipecDiagnostics"])
                 throw new Exception("MIPEC diagnostics window failed to initialize");
+            diagnosticWindow.Show();
             var diagnosticGrid = LogicalChildren(diagnosticWindow).OfType<DataGrid>().Single();
+            var readController = LogicalChildren(diagnosticWindow).OfType<Button>().Single(button => Equals(button.CommandParameter, "LiveReadouts"));
+            if (!ReferenceEquals(readController.Command, vm.ActionCommand) ||
+                LogicalChildren(view).OfType<Button>().Any(button => Equals(button.CommandParameter, "LiveReadouts")))
+                throw new Exception("Controller read action must live in the unified diagnostic window");
+            if (!diagnosticGrid.Items.Cast<object>().Any(row => Equals(row.GetType().GetProperty("Event")!.GetValue(row), LocalizationService.Instance["MipecCover"])))
+                throw new Exception("Unified diagnostics omitted safety status");
             var beforeDiagnostic = diagnosticGrid.Items.Count;
             liveProgress!.Report(new(0, 9, MipecState.NoAir, 18, new byte[52]));
             WaitUntil(() => diagnosticGrid.Items.Count > beforeDiagnostic);
@@ -300,6 +307,8 @@ internal static class Program
                 throw new Exception("Live timeout did not clear communication and show the error");
 
             vm.UseSimulator = true;
+            faultDiagnostics = (Window)Activator.CreateInstance(diagnostics, owner, log, vm)!;
+            faultDiagnostics.Show();
             Render();
             foreach (var language in new[] { "cs", "en", "de", "fr" })
             {
@@ -336,7 +345,7 @@ internal static class Program
             Execute("Jog Y +");
             Execute("Jog Z -");
             var beforeReturn = (vm.X, vm.Y, vm.Z);
-            Execute("GoToZero");
+            vm.ActionCommand.Execute("GoToZero");
             if ((vm.X, vm.Y, vm.Z) != beforeReturn || ButtonFor("Jog X +").IsEnabled || !ButtonFor("Stop").IsEnabled)
                 throw new Exception("MIPEC return must begin without teleporting and block competing moves");
             WaitUntil(() => vm.Z != beforeReturn.Z);
@@ -447,6 +456,58 @@ internal static class Program
                 throw new Exception("Completed MIPEC simulation lost progress or elapsed time");
             vm.ActionCommand.Execute("Disconnect");
 
+            faultDiagnostics.Close();
+            faultDiagnostics = null;
+
+            // Tool lists contain only compatible kinds, including for milling rows.
+            MipecTool[] mixedTools = [vm.Tools[0], new(2, "Smoke mill", "Mill", 1, 30, 0, "", 2), new(3, "Smoke engraver", "Engraver", .2, 30, 0, "", 3)];
+            var filterWindow = (Window)Activator.CreateInstance(planner, owner,
+                new[] { new BoardPlacement(board, new PcbPoint(3, 5)) }, mixedTools, vm, configuration.MipecMachiningProfile())!;
+            filterWindow.Show();
+            var filterGrid = LogicalChildren(filterWindow).OfType<DataGrid>().Single();
+            WaitUntil(() => filterGrid.Items.Count == 3);
+            filterGrid.UpdateLayout();
+            for (var index = 0; index < filterGrid.Items.Count; index++)
+            {
+                var row = filterGrid.Items[index];
+                var choices = (System.Collections.IEnumerable)row.GetType().GetProperty("Choices")!.GetValue(row)!;
+                var numbers = choices.Cast<object>().Select(choice => (int?)choice.GetType().GetProperty("Number")!.GetValue(choice)).Where(number => number.HasValue).ToArray();
+                if (!numbers.SequenceEqual(index < 2 ? new int?[] { 1 } : new int?[] { 2 }))
+                    throw new Exception("Job selector offered an incompatible tool kind");
+            }
+            filterWindow.Close();
+
+            var calibrationType = assembly.GetType("GerberPanelizer.App.MipecCalibrationWindow", true)!;
+            var calibrationWindow = (Window)Activator.CreateInstance(calibrationType, owner, MipecMagazineCalibration.CreateDefault(), path + ".calibration")!;
+            var coordinateFields = LogicalChildren(calibrationWindow).OfType<TextBox>().ToArray();
+            if (coordinateFields.Length != 48 || !coordinateFields.All(field => !string.IsNullOrWhiteSpace(field.Text)))
+                throw new Exception("Default rack calibration did not fill all 12 positions");
+            coordinateFields[0].Text = "99";
+            var defaultsButton = LogicalChildren(calibrationWindow).OfType<Button>().Single(button => Equals(button.Content, LocalizationService.Instance["MipecCalibrationDefaults"]));
+            defaultsButton.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            if (!GerberPanelizer.Core.Formatting.FlexibleDoubleParser.TryParse(coordinateFields[0].Text, out var firstX) || firstX != 5.968)
+                throw new Exception("Restore defaults did not reset the edited rack position");
+            calibrationWindow.Close();
+
+            var updaterType = assembly.GetType("GerberPanelizer.App.UpdateAvailableWindow", true)!;
+            foreach (var language in new[] { "cs", "en", "de", "fr" })
+            {
+                LocalizationService.Instance.SetLanguage(language);
+                foreach (var hasInstaller in new[] { true, false })
+                {
+                    const string changes = "## Changes\n\n- Tool compatibility fixed.\n<script>inert text</script>";
+                    var updateOffer = (Window)Activator.CreateInstance(updaterType, new Version(0, 3, 22), hasInstaller, changes)!;
+                    var notes = LogicalChildren(updateOffer).OfType<TextBox>().Single();
+                    if (notes.Text != changes || !notes.IsReadOnly || notes.TextWrapping != TextWrapping.Wrap || updateOffer.ResizeMode != ResizeMode.CanResize)
+                        throw new Exception("Update offer omitted or executed release notes instead of displaying selectable text");
+                    updateOffer.Close();
+                }
+                var missingNotes = (Window)Activator.CreateInstance(updaterType, new Version(0, 3, 22), true, null)!;
+                if (LogicalChildren(missingNotes).OfType<TextBox>().Single().Text != LocalizationService.Instance["UpdateNotesMissing"])
+                    throw new Exception("Update offer omitted the missing-notes fallback");
+                missingNotes.Close();
+            }
+
             var editorType = assembly.GetType("GerberPanelizer.App.MipecToolEditor", throwOnError: true)!;
             var editor = (Window)Activator.CreateInstance(editorType, owner, vm.Tools[0])!;
             var typePicker = LogicalChildren(editor).OfType<ComboBox>().Single(box => box.IsEditable);
@@ -540,7 +601,7 @@ internal static class Program
                 view.Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
             }
 
-            ButtonBase ButtonFor(string parameter) => LogicalChildren(view).OfType<ButtonBase>()
+            ButtonBase ButtonFor(string parameter) => LogicalChildren(view).Concat(faultDiagnostics is null ? [] : LogicalChildren(faultDiagnostics)).OfType<ButtonBase>()
                 .Single(button => Equals(button.CommandParameter, parameter));
 
             void CheckWrappedCaption(string parameter)

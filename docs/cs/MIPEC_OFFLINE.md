@@ -23,9 +23,9 @@ Tlačítko **Import nástrojů** otevře výběr souboru JSON s databází Gerbe
 
 V kartě **Přímé řízení MIPEC** vypněte simulátor, vyberte port COM a navázejte spojení. Panelizer hledá známou identifikační odpověď na příkaz 0x0A při 1 250 000 a 115 200 Bd a potom průběžně čte páry stavových odpovědí 0x28. Surové XYZ jsou hodnoty řadiče bez převodu na milimetry. Pojezdy, referování, příkazy vřetena a kleštiny, výměna nástroje, výroba i softwarový STOP zůstávají pro živé připojení zablokované.
 
-Tlačítko **Načíst diagnostiku řadiče** přečte hodnotu spínačů příkazem 0x29, otáčky příkazem 0x83 a konfiguraci os X/Y/Z a číslo nakonfigurovaného vstupu tlaku příkazem 0x32. Číslo vstupu slouží v této verzi k diagnostice. Přiřazení bitů spínačům a význam všech vstupů a výstupů se dál ověřují. Živé dotazy běží ve stejné sériové relaci za sebou. Při chybě čtení relace skončí a údaje připravenosti se zneplatní.
+Tlačítko **Diagnostika → Načíst údaje řadiče** přečte hodnotu spínačů příkazem 0x29, otáčky příkazem 0x83 a konfiguraci os X/Y/Z a číslo nakonfigurovaného vstupu tlaku příkazem 0x32. Číslo vstupu slouží v této verzi k diagnostice. Přiřazení bitů spínačům a význam všech vstupů a výstupů se dál ověřují. Živé dotazy běží ve stejné sériové relaci za sebou. Při chybě čtení relace skončí a údaje připravenosti se zneplatní.
 
-Okno **Diagnostika MIPEC** zobrazuje odeslané a přijaté bajty a údaje o neúplných nebo neočekávaných odpovědích. Stejné bajty najdete pod značkou MIPEC v `gerber-panelizer.log` a jeho předchozí rotované verzi. Log se ukládá vedle programu, pokud tam má zápis, jinak do `%LOCALAPPDATA%\GerberPanelizer\logs`. Záznam obsahuje čas UTC a společný identifikátor relace. Export z okna dál vynechává surová data.
+Okno **Diagnostika** zobrazuje odeslané a přijaté bajty a údaje o neúplných nebo neočekávaných odpovědích. Stejné bajty najdete pod značkou MIPEC v `gerber-panelizer.log` a jeho předchozí rotované verzi. Log se ukládá vedle programu, pokud tam má zápis, jinak do `%LOCALAPPDATA%\GerberPanelizer\logs`. Záznam obsahuje čas UTC a společný identifikátor relace. Export z okna dál vynechává surová data.
 
 MIPEC nevrací fyzickou přítomnost nástroje ve vřetenu ani stav kleštiny. Panelizer tyto stavy nenačítá a nenabízí jejich potvrzování. Otevření a zavření jsou pouze povely, které zůstávají v aktuálním živém připojení nedostupné; virtuální stavy se zobrazují pouze v připojeném simulátoru.
 
@@ -43,7 +43,7 @@ Pro USB připojení je připraven skript `tools/Capture-MipecTrackMaker.ps1`. Po
 
 ## Přehrávání pasivního záznamu
 
-Na kartě **Přímé řízení MIPEC** otevřete **Diagnostika MIPEC**. Přehrávač pracuje s připraveným souborem JSON Lines v UTF-8. Každý řádek popisuje celý rámec TX, celou odpověď RX nebo přerušení. Pole `ms` obsahuje nezáporný celočíselný čas v milisekundách od začátku záznamu. Časy musí být vzestupné nebo shodné. Pole `hex` obsahuje dvojice šestnáctkových číslic, případně oddělené mezerou. U TX lze volitelným booleanem `selector` určit, zda za příkazem následuje selektor. Pro doložené typy `0x32` a `0x3C` se selektor předpokládá. Tvar neznámých příkazů se neodhaduje.
+Na kartě **Přímé řízení MIPEC** otevřete **Diagnostika**. Přehrávač pracuje s připraveným souborem JSON Lines v UTF-8. Každý řádek popisuje celý rámec TX, celou odpověď RX nebo přerušení. Pole `ms` obsahuje nezáporný celočíselný čas v milisekundách od začátku záznamu. Časy musí být vzestupné nebo shodné. Pole `hex` obsahuje dvojice šestnáctkových číslic, případně oddělené mezerou. U TX lze volitelným booleanem `selector` určit, zda za příkazem následuje selektor. Pro doložené typy `0x32` a `0x3C` se selektor předpokládá. Tvar neznámých příkazů se neodhaduje.
 
 ```jsonl
 {"ms":0,"direction":"TX","hex":"53594E0128"}
@@ -89,7 +89,7 @@ Při simulaci výrobní úlohy je pod panelem očíslovaný virtuální zásobn�
 
 V **Přímém řízení MIPEC** zvolte fyzický stroj nebo zaškrtněte **Simulátor** a stiskněte **Připojit**. Zaškrtnutí simulátoru samo spojení nenaváže. **Nastavení výrobní úlohy** lze otevřít i bez připojení a přiřadit nástroje nebo vynechat jednotlivé operace. Bez připojení je tlačítko spuštění skryté a dialog vyzve k připojení stroje nebo simulace. Příprava ani spuštění úlohy automaticky nezmění režim a nepřipojí simulátor.
 
-S připojeným simulátorem se zobrazí **Spustit simulaci výroby**. Musí být zahrnuta alespoň jedna operace a každá zahrnutá operace musí mít nástroj s přiřazenou pozicí v zásobníku. S fyzickým strojem se zobrazí **Spustit výrobu**; ve verzi 0.3.20 je toto tlačítko neaktivní, protože živé připojení zatím umožňuje pouze čtení diagnostiky. Změna nebo ztráta připojení se promítne také do otevřeného dialogu a opět se kontroluje při spuštění.
+S připojeným simulátorem se zobrazí **Spustit simulaci výroby**. Musí být zahrnuta alespoň jedna operace a každá zahrnutá operace musí mít nástroj s přiřazenou pozicí v zásobníku. S fyzickým strojem se zobrazí **Spustit výrobu**; ve verzi 0.3.21 je toto tlačítko neaktivní, protože živé připojení zatím umožňuje pouze čtení diagnostiky. Změna nebo ztráta připojení se promítne také do otevřeného dialogu a opět se kontroluje při spuštění.
 
 MIPEC neposkytuje fyzickou zpětnou vazbu o nástroji ve vřetenu ani o otevření nebo zavření kleštiny. Panelizer tyto stavy ze stroje nenačítá ani je neodvozuje ze stavových bitů. Dřívější potvrzování upnutého nástroje bylo odstraněno. Otevření a zavření představují pouze povely; fyzické povely zůstávají v této verzi nedostupné. Virtuální stavy kleštiny a nástroje patří pouze připojenému simulátoru.
 
@@ -113,3 +113,32 @@ Karta **Stroj MIPEC** uchovává samostatné hodnoty, které nemění profil Weg
 Hloubky jsou záporné absolutní souřadnice vůči povrchu `Z = 0`. Tloušťka, bezpečné Z, odsazení a posuvy musí být kladná konečná čísla. Výchozí posuvy zachovávají rychlost dřívější vizualizace a nejsou doporučením pro fyzický stroj. Průměr pro kompenzaci obrysu vychází z nástroje přiřazeného konkrétní operaci v knihovně. Souhrn v **Nastavení výrobní úlohy** uvádí materiál, bezpečné Z a všechny tři hloubky. Simulace používá zadané hloubky, odsazení a posuvy.
 
 Karta obsahuje také volbu simulátoru pro příští připojení, interval simulace a krok ručního pohybu. Volba simulátoru nenavazuje spojení. Interval simulace mění rychlost přehrávání a je nezávislý na posuvech v mm/min.
+
+## Nástroje, diagnostika a výchozí kalibrace od 0.3.21
+
+**Nastavení výrobní úlohy** nabízí u vrtání pouze vrtáky, u obrysu pouze frézy a u izolace horní i spodní mědi frézy nebo gravírovací hroty. Vlastní neznámý typ není možné použít pro tyto operace; v knihovně vyberte odpovídající standardní typ. Stejná kontrola platí pro automatické přiřazení a sestavení drah. Vrták lze stále ručně přiřadit jinému průměru otvoru s upozorněním, ale nelze ho přiřadit k frézování.
+
+Tlačítko **Diagnostika** otevře jednu tabulku s aktuálním stavem spojení, řadiče, krytu, vzduchu a reference, událostmi a komunikací. **Načíst údaje řadiče** je uvnitř tohoto okna a jednorázově přečte podporované diagnostické údaje připojeného fyzického řadiče. Výsledky se zobrazí ve stejné tabulce ve sloupci Hodnota. V simulátoru jsou v tomto okně také tlačítka simulovaných poruch. Přehrávání uloženého záznamu, prohlížení surových bajtů a export zůstávají dostupné. Fyzický stav nástroje ani kleštiny aplikace nezjišťuje a hlavní karta o chybějící zpětné vazbě nevypisuje další text.
+
+Ukazatel režimu ručního pohybu je u obou strojů na stejném místě vpravo u nadpisu ručního ovládání. Wegstr uvádí souvislý pohyb s procentem rychlosti nebo krokování; MIPEC uvádí krokový ruční pohyb s vybraným krokem v mm. Tlačítko přepnutí pracovních a strojních souřadnic je samostatné.
+
+Pokud ještě neexistuje uložená kalibrace zásobníku, editor vyplní všech 12 pozic z doložené kalibrace TrackMakeru. Jde o převod uložených tisícin mm, nikoliv nový výpočet rozteče. Existující uživatelskou kalibraci načte beze změny. Tlačítko **Obnovit výchozí hodnoty** doplní všechny výchozí řádky v editoru; na disk se změny zapíší až po **Uložit**. Příkazy fyzického pohybu zůstávají nedostupné.
+
+| Pozice | X (mm) | Y (mm) | Z převzetí (mm) | Z odložení (mm) |
+| --- | --- | --- | --- | --- |
+| 1 | 5.968 | 3.114 | 46.300 | 42.000 |
+| 2 | 25.976 | 3.122 | 46.300 | 42.000 |
+| 3 | 45.985 | 3.131 | 46.300 | 42.000 |
+| 4 | 65.994 | 3.139 | 46.300 | 42.000 |
+| 5 | 86.003 | 3.148 | 46.300 | 42.000 |
+| 6 | 106.012 | 3.157 | 46.300 | 42.000 |
+| 7 | 126.021 | 3.165 | 46.300 | 42.000 |
+| 8 | 146.030 | 3.174 | 46.300 | 42.000 |
+| 9 | 166.039 | 3.183 | 46.300 | 42.000 |
+| 10 | 186.048 | 3.191 | 46.300 | 42.000 |
+| 11 | 206.057 | 3.200 | 46.300 | 42.000 |
+| 12 | 226.066 | 3.208 | 46.300 | 42.000 |
+
+## Novinky v nabídce aktualizace
+
+Od 0.3.21 nabídka dostupné aktualizace zobrazuje také text změn načtený z příslušného GitHub Release. Text lze označit, kopírovat a posouvat a okno lze zvětšit. Zůstává v jazyce autora vydání. Pokud poznámky chybí, zobrazí se příslušná zpráva. Zobrazení poznámek nespouští HTML ani skripty a funguje i u vydání bez Setup EXE. Tlačítka pro stažení, stažení s instalací nebo otevření stránky vydání zůstávají podle dostupných souborů.

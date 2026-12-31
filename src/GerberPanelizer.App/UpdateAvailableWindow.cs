@@ -14,21 +14,26 @@ internal enum UpdateAction
 /// <summary>Lets the user either save the published installer or start it after a GitHub download.</summary>
 internal sealed class UpdateAvailableWindow : Window
 {
-    public UpdateAvailableWindow(Version version, bool hasSetupInstaller)
+    public UpdateAvailableWindow(Version version, bool hasSetupInstaller, string? releaseNotes = null)
     {
         Title = LocalizationService.Instance["UpdateCheck"];
-        Width = 470;
-        SizeToContent = SizeToContent.Height;
+        Width = 760;
+        Height = 620;
+        MinWidth = 540;
+        MinHeight = 360;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        ResizeMode = ResizeMode.NoResize;
+        ResizeMode = ResizeMode.CanResize;
         ShowInTaskbar = false;
         Background = System.Windows.Media.Brushes.White;
 
-        var panel = new StackPanel { Margin = new Thickness(24) };
-        panel.Children.Add(new TextBlock { Text = string.Format(LocalizationService.Instance["UpdateAvailable"], version), TextWrapping = TextWrapping.Wrap, FontSize = 15, Margin = new Thickness(0, 0, 0, 18) });
+        var panel = new DockPanel { Margin = new Thickness(24) };
+        var heading = new StackPanel();
+        DockPanel.SetDock(heading, Dock.Top);
+        panel.Children.Add(heading);
+        heading.Children.Add(new TextBlock { Text = string.Format(LocalizationService.Instance["UpdateAvailable"], version), TextWrapping = TextWrapping.Wrap, FontSize = 15, Margin = new Thickness(0, 0, 0, 18) });
         if (!hasSetupInstaller)
         {
-            panel.Children.Add(new TextBlock { Text = LocalizationService.Instance["UpdateInstallerMissing"], TextWrapping = TextWrapping.Wrap, Foreground = System.Windows.Media.Brushes.DarkGoldenrod, Margin = new Thickness(0, 0, 0, 18) });
+            heading.Children.Add(new TextBlock { Text = LocalizationService.Instance["UpdateInstallerMissing"], TextWrapping = TextWrapping.Wrap, Foreground = System.Windows.Media.Brushes.DarkGoldenrod, Margin = new Thickness(0, 0, 0, 18) });
         }
 
         var buttons = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
@@ -42,7 +47,18 @@ internal sealed class UpdateAvailableWindow : Window
             buttons.Children.Add(CreateButton("UpdateOpenReleasePage", UpdateAction.OpenReleasePage));
         }
         buttons.Children.Add(CreateButton("Cancel", UpdateAction.Cancel, isCancel: true));
+        DockPanel.SetDock(buttons, Dock.Bottom);
         panel.Children.Add(buttons);
+        heading.Children.Add(new TextBlock { Text = LocalizationService.Instance["UpdateWhatsNew"], FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) });
+        var notes = new TextBox
+        {
+            Text = string.IsNullOrWhiteSpace(releaseNotes) ? LocalizationService.Instance["UpdateNotesMissing"] : releaseNotes,
+            IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Margin = new Thickness(0, 0, 0, 18), Padding = new Thickness(10),
+            ToolTip = LocalizationService.Instance["UpdateWhatsNew"],
+        };
+        panel.Children.Add(notes);
         Content = panel;
     }
 

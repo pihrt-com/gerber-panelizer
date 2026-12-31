@@ -22,9 +22,12 @@ internal sealed class MipecDiagnosticsWindow : Window
 {
     private sealed record DiagnosticRow(string Time, string Direction, string? Command, string? Selector,
         int? Length, string? Hex, string Event, string? State, uint? Vector, string? Leading = null,
-        string? Cover = null, string? Output1 = null, string? Output2 = null);
+        string? Cover = null, string? Output1 = null, string? Output2 = null, string? Value = null);
 
     private readonly ObservableCollection<DiagnosticRow> rows = [];
+    private readonly MipecViewModel machine;
+    private int overviewCount;
+    private readonly List<Button> faultButtons = [];
     private readonly ObservableCollection<MipecSessionDiagnostic> sessionLog;
     private readonly DispatcherTimer timer;
     private readonly Button play;
@@ -40,12 +43,13 @@ internal sealed class MipecDiagnosticsWindow : Window
     private readonly Stopwatch delayClock = new();
     private TimeSpan? remaining;
 
-    public MipecDiagnosticsWindow(Window owner, ObservableCollection<MipecSessionDiagnostic> sessionLog)
+    public MipecDiagnosticsWindow(Window owner, ObservableCollection<MipecSessionDiagnostic> sessionLog, MipecViewModel machine)
     {
         this.sessionLog = sessionLog;
+        this.machine = machine;
         Owner = owner;
         Title = L("MipecDiagnostics");
-        Width = 1080;
+        Width = 1280;
         Height = 580;
         MinWidth = 720;
         MinHeight = 420;
@@ -61,6 +65,19 @@ internal sealed class MipecDiagnosticsWindow : Window
         DockPanel.SetDock(position, Dock.Top);
         panel.Children.Add(position);
 
+        var read = new Button { Content = L("MipecDiagnosticRefresh"), ToolTip = L("MipecLiveReadoutsHint"),
+            Command = machine.ActionCommand, CommandParameter = "LiveReadouts", Margin = new Thickness(0, 0, 12, 6) };
+        ToolTipService.SetShowOnDisabled(read, true);
+        controls.Children.Add(read);
+        foreach (var fault in new[] { "Cover", "Air", "Reference", "Emergency" })
+        {
+            var button = new Button { Command = machine.ActionCommand, CommandParameter = $"Fault {fault}",
+                ToolTip = L("MachineHintFault"), Margin = new Thickness(0, 0, 6, 6),
+                Content = new TextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 170 } };
+            ToolTipService.SetShowOnDisabled(button, true);
+            faultButtons.Add(button);
+            controls.Children.Add(button);
+        }
         Add("MipecOpenCapture", Load);
         play = Add("WegstrStartContinue", Play);
         pause = Add("WegstrPause", StopPlaying);
@@ -90,7 +107,7 @@ internal sealed class MipecDiagnosticsWindow : Window
             ("MipecColumnTime", nameof(DiagnosticRow.Time)), ("MipecColumnDirection", nameof(DiagnosticRow.Direction)),
             ("MipecColumnCommand", nameof(DiagnosticRow.Command)), ("MipecColumnSelector", nameof(DiagnosticRow.Selector)),
             ("MipecColumnLength", nameof(DiagnosticRow.Length)), ("MipecLeadingByte", nameof(DiagnosticRow.Leading)),
-            ("MipecColumnEvent", nameof(DiagnosticRow.Event)),
+            ("MipecColumnEvent", nameof(DiagnosticRow.Event)), ("MipecDiagnosticValue", nameof(DiagnosticRow.Value)),
             ("MipecControllerState", nameof(DiagnosticRow.State)), ("MipecColumnVector", nameof(DiagnosticRow.Vector)),
             ("MipecCover", nameof(DiagnosticRow.Cover)), ("MipecOutput1", nameof(DiagnosticRow.Output1)),
             ("MipecOutput2", nameof(DiagnosticRow.Output2)),
@@ -100,10 +117,12 @@ internal sealed class MipecDiagnosticsWindow : Window
         timer = new DispatcherTimer(DispatcherPriority.Background, Dispatcher);
         timer.Tick += (_, _) => { timer.Stop(); Advance(); if (playing) Schedule(); };
         sessionLog.CollectionChanged += SessionChanged;
+        machine.PropertyChanged += MachineChanged;
         Closed += (_, _) =>
         {
             timer.Stop();
             sessionLog.CollectionChanged -= SessionChanged;
+            machine.PropertyChanged -= MachineChanged;
         };
         RestoreSessionRows();
         Refresh();
@@ -204,27 +223,57 @@ internal sealed class MipecDiagnosticsWindow : Window
     private void RestoreSessionRows()
     {
         rows.Clear();
+        overviewCount = 0;
+        RefreshOverview();
         foreach (var entry in sessionLog) rows.Add(SessionRow(entry));
     }
 
     private void SessionChanged(object? sender, NotifyCollectionChangedEventArgs args)
     {
         if (args.Action == NotifyCollectionChangedAction.Remove)
-            rows.RemoveAt(args.OldStartingIndex);
+            rows.RemoveAt(overviewCount + args.OldStartingIndex);
         if (args is { Action: NotifyCollectionChangedAction.Add, NewItems: not null })
         {
             var row = SessionRow((MipecSessionDiagnostic)args.NewItems[0]!);
-            rows.Insert(args.NewStartingIndex, row);
+            rows.Insert(overviewCount + args.NewStartingIndex, row);
             if (replay is null) grid.ScrollIntoView(row);
         }
         Refresh();
+    }
+
+    private void MachineChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args) => RefreshOverview();
+
+    private void RefreshOverview()
+    {
+        var timestamp = DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:ss.fff zzz", System.Globalization.CultureInfo.InvariantCulture);
+        var index = 0;
+        foreach (var (key, value) in new[]
+        {
+            ("MipecCommunication", machine.ConnectedLabel), ("MipecController", machine.State),
+            ("MipecCover", machine.Cover), ("MipecCompressedAir", machine.Air),
+            ("MipecReferenced", machine.Referenced),
+        })
+        {
+            var label = L(key);
+            var row = new DiagnosticRow(timestamp, L("MipecDiagnosticOverview"), null, null, null, null,
+                label, null, null, Value: value);
+            if (index >= overviewCount) { rows.Insert(index, row); overviewCount++; }
+            else if (rows[index].Event != label || rows[index].Value != value) rows[index] = row;
+            index++;
+        }
+        var faultLabels = new[] { machine.CoverFault, machine.AirFault, machine.ReferenceFault, machine.EmergencyFault };
+        for (var faultIndex = 0; faultIndex < faultButtons.Count; faultIndex++)
+        {
+            faultButtons[faultIndex].Visibility = machine.SimulatorControlsVisibility;
+            ((TextBlock)faultButtons[faultIndex].Content).Text = faultLabels[faultIndex];
+        }
     }
 
     private static DiagnosticRow SessionRow(MipecSessionDiagnostic entry)
     {
         if (entry.Wire is { } wire)
             return new(entry.Timestamp.ToString("yyyy-MM-dd HH:mm:ss.fff zzz", System.Globalization.CultureInfo.InvariantCulture), wire.Direction, Hex(wire.Command), Hex(wire.Selector),
-                wire.Length, wire.Hex, wire.Details ?? L(entry.EventKey), null, null);
+                wire.Length, wire.Hex, L(entry.EventKey), null, null, Value: wire.Details);
         var sample = entry.Sample;
         return WithSample(new(entry.Timestamp.ToString("yyyy-MM-dd HH:mm:ss.fff zzz", System.Globalization.CultureInfo.InvariantCulture),
             L(entry.IsLive ? "MipecLiveSource" : "WegstrSimulatorLabel"),
@@ -273,7 +322,7 @@ internal sealed class MipecDiagnosticsWindow : Window
             var redacted = rows.Select(row => new
             {
                 row.Time, row.Direction, row.Command, row.Length, row.Event, row.State, row.Vector,
-                row.Cover, row.Output1, row.Output2,
+                row.Cover, row.Output1, row.Output2, row.Value,
             });
             File.WriteAllText(picker.FileName, JsonSerializer.Serialize(redacted, new JsonSerializerOptions { WriteIndented = true }));
         }

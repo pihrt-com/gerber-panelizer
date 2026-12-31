@@ -7,7 +7,7 @@ using GerberPanelizer.Core.Parsing;
 namespace GerberPanelizer.Core.Machines.Mipec;
 
 public enum MipecOperationKind { CopperTop, CopperBottom, Drill, Outline }
-public enum MipecToolMatch { Assigned, Missing, Unassigned, Ambiguous }
+public enum MipecToolMatch { Assigned, Missing, Unassigned, Ambiguous, Incompatible }
 
 internal sealed record MipecContourSource(BoardPlacement Placement, GerberDocument Document, string Name);
 public sealed record MipecPlanOperation(MipecOperationKind Kind, int Elements, PcbBounds Bounds,
@@ -164,6 +164,10 @@ public static class MipecPanelPlanner
                 MipecOperationKind.Outline => tool.Number == outlineTool,
                 _ => tool.Number == copperTool,
             }).ToArray();
+            var compatible = matching.Where(tool => IsToolCompatible(operation.Kind, tool)).ToArray();
+            if (matching.Length > 0 && compatible.Length == 0)
+                return operation with { Tool = null, ToolMatch = MipecToolMatch.Incompatible };
+            matching = compatible;
             var assigned = matching.Where(tool => tool.Slot.HasValue).ToArray();
             if (assigned.Length == 1) return operation with { Tool = assigned[0], ToolMatch = MipecToolMatch.Assigned };
             return operation with
@@ -178,6 +182,15 @@ public static class MipecPanelPlanner
             };
         }
     }
+
+    public static bool IsToolCompatible(MipecOperationKind operation, MipecTool tool) => operation switch
+    {
+        MipecOperationKind.Drill => tool.Kind == MipecToolKind.Drill,
+        MipecOperationKind.Outline => tool.Kind == MipecToolKind.Mill,
+        MipecOperationKind.CopperTop or MipecOperationKind.CopperBottom =>
+            tool.Kind is MipecToolKind.Mill or MipecToolKind.Engraver,
+        _ => false,
+    };
 
     internal static bool DrillDiameterMatches(double tool, double nominal) => Math.Abs(tool - nominal) <= 0.001;
 }
