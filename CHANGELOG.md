@@ -1,5 +1,11 @@
 # Change log
 
+## 0.3.19 - 2026-12-30
+
+- Identify the MIPEC controller on the selected COM port and display raw XYZ coordinates and controller status.
+- Add on-demand readouts for switches, spindle speed, axis reference masks, and the configured pressure input.
+- Display and log live MIPEC TX/RX frames, including incomplete replies, without enabling motion or tool change.
+
 ## 0.3.18 - 2026-12-29
 
 - Add operator-confirmed spindle tool records and a local rack calibration editor to MIPEC live setup. Keep machine commands disabled in the status-only connection.
